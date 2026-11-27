@@ -42,6 +42,13 @@ export class CntokenWorldClient {
     constructor(config) {
         this.config = config;
     }
+    /** Fail fast with a clear hint when the plugin page has no API key yet. */
+    requireApiKey() {
+        const apiKey = this.config.apiKey;
+        if (typeof apiKey !== 'string' || apiKey.trim() === '')
+            throw new CntokenWorldApiError('No API key is configured for dsh-cntokenworld-kb. Open the plugin page in the Plugin Manager and save the API key in its settings form.', 401);
+        return apiKey;
+    }
     headers() {
         const headers = {
             'Content-Type': 'application/json',
@@ -64,6 +71,7 @@ export class CntokenWorldClient {
         return url.toString();
     }
     async fetchJson(path, init, signal) {
+        this.requireApiKey();
         const url = this.url(path, init.query);
         let response;
         try {
@@ -164,6 +172,7 @@ export class CntokenWorldClient {
             ...input.webSearch ? { web_search_enabled: true } : {},
         };
         const combined = deadline(signal, this.config.chatTimeoutMs);
+        this.requireApiKey();
         let response;
         try {
             response = await fetch(this.url(path), {

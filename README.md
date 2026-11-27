@@ -1,28 +1,72 @@
-# @local/cntokenworld-kb
+# dsh-cntokenworld-kb
 
-Local, rebranded DeepSeek Harness plugin for the CntokenWorld knowledge base service. Adapted from WeKnora's official `dsh-weknora` plugin; all tool names, messages and configuration keys have been renamed to the `cntokenworld_kb` namespace.
+DeepSeek Harness 插件：把 CntokenWorld 知识库接进会话，提供检索、读原文与带引用问答四个只读工具。
 
-## Install
+## 安装
 
-Install the bundle directory into your DSH profile (Plugin Manager → install bundle, or `dsh plugin add ./cntokenworld-kb`), then configure:
-
-```sh
-export CNTOKENWORLD_KB_BASE_URL=http://14.177.68.14
-export CNTOKENWORLD_KB_API_KEY=<your-api-key>
-export CNTOKENWORLD_KB_IDS=kb-1,kb-2   # optional
+```bash
+cd dsh-cntokenworld-kb
+pnpm install            # 安装依赖（schemastery）
 ```
 
-The base URL is normalised to `/api/v1` automatically. For a stable setup, put the values in the profile's `cordis.patch.yml`.
+然后在 DSH 的插件管理器里安装这个本地 bundle（Install from path），或者用：
 
-## Tools
+```bash
+dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
+```
 
-- `cntokenworld_kb_list_knowledge_bases`
-- `cntokenworld_kb_search`
-- `cntokenworld_kb_read_document`
-- `cntokenworld_kb_ask`
+安装后重启 DSH，让新的 JS module generation 生效。
 
-The plugin is read-only: it retrieves and reads, but does not upload or modify knowledge-base content. The agent performs its own reasoning over the retrieved passages (`cntokenworld_kb_search`); `cntokenworld_kb_ask` optionally delegates to the server-side RAG/agent pipeline.
+## 配置
 
-## License
+插件的配置全部在 **插件管理器 → 插件页 → dsh-cntokenworld-kb** 里填写，不需要 export 环境变量：
 
-MIT (derived from WeKnora's MIT-licensed `dsh-weknora`).
+| 配置项 | 说明 | 默认值 |
+| --- | --- | --- |
+| 服务地址 | 知识库服务根地址，插件自动补全 `/api/v1` | `http://14.177.68.14/api/v1` |
+| API Key | 服务端签发的密钥，只写不读，保存后不再回显 | 无 |
+| 租户 ID | 可选，作为 `X-Tenant-ID` 发送 | 无 |
+| 知识库 ID | 逗号分隔；留空表示凭据可见的全部知识库 | 全部 |
+| Agent ID | 填写后 `ask` 走服务端 agent 流水线，否则走普通 RAG | 无 |
+| 工具名前缀 | 决定模型看到的工具名 | `cntokenworld_kb` |
+| 工具开关 | 按需关闭 `list_knowledge_bases` / `search` / `read_document` / `ask` | 全部开启 |
+| 检索条数 | 单次检索返回的最大片段数 | `8` |
+| 片段长度 | 每个片段保留的最大字符数 | `1200` |
+| 请求超时 | 单次 REST 调用超时（毫秒） | `30000` |
+| 问答超时 | 流式问答超时（毫秒） | `300000` |
+| 资源链接 | `handle` 保留私有句柄，`public` 请求公开链接 | `handle` |
+
+保存后配置立即生效，插件会重新注册工具，无需重启 DSH。
+
+## 工具
+
+| 工具 | 作用 |
+| --- | --- |
+| `cntokenworld_kb_list_knowledge_bases` | 列出当前凭据可见的知识库 |
+| `cntokenworld_kb_search` | 向量 + 关键词混合检索，返回带文档 ID 与分数的原文片段 |
+| `cntokenworld_kb_read_document` | 按顺序重组某篇文档的片段，支持分页 |
+| `cntokenworld_kb_ask` | 委派服务端 RAG / agent 流水线，返回带引用的答案 |
+
+## 限制
+
+- 只读：不会上传、修改或删除任何文档。
+- API Key 需要服务端具备 `retrieve` 权限；`ask` 还需要 `chat` 权限。
+- 凭据从配置读取，不是交互式登录。
+
+## 目录
+
+```
+dsh-cntokenworld-kb/
+├── cordis.patch.yml     # 插件行（id 即设置命名空间）
+├── dist/
+│   ├── index.js         # 宿主入口：注册工具 + 声明设置页
+│   ├── schema.js        # 设置页字段（schemastery，volatile）
+│   ├── config.js        # 默认值与校验
+│   ├── client.js        # 宿主侧 HTTP 客户端
+│   ├── tools.js         # 四个工具定义
+│   ├── render.js        # 工具输出渲染
+│   └── settings.js      # 客户端配置页（Plugin Manager）
+├── locale/              # en.json / zh.json
+├── docs/                # DETAIL.md / DETAIL.zh.md / preview.svg
+└── icon.svg
+```

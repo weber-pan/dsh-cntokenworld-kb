@@ -26,6 +26,29 @@ export function normalizeBaseUrl(raw) {
     const trimmed = raw.trim().replace(/\/+$/, '');
     return API_ROOT.test(trimmed) ? trimmed : `${trimmed}/api/v1`;
 }
+/**
+ * Unwrap a live settings value.
+ *
+ * The Harness settings service hands volatile fields to a plugin as live
+ * references rather than plain values, so a configuration read has to resolve
+ * the reference before it can be validated. Plain values pass through
+ * untouched, which keeps the loader working with hand-written patch rows.
+ * @param {unknown} value - a settings value or a live reference to one.
+ * @returns {unknown} the resolved value.
+ */
+function unwrapValue(value) {
+    if (value !== null && typeof value === 'object' && typeof value.get === 'function')
+        return unwrapValue(value.get());
+    if (Array.isArray(value))
+        return value.map(entry => unwrapValue(entry));
+    if (value !== null && typeof value === 'object') {
+        const out = {};
+        for (const [key, entry] of Object.entries(value))
+            out[key] = unwrapValue(entry);
+        return out;
+    }
+    return value;
+}
 function positiveInt(value, field, violations) {
     if (value === undefined)
         return undefined;
@@ -71,7 +94,7 @@ function toggle(value, field, fallback, violations) {
  */
 export function resolveConfig(raw) {
     const violations = [];
-    const config = raw ?? {};
+    const config = unwrapValue(raw) ?? {};
     if (typeof config !== 'object' || Array.isArray(config)) {
         throw new ConfigError(['config must be an object']);
     }
