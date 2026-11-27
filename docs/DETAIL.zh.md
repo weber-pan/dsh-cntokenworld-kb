@@ -10,7 +10,7 @@
 | --- | --- |
 | 文档 | 知识库里的原始文件，按后缀显示 DOCX / PDF / XLSX 等图标；点击即可预览原文件 |
 | 检索 | 知识库内的向量 + 关键词混合检索，输入关键词后列出命中的片段（分数、命中类型、正文），点「预览」直接跳到该文档 |
-| Wiki | 自动生成的知识库页面，支持分类浏览、树状目录与全文搜索；点击页面可查看正文与内链 |
+| Wiki | 自动生成的知识库页面，支持分类浏览、树状目录与全文搜索；点击页面可查看正文与内链；顶部可新建页面与跑链接检查，详情里可编辑、看版本历史与删除 |
 | 图谱 | Wiki 链接图谱（d3-force 力导向模拟，可拖拽、可缩放、可点节点跳页）与实体关系图 |
 | 画廊 | 知识库中的图片资产，支持关键字过滤与灯箱预览 |
 
@@ -26,10 +26,27 @@
 | 筛选 | 按目录（文件夹树）、标签、解析状态过滤；可按更新时间 / 创建时间 / 文件名排序并切换升降序；「清空筛选」一键还原 |
 | 视图 | 列表视图与卡片视图切换 |
 | 单篇操作 | 行尾「⋯」菜单：重命名、移动到目录、打标签、重新解析、解析中可取消解析、重新生成摘要、删除 |
-| 批量操作 | 勾选多篇文档后出现批量条：批量重新解析、批量移动、批量打标签、批量删除 |
+| 批量操作 | 勾选多篇文档后出现批量条：批量重新解析、批量移动、批量打标签、批量下载（服务端打包 ZIP）、批量删除 |
+| 批量下载 | `POST /knowledge-bases/:id/knowledge/batch-download`（body 为 `{"ids":[…]}`，1～200 篇），服务端返回 ZIP，浏览器直接落盘 |
+| 目录管理 | 过滤条上的「📁」按钮整体移动目录子树（`PUT /knowledge-bases/:id/knowledge/folders`，body 为 `{"from","to"}`；目标目录存在则合并） |
 | 标签 | 标签面板里可以新建标签并立刻给选中的文档打上；打标签是**全量替换**（服务端语义），取消勾选即移除 |
 
 目录来自服务端的 `GET /knowledge-bases/:id/knowledge/folders`，标签来自 `GET /knowledge-bases/:id/tags`；改目录走 `POST /knowledge/folder`，打标签走 `PUT /knowledge/tags`，批量删除与批量重解析走 `POST /knowledge/batch-delete` 与 `POST /knowledge/batch-reparse`，删除是异步任务（服务端返回 task id）。
+
+## Wiki 写入
+
+Wiki 标签页不只是只读浏览，可以直接维护服务端生成的知识页面：
+
+| 能力 | 说明 |
+| --- | --- |
+| 新建页面 | 填 slug（只允许小写字母、数字与连字符）、标题与正文，页面类型可选摘要 / 实体 / 概念 / 索引 / 综合 / 对比 |
+| 编辑页面 | 编辑时带上版本号做**乐观锁**；服务端返回 409（页面已被他人修改）时提示冲突并给出当前版本号 |
+| 版本历史 | 列出该页面的历史版本，可以一键还原到指定版本 |
+| 链接检查 | `GET /wiki/lint` 报告问题（孤立页面、断链等）并给出健康分：≥80 显示为绿色，≥50 显示为黄色，其余为红色 |
+| 自动修复 | `POST /wiki/auto-fix` 修复可自动处理的问题并回报修复条数 |
+| 删除页面 | 二次确认后删除（服务端返回 204 空响应） |
+
+对应服务端接口：`POST /knowledgebase/:kb/wiki/pages`、`PUT /knowledgebase/:kb/wiki/pages/:slug`、`DELETE /knowledgebase/:kb/wiki/pages/:slug`、`GET /knowledgebase/:kb/wiki/revisions/:slug`、`POST /knowledgebase/:kb/wiki/revert`、`GET /knowledgebase/:kb/wiki/lint`、`POST /knowledgebase/:kb/wiki/auto-fix`。注意 Wiki 这一组接口的路径是 `knowledgebase`（单数、无连字符），与知识库本体的 `knowledge-bases` 不同。
 
 
 ## 添加文档

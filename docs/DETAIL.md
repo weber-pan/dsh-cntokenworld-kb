@@ -10,7 +10,7 @@ The **+ New knowledge base** button in the toolbar creates one; the `⋯` on a c
 | --- | --- |
 | Documents | The original files of the knowledge base, each with an icon for its extension (DOCX / PDF / XLSX …); clicking one previews the original file |
 | Search | The vector and keyword hybrid retrieval of one knowledge base: type a query and the matching passages are listed with their score, their match type and their text, and **Preview** jumps to the document |
-| Wiki | The generated knowledge base articles, browsable by category, listed as a tree and searchable full text; clicking a page shows its body and internal links |
+| Wiki | The generated knowledge base articles, browsable by category, listed as a tree and searchable full text; clicking a page shows its body and internal links; new pages can be written and the link check can be run from the header, and a page can be edited, version-checked and deleted from its detail |
 | Graph | The wiki link graph (a d3-force simulation: nodes can be dragged, the view zooms and pans, and clicking a node opens the matching wiki page) and the entity relation graph |
 | Gallery | The image assets of the knowledge base, with keyword filtering and a lightbox preview |
 
@@ -26,10 +26,27 @@ The Documents tab is a full document management surface:
 | Filters | Filter by folder, tag and parse status, sort by update time, creation time or file name in either direction, and clear the filters in one click |
 | Views | Switch between the list view and the card view |
 | One document | The `⋯` menu of a row renames the document, moves it into a folder, tags it, parses it again, cancels a running parse, regenerates its summary or deletes it |
-| Many documents | Selecting documents shows a bulk bar: reparse, move, tag and delete in one go |
+| Many documents | Selecting documents shows a bulk bar: reparse, move, tag, **download** (the service packs them into a ZIP) and delete in one go |
+| Bulk download | `POST /knowledge-bases/:id/knowledge/batch-download` (body `{"ids":[…]}`, 1 to 200 documents) answers with a ZIP that the browser saves |
+| Folder management | The `📁` button of the filter bar moves a whole folder subtree (`PUT /knowledge-bases/:id/knowledge/folders`, body `{"from","to"}`; an existing target folder is merged into) |
 | Tags | New tags can be created in the tag dialog and applied to the selected documents at once; tagging is a full replacement (the semantics of the service), so unticking a tag removes it |
 
 The folders come from `GET /knowledge-bases/:id/knowledge/folders` and the tags from `GET /knowledge-bases/:id/tags`; moving uses `POST /knowledge/folder`, tagging `PUT /knowledge/tags`, and the bulk delete and bulk reparse use `POST /knowledge/batch-delete` and `POST /knowledge/batch-reparse`. A deletion is an asynchronous task and the service answers with a task id.
+
+## Writing wiki pages
+
+The Wiki tab is not read only: the pages the service generated can be maintained from the panel.
+
+| Ability | What it does |
+| --- | --- |
+| New page | A slug (lower case letters, digits and dashes only), a title and a body; the page type can be summary, entity, concept, index, synthesis or comparison |
+| Edit page | An edit carries the version number as an optimistic lock; when the service answers 409 (the page was modified by someone else) the conflict is reported with the current version |
+| Version history | The versions of a page are listed and any of them can be restored |
+| Link check | `GET /wiki/lint` reports the issues (orphan pages, broken links …) and a health score: 80 and above is shown green, 50 and above yellow, the rest red |
+| Auto fix | `POST /wiki/auto-fix` repairs what can be repaired and reports how many issues were fixed |
+| Delete page | The page is deleted after a second confirmation (the service answers 204 with an empty body) |
+
+These endpoints live under `POST /knowledgebase/:kb/wiki/pages`, `PUT /knowledgebase/:kb/wiki/pages/:slug`, `DELETE /knowledgebase/:kb/wiki/pages/:slug`, `GET /knowledgebase/:kb/wiki/revisions/:slug`, `POST /knowledgebase/:kb/wiki/revert`, `GET /knowledgebase/:kb/wiki/lint` and `POST /knowledgebase/:kb/wiki/auto-fix`. Note that the wiki group uses `knowledgebase` (singular, without a dash), unlike the knowledge bases themselves.
 
 
 ## Adding documents

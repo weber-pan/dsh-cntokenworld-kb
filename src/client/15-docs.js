@@ -85,6 +85,9 @@ function DocsTab(props) {
   const [tagChoice, setTagChoice] = useState([])
   /** The documents the open dialog works on. */
   const [targets, setTargets] = useState([])
+  /** The folder the rename dialog moves. */
+  const [folderFrom, setFolderFrom] = useState('')
+  const [folderTo, setFolderTo] = useState('')
   /** The document another tab asked for, opened as soon as it is known. */
   const openedFocus = useRef('')
 
@@ -330,6 +333,49 @@ function DocsTab(props) {
       .catch(report)
   }
 
+  /**
+   * Download the picked documents as one ZIP archive. The host bridge
+   * fetches the archive, because the browser cannot authenticate itself.
+   */
+  const downloadSelected = () => {
+    if (selected.length === 0)
+      return
+    setUploadErrors([])
+    bridgePostBlob('documents-batch-download', { knowledgeBaseId: base.id, knowledgeIds: selected })
+      .then(archive => {
+        const anchor = document.createElement('a')
+        anchor.href = archive.url
+        anchor.download = archive.fileName || 'documents.zip'
+        anchor.click()
+        setTimeout(() => URL.revokeObjectURL(archive.url), 30000)
+        done(t('docs.downloaded', { count: selected.length }))
+      })
+      .catch(report)
+  }
+
+  /**
+   * Rename or move a folder with everything under it. The service merges
+   * into the target when it already exists.
+   */
+  const moveFolder = () => {
+    const from = folderFrom.trim()
+    const to = folderTo.trim()
+    if (from === '' || to === '') {
+      setUploadErrors([t('docs.folders.hint')])
+      return
+    }
+    setUploadErrors([])
+    bridgeRead('folders-move', { knowledgeBaseId: base.id, from, to })
+      .then(value => {
+        setModal('')
+        setFolderFrom('')
+        setFolderTo('')
+        setReload(current => current + 1)
+        done(t('docs.folders.moved', { count: value.movedCount ?? 0 }))
+      })
+      .catch(report)
+  }
+
   /** Parse the picked documents again. */
   const reparse = (ids) => {
     setUploadErrors([])
@@ -566,6 +612,16 @@ function DocsTab(props) {
     h('button', {
       type: 'button',
       className: 'cwkb-panel-button',
+      title: t('docs.folders.manage'),
+      onClick: () => {
+        setFolderFrom('')
+        setFolderTo('')
+        setModal('folders')
+      },
+    }, '📁'),
+    h('button', {
+      type: 'button',
+      className: 'cwkb-panel-button',
       'aria-pressed': view === 'grid' ? 'true' : 'false',
       title: t('docs.view.grid'),
       onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
@@ -772,6 +828,10 @@ function DocsTab(props) {
               setTagChoice([])
               setModal('tags')
             },
+          }),
+          h(MenuButton, {
+            label: t('docs.bulk.download'),
+            onClick: () => downloadSelected(),
           }),
           h(MenuButton, {
             label: t('docs.bulk.delete'),
@@ -1009,6 +1069,56 @@ function DocsTab(props) {
             onClick: () => setMoveValue(folder.path),
           }, folder.name)))
         : null,
+      )
+      : null,
+    modal === 'folders'
+      ? h(PanelModal, {
+        title: t('docs.folders.title'),
+        onClose: () => setModal(''),
+        t,
+        footer: h('div', { className: 'cwkb-modal-actions' },
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-primary',
+            onClick: () => moveFolder(),
+          }, t('common.confirm')),
+        ),
+      },
+      h('label', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('docs.folders.from')),
+        h('input', {
+          className: 'cwkb-input',
+          type: 'text',
+          value: folderFrom,
+          placeholder: t('docs.folders.from'),
+          onChange: event => setFolderFrom(event.target.value),
+        }),
+      ),
+      h('label', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('docs.folders.to')),
+        h('input', {
+          className: 'cwkb-input',
+          type: 'text',
+          value: folderTo,
+          placeholder: t('docs.folders.to'),
+          onChange: event => setFolderTo(event.target.value),
+        }),
+      ),
+      folders.length === 0
+        ? h(Notice, null, t('docs.folders.empty'))
+        : h('div', { className: 'cwkb-chip-row' },
+          folders.map(folder => h('button', {
+            key: folder.path,
+            type: 'button',
+            className: 'cwkb-chip cwkb-chip-button',
+            onClick: () => {
+              setFolderFrom(folder.path)
+              if (folderTo === '')
+                setFolderTo(folder.path)
+            },
+          }, folder.name))),
+      h('p', { className: 'cwkb-hint' }, t('docs.folders.hint')),
       )
       : null,
     modal === 'tags'

@@ -52,6 +52,15 @@ function fileNameOf(disposition) {
     return plain === null ? '' : plain[1].trim();
 }
 /**
+ * Encode a wiki slug for the wire. Slugs may carry a folder path, so every
+ * segment is encoded on its own and the slashes stay readable.
+ * @param {string} slug - the wiki slug, for example `concept/中华人民共和国`.
+ * @returns {string} the encoded path segment.
+ */
+function wikiSlugPath(slug) {
+    return String(slug ?? '').split('/').filter(part => part !== '').map(encodeURIComponent).join('/');
+}
+/**
  * Combine the caller's cancellation with this call's deadline. The tool body
  * must abort when the harness aborts, and a hung backend must not hold a turn
  * open forever. Callers without a caller signal (the plugin page bridge) get
@@ -128,6 +137,38 @@ export class CntokenWorldClient {    config;
         }
         catch {
             throw new CntokenWorldApiError(`${init.method} ${path} returned a non-JSON body: ${snippet(text)}`, response.status);
+        }
+    }
+    /**
+     * A call that may answer without a body. The wiki delete answers 204,
+     * which JSON parsing would reject, so the body is optional here.
+     */
+    async fetchEmpty(path, init, signal) {
+        this.requireApiKey();
+        const url = this.url(path, init.query);
+        let response;
+        try {
+            response = await fetch(url, {
+                method: init.method,
+                headers: this.headers(),
+                ...init.body === undefined ? {} : { body: JSON.stringify(init.body) },
+                signal: deadline(signal, this.config.requestTimeoutMs),
+            });
+        }
+        catch (cause) {
+            throw new CntokenWorldApiError(`${init.method} ${path} failed: ${describeTransportFailure(cause, signal)}`);
+        }
+        const text = await response.text();
+        if (!response.ok) {
+            throw new CntokenWorldApiError(`${init.method} ${path} failed with HTTP ${response.status}: ${reasonOf(text)}`, response.status);
+        }
+        if (text.trim() === '')
+            return {};
+        try {
+            return JSON.parse(text);
+        }
+        catch {
+            return { raw: text };
         }
     }
     /** List the knowledge bases this credential can retrieve from. */
@@ -234,6 +275,83 @@ export class CntokenWorldClient {    config;
             page: typeof envelope.page === 'number' ? envelope.page : input.page,
             pageSize: typeof envelope.page_size === 'number' ? envelope.page_size : input.pageSize,
         };
+    }
+    /**
+     * Create one wiki page. The wiki service answers with the bare page
+     * object, not with the success envelope the rest of the API uses.
+     */
+    async createWikiPage(input, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(input.knowledgeBaseId)}/wiki/pages`, {
+            method: 'POST',
+            body: {
+                slug: input.slug,
+                title: input.title,
+                content: input.content,
+                ...input.summary === undefined ? {} : { summary: input.summary },
+                ...input.pageType === undefined ? {} : { page_type: input.pageType },
+                ...input.status === undefined ? {} : { status: input.status },
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /**
+     * Update one wiki page. Passing the version turns the write into an
+     * optimistic lock: the service answers 409 when the page moved on.
+     */
+    async updateWikiPage(input, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(input.knowledgeBaseId)}/wiki/pages/${wikiSlugPath(input.slug)}`, {
+            method: 'PUT',
+            body: {
+                ...input.title === undefined ? {} : { title: input.title },
+                ...input.content === undefined ? {} : { content: input.content },
+                ...input.summary === undefined ? {} : { summary: input.summary },
+                ...input.pageType === undefined ? {} : { page_type: input.pageType },
+                ...input.status === undefined ? {} : { status: input.status },
+                ...input.aliases === undefined ? {} : { aliases: input.aliases },
+                ...input.version === undefined ? {} : { version: input.version },
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** Delete one wiki page; the service answers 204 without a body. */
+    async deleteWikiPage(input, signal) {
+        await this.fetchEmpty(`/knowledgebase/${encodeURIComponent(input.knowledgeBaseId)}/wiki/pages/${wikiSlugPath(input.slug)}`, { method: 'DELETE' }, signal);
+        return { deleted: true };
+    }
+    /** The revision list of one wiki page. */
+    async listWikiRevisions(input, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(input.knowledgeBaseId)}/wiki/revisions/${wikiSlugPath(input.slug)}`, { method: 'GET' }, signal);
+        const data = envelope.data ?? envelope;
+        return {
+            revisions: Array.isArray(data?.revisions) ? data.revisions : [],
+            total: typeof data?.total === 'number' ? data.total : 0,
+            currentVersion: typeof data?.current_version === 'number' ? data.current_version : 0,
+        };
+    }
+    /** Roll one wiki page back to an earlier revision. */
+    async revertWikiPage(input, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(input.knowledgeBaseId)}/wiki/revert`, {
+            method: 'POST',
+            body: { slug: input.slug, version: input.version },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** The link report of a wiki: orphans, broken links, health score. */
+    async lintWiki(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/lint`, { method: 'GET' }, signal);
+        const data = envelope.data ?? envelope;
+        return {
+            issues: Array.isArray(data?.issues) ? data.issues : [],
+            healthScore: typeof data?.health_score === 'number' ? data.health_score : null,
+            stats: data?.stats ?? null,
+            summary: data?.summary ?? null,
+        };
+    }
+    /** Let the service repair the wiki issues it can fix on its own. */
+    async autoFixWiki(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/auto-fix`, { method: 'POST', body: {} }, signal);
+        const data = envelope.data ?? envelope;
+        return { fixed: typeof data?.fixed === 'number' ? data.fixed : 0, message: String(data?.message ?? '') };
     }
     /**
      * The image assets of a knowledge base: the gallery the panel shows.
@@ -492,8 +610,64 @@ export class CntokenWorldClient {    config;
         }, signal);
         return envelope.data ?? {};
     }
-    /** Delete several documents of one knowledge base in a single request. */
-    async batchDeleteDocuments(input, signal) {
+    /**
+     * Pack several documents of one knowledge base into one ZIP file. The
+     * service names the archive itself, so the browser only needs bytes.
+     */
+    async batchDownloadDocuments(input, signal) {
+        this.requireApiKey();
+        const url = this.url(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/knowledge/batch-download`);
+        let response;
+        try {
+            response = await fetch(url, {
+                method: 'POST',
+                headers: { 'X-API-Key': this.config.apiKey, 'Content-Type': 'application/json', ...this.config.tenantId === undefined ? {} : { 'X-Tenant-ID': this.config.tenantId } },
+                body: JSON.stringify({ ids: input.knowledgeIds }),
+                signal: deadline(signal, uploadTimeoutMs(this.config.requestTimeoutMs)),
+            });
+        }
+        catch (cause) {
+            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/batch-download failed: ${describeTransportFailure(cause, signal)}`);
+        }
+        if (!response.ok) {
+            const text = await response.text();
+            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/batch-download failed with HTTP ${response.status}: ${reasonOf(text)}`, response.status);
+        }
+        return {
+            bytes: new Uint8Array(await response.arrayBuffer()),
+            contentType: response.headers.get('content-type') ?? 'application/zip',
+            fileName: fileNameOf(response.headers.get('content-disposition')) || `documents-${Date.now()}.zip`,
+        };
+    }
+    /**
+     * Rename or move a document folder. The service moves the whole subtree
+     * and merges into the target when it already exists.
+     */
+    async moveFolder(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/knowledge/folders`, {
+            method: 'PUT',
+            body: { from: input.from, to: input.to },
+        }, signal);
+        const data = envelope.data ?? envelope;
+        return {
+            movedCount: typeof data?.moved_count === 'number' ? data.moved_count : 0,
+            folderPath: String(data?.folder_path ?? input.to),
+        };
+    }
+    /** Move documents into another knowledge base of the same space. */
+    async moveDocumentsAcrossBases(input, signal) {
+        const envelope = await this.fetchJson('/knowledge/move', {
+            method: 'POST',
+            body: {
+                knowledge_ids: input.knowledgeIds,
+                source_kb_id: input.sourceKnowledgeBaseId,
+                target_kb_id: input.targetKnowledgeBaseId,
+                mode: input.mode === 'reuse_vectors' ? 'reuse_vectors' : 'reparse',
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** Delete several documents of one knowledge base in a single request. */    async batchDeleteDocuments(input, signal) {
         const envelope = await this.fetchJson('/knowledge/batch-delete', {
             method: 'POST',
             body: {

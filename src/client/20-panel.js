@@ -299,6 +299,12 @@ function WikiTab(props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)
+  /** The wiki dialogs: the editor, the history, the link check, the delete. */
+  const [dialog, setDialog] = useState('')
+  /** The message a finished dialog leaves behind. */
+  const [notice, setNotice] = useState('')
+  /** Bumped after a write, so the page list reloads. */
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     if (!base?.id)
@@ -325,7 +331,7 @@ function WikiTab(props) {
           setLoading(false)
       })
     return () => { cancelled = true }
-  }, [base?.id, page, keyword])
+  }, [base?.id, page, keyword, reload])
 
   useEffect(() => {
     if (!base?.id)
@@ -379,8 +385,22 @@ function WikiTab(props) {
           ? h('span', { style: { marginLeft: 'auto' } }, `${stats.total_links} ${t('wiki.links')}`)
           : null,
       ),
+      h('div', { className: 'cwkb-filters' },
+        h('span', { className: 'cwkb-panel-spacer' }),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          onClick: () => setDialog('lint'),
+        }, t('wiki.lint')),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          onClick: () => setDialog('editor'),
+        }, t('wiki.new')),
+      ),
       h('div', { className: 'cwkb-list-scroll' },
         error ? h(Notice, { kind: 'error' }, error) : null,
+        !error && notice ? h(Notice, null, notice) : null,
         !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
         !error && !loading && list.length === 0 ? h(Notice, null, t('wiki.empty')) : null,
         list.map(item => h('button', {
@@ -430,6 +450,21 @@ function WikiTab(props) {
               h('button', {
                 type: 'button',
                 className: 'cwkb-panel-button',
+                onClick: () => setDialog('history'),
+              }, t('wiki.history')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button',
+                onClick: () => setDialog('editor'),
+              }, t('wiki.edit')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-danger',
+                onClick: () => setDialog('delete'),
+              }, t('wiki.delete')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button',
                 onClick: () => setSelected(null),
               }, t('wiki.backToIndex')),
             ),
@@ -473,6 +508,57 @@ function WikiTab(props) {
             : null,
         ),
     ),
+    dialog === 'editor'
+      ? h(WikiEditorDialog, {
+        base,
+        page: selected,
+        onClose: () => setDialog(''),
+        onDone: note => {
+          setDialog('')
+          setReload(current => current + 1)
+          if (selected)
+            openPage(selected.slug)
+          setNotice(note)
+        },
+        onError: message => setError(message),
+        t,
+      })
+      : null,
+    dialog === 'history'
+      ? h(WikiHistoryDialog, {
+        base,
+        slug: selected?.slug ?? '',
+        onClose: () => setDialog(''),
+        t,
+      })
+      : null,
+    dialog === 'lint'
+      ? h(WikiLintPanel, {
+        base,
+        onClose: () => setDialog(''),
+        onDone: note => {
+          setReload(current => current + 1)
+          setNotice(note)
+        },
+        onError: message => setError(message),
+        t,
+      })
+      : null,
+    dialog === 'delete'
+      ? h(WikiDeleteDialog, {
+        base,
+        page: selected,
+        onClose: () => setDialog(''),
+        onDone: note => {
+          setDialog('')
+          setSelected(null)
+          setReload(current => current + 1)
+          setNotice(note)
+        },
+        onError: message => setError(message),
+        t,
+      })
+      : null,
   )
 }
 

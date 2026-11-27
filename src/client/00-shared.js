@@ -128,6 +128,15 @@ const DICT = {
     'docs.bulk.tag': '批量打标签',
     'docs.bulk.delete': '批量删除',
     'docs.bulk.clear': '取消选择',
+    'docs.bulk.download': '批量下载',
+    'docs.downloaded': '已打包下载 {count} 个文档',
+    'docs.folders.manage': '管理目录',
+    'docs.folders.title': '目录管理',
+    'docs.folders.from': '原目录路径',
+    'docs.folders.to': '新目录路径',
+    'docs.folders.empty': '当前知识库还没有目录',
+    'docs.folders.hint': '移动会把整个目录及其子目录一起搬走，目标目录已存在时合并',
+    'docs.folders.moved': '已移动 {count} 个目录',
     'docs.rename': '重命名',
     'docs.renameTitle': '重命名文档',
     'docs.moveTitle': '移动到目录',
@@ -170,6 +179,35 @@ const DICT = {
     'wiki.empty': '这个知识库里还没有 Wiki 页面',
     'wiki.noSelection': '在左侧选择一个页面查看内容',
     'wiki.backToIndex': '返回索引',
+    'wiki.edit': '编辑页面',
+    'wiki.new': '新建页面',
+    'wiki.save': '保存',
+    'wiki.cancel': '取消',
+    'wiki.delete': '删除页面',
+    'wiki.deleteConfirm': '确定删除 Wiki 页面「{name}」吗？删除后不可恢复。',
+    'wiki.history': '版本历史',
+    'wiki.revert': '恢复此版本',
+    'wiki.lint': '链接检查',
+    'wiki.autoFix': '自动修复',
+    'wiki.fixed': '已修复 {count} 处问题',
+    'wiki.title': '标题',
+    'wiki.slug': '页面标识',
+    'wiki.slugHint': '只能用小写字母、数字和连字符',
+    'wiki.content': '正文',
+    'wiki.type': '页面类型',
+    'wiki.status': '状态',
+    'wiki.published': '已发布',
+    'wiki.draft': '草稿',
+    'wiki.archived': '已归档',
+    'wiki.loading': '正在加载…',
+    'wiki.health': '健康分',
+    'wiki.issues': '{count} 个问题',
+    'wiki.conflict': '页面已被他人修改（当前版本 {version}），请刷新后再保存',
+    'wiki.saved': '页面已保存',
+    'wiki.deleted': '页面已删除',
+    'wiki.reverted': '已恢复到该版本',
+    'wiki.synthesis': '综述',
+    'wiki.comparison': '对比',
     'graph.hint': '拖动空白处平移，滚轮缩放，拖动节点会带动邻居，点击节点打开页面',
     'graph.relayout': '重新布局',
     'graph.search': '搜索实体名称',
@@ -304,6 +342,15 @@ const DICT = {
     'docs.bulk.tag': 'Tag',
     'docs.bulk.delete': 'Delete',
     'docs.bulk.clear': 'Clear the selection',
+    'docs.bulk.download': 'Download',
+    'docs.downloaded': 'Packed {count} documents for download',
+    'docs.folders.manage': 'Manage the folders',
+    'docs.folders.title': 'Folder management',
+    'docs.folders.from': 'Current folder path',
+    'docs.folders.to': 'New folder path',
+    'docs.folders.empty': 'This knowledge base has no folders yet',
+    'docs.folders.hint': 'A move takes the whole subtree with it and merges into a target that already exists',
+    'docs.folders.moved': 'Moved {count} folders',
     'docs.rename': 'Rename',
     'docs.renameTitle': 'Rename the document',
     'docs.moveTitle': 'Move to a folder',
@@ -346,6 +393,35 @@ const DICT = {
     'wiki.empty': 'This knowledge base has no wiki pages yet',
     'wiki.noSelection': 'Pick a page on the left to read it',
     'wiki.backToIndex': 'Back to the index',
+    'wiki.edit': 'Edit the page',
+    'wiki.new': 'New page',
+    'wiki.save': 'Save',
+    'wiki.cancel': 'Cancel',
+    'wiki.delete': 'Delete the page',
+    'wiki.deleteConfirm': 'Delete the wiki page "{name}"? This cannot be undone.',
+    'wiki.history': 'Version history',
+    'wiki.revert': 'Restore this version',
+    'wiki.lint': 'Link check',
+    'wiki.autoFix': 'Auto fix',
+    'wiki.fixed': 'Fixed {count} issues',
+    'wiki.title': 'Title',
+    'wiki.slug': 'Page slug',
+    'wiki.slugHint': 'Only lower case letters, digits and hyphens',
+    'wiki.content': 'Content',
+    'wiki.type': 'Page type',
+    'wiki.status': 'Status',
+    'wiki.published': 'Published',
+    'wiki.draft': 'Draft',
+    'wiki.archived': 'Archived',
+    'wiki.loading': 'Loading…',
+    'wiki.health': 'Health score',
+    'wiki.issues': '{count} issues',
+    'wiki.conflict': 'Someone else changed this page (current version {version}); reload before saving',
+    'wiki.saved': 'Page saved',
+    'wiki.deleted': 'Page deleted',
+    'wiki.reverted': 'Restored to that version',
+    'wiki.synthesis': 'Synthesis',
+    'wiki.comparison': 'Comparison',
     'graph.hint': 'Drag to pan, scroll to zoom, drag a node to move its neighbours, click a node to open its page',
     'graph.relayout': 'Re-layout',
     'graph.search': 'Search an entity name',
@@ -423,6 +499,53 @@ async function bridgeBlob(path) {
   }
   const blob = await response.blob()
   return { url: URL.createObjectURL(blob), contentType, blob }
+}
+
+/**
+ * Ask the host bridge for a binary answer, such as a ZIP archive. The
+ * bridge answers with the file itself, so the browser keeps the bytes and
+ * the file name the host read from the service.
+ * @param {string} endpoint - the bridge endpoint.
+ * @param {object} body - the request body.
+ * @param {number} [timeoutMs] - how long the browser waits for the answer.
+ * @returns {Promise<{url: string, contentType: string, fileName: string, blob: Blob}>} the file.
+ */
+async function bridgePostBlob(endpoint, body, timeoutMs) {
+  const response = await fetch(new URL(`${BRIDGE_PATH}/${endpoint}`, document.baseURI).toString(), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+    signal: AbortSignal.timeout(typeof timeoutMs === 'number' ? timeoutMs : 120000),
+  })
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!response.ok || contentType.includes('application/json')) {
+    const text = await response.text()
+    let message = `宿主桥接请求失败（HTTP ${response.status}）`
+    try {
+      message = JSON.parse(text)?.error ?? message
+    }
+    catch {
+      // Keep the generic message: the body was not the bridge's envelope.
+    }
+    throw new Error(message)
+  }
+  const blob = await response.blob()
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const encoded = /filename\*\s*=\s*([^']*)'([^']*)'([^;]+)/i.exec(disposition)
+  let fileName = ''
+  if (encoded !== null) {
+    try {
+      fileName = decodeURIComponent(encoded[3].trim().replace(/^"|"$/g, ''))
+    }
+    catch {
+      fileName = encoded[3].trim().replace(/^"|"$/g, '')
+    }
+  }
+  else {
+    const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition)
+    fileName = plain === null ? '' : plain[1].trim()
+  }
+  return { url: URL.createObjectURL(blob), contentType, fileName, blob }
 }
 
 /**

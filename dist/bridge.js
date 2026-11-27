@@ -951,6 +951,185 @@ export function makeBridgeRoutes(getClient, connection) {
                 return failure(error);
             }
         },
+        /** Create one wiki page. */
+        async wikiPageCreate(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const slug = typeof request?.slug === 'string' ? request.slug.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (slug === '')
+                return { ok: false, error: 'slug is required' };
+            try {
+                const client = getClient();
+                const page = await client.createWikiPage({
+                    knowledgeBaseId,
+                    slug,
+                    title: typeof request?.title === 'string' ? request.title : '',
+                    content: typeof request?.content === 'string' ? request.content : '',
+                    ...request?.summary === undefined ? {} : { summary: request.summary },
+                    ...request?.pageType === undefined ? {} : { pageType: request.pageType },
+                    ...request?.status === undefined ? {} : { status: request.status },
+                });
+                return { ok: true, value: { page } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Update one wiki page, with the version for the optimistic lock. */
+        async wikiPageUpdate(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const slug = typeof request?.slug === 'string' ? request.slug.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (slug === '')
+                return { ok: false, error: 'slug is required' };
+            try {
+                const client = getClient();
+                const page = await client.updateWikiPage({
+                    knowledgeBaseId,
+                    slug,
+                    ...request?.title === undefined ? {} : { title: request.title },
+                    ...request?.content === undefined ? {} : { content: request.content },
+                    ...request?.summary === undefined ? {} : { summary: request.summary },
+                    ...request?.pageType === undefined ? {} : { pageType: request.pageType },
+                    ...request?.status === undefined ? {} : { status: request.status },
+                    ...request?.aliases === undefined ? {} : { aliases: request.aliases },
+                    ...request?.version === undefined ? {} : { version: request.version },
+                });
+                return { ok: true, value: { page } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Delete one wiki page. */
+        async wikiPageDelete(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const slug = typeof request?.slug === 'string' ? request.slug.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (slug === '')
+                return { ok: false, error: 'slug is required' };
+            try {
+                const client = getClient();
+                await client.deleteWikiPage({ knowledgeBaseId, slug });
+                return { ok: true, value: { deleted: true } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The revision list of one wiki page. */
+        async wikiRevisions(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const slug = typeof request?.slug === 'string' ? request.slug.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (slug === '')
+                return { ok: false, error: 'slug is required' };
+            try {
+                const client = getClient();
+                const result = await client.listWikiRevisions({ knowledgeBaseId, slug });
+                return { ok: true, value: result };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Roll one wiki page back to an earlier revision. */
+        async wikiRevert(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const slug = typeof request?.slug === 'string' ? request.slug.trim() : '';
+            const version = typeof request?.version === 'number' ? request.version : Number.NaN;
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (slug === '')
+                return { ok: false, error: 'slug is required' };
+            if (!Number.isFinite(version))
+                return { ok: false, error: 'version is required' };
+            try {
+                const client = getClient();
+                const result = await client.revertWikiPage({ knowledgeBaseId, slug, version });
+                return { ok: true, value: { result } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The link report of a wiki. */
+        async wikiLint(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const report = await client.lintWiki(knowledgeBaseId);
+                return { ok: true, value: report };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Let the service repair the wiki issues it can fix. */
+        async wikiAutoFix(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const result = await client.autoFixWiki(knowledgeBaseId);
+                return { ok: true, value: result };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Rename or move a document folder with its subtree. */
+        async foldersMove(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const from = typeof request?.from === 'string' ? request.from.trim() : '';
+            const to = typeof request?.to === 'string' ? request.to.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (from === '')
+                return { ok: false, error: 'from is required' };
+            if (to === '')
+                return { ok: false, error: 'to is required' };
+            try {
+                const client = getClient();
+                const result = await client.moveFolder({ knowledgeBaseId, from, to });
+                return { ok: true, value: result };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Move documents into another knowledge base. */
+        async documentsMoveToBase(request) {
+            const knowledgeIds = Array.isArray(request?.knowledgeIds) ? request.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
+            const sourceKnowledgeBaseId = typeof request?.sourceKnowledgeBaseId === 'string' ? request.sourceKnowledgeBaseId.trim() : '';
+            const targetKnowledgeBaseId = typeof request?.targetKnowledgeBaseId === 'string' ? request.targetKnowledgeBaseId.trim() : '';
+            if (knowledgeIds.length === 0)
+                return { ok: false, error: 'knowledgeIds is required' };
+            if (sourceKnowledgeBaseId === '')
+                return { ok: false, error: 'sourceKnowledgeBaseId is required' };
+            if (targetKnowledgeBaseId === '')
+                return { ok: false, error: 'targetKnowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const result = await client.moveDocumentsAcrossBases({
+                    knowledgeIds,
+                    sourceKnowledgeBaseId,
+                    targetKnowledgeBaseId,
+                    mode: request?.mode === 'reuse_vectors' ? 'reuse_vectors' : 'reparse',
+                });
+                return { ok: true, value: { result } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
     };
     const guard = (req, res) => {
         const rejection = bridgeAuthRejection(req, connection());
@@ -1029,6 +1208,58 @@ export function makeBridgeRoutes(getClient, connection) {
         jsonRoute('knowledge-base-duplicate', handlers.knowledgeBaseDuplicate),
         jsonRoute('knowledge-base-profile', handlers.knowledgeBaseProfile),
         jsonRoute('knowledge-base-rebuild', handlers.knowledgeBaseRebuild),
+        jsonRoute('wiki-page-create', handlers.wikiPageCreate),
+        jsonRoute('wiki-page-update', handlers.wikiPageUpdate),
+        jsonRoute('wiki-page-delete', handlers.wikiPageDelete),
+        jsonRoute('wiki-revisions', handlers.wikiRevisions),
+        jsonRoute('wiki-revert', handlers.wikiRevert),
+        jsonRoute('wiki-lint', handlers.wikiLint),
+        jsonRoute('wiki-autofix', handlers.wikiAutoFix),
+        jsonRoute('folders-move', handlers.foldersMove),
+        jsonRoute('documents-move-to-base', handlers.documentsMoveToBase),
+        {
+            // Several documents packed into one ZIP archive. The browser
+            // cannot authenticate against the service, so the host streams
+            // the archive with the saved credential.
+            kind: 'exact',
+            path: `${BRIDGE_PREFIX}/documents-batch-download`,
+            handler: async (req, res) => {
+                if (!guard(req, res))
+                    return;
+                const body = await readJsonBody(req);
+                if (body === undefined) {
+                    writeJson(res, 400, { ok: false, error: 'malformed JSON body' });
+                    return;
+                }
+                const knowledgeBaseId = typeof body?.knowledgeBaseId === 'string' ? body.knowledgeBaseId.trim() : '';
+                const knowledgeIds = Array.isArray(body?.knowledgeIds) ? body.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
+                if (knowledgeBaseId === '') {
+                    writeJson(res, 400, { ok: false, error: 'knowledgeBaseId is required' });
+                    return;
+                }
+                if (knowledgeIds.length === 0) {
+                    writeJson(res, 400, { ok: false, error: 'knowledgeIds is required' });
+                    return;
+                }
+                try {
+                    const client = getClient();
+                    const archive = await client.batchDownloadDocuments({ knowledgeBaseId, knowledgeIds });
+                    const headers = {
+                        'content-type': archive.contentType,
+                        'content-length': String(archive.bytes.byteLength),
+                        'cache-control': 'private, no-store',
+                        'referrer-policy': 'no-referrer',
+                    };
+                    if (archive.fileName !== '')
+                        headers['content-disposition'] = `attachment; filename*=utf-8''${encodeURIComponent(archive.fileName)}`;
+                    res.writeHead(200, headers);
+                    res.end(Buffer.from(archive.bytes));
+                }
+                catch (error) {
+                    writeJson(res, 200, failure(error));
+                }
+            },
+        },
         {
             // The original file of a document. The browser cannot authenticate
             // against the service, so the host streams the bytes with the

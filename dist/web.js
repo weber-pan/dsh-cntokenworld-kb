@@ -244,6 +244,15 @@ window.__ModuleLoader__.load({
         'docs.bulk.tag': '批量打标签',
         'docs.bulk.delete': '批量删除',
         'docs.bulk.clear': '取消选择',
+        'docs.bulk.download': '批量下载',
+        'docs.downloaded': '已打包下载 {count} 个文档',
+        'docs.folders.manage': '管理目录',
+        'docs.folders.title': '目录管理',
+        'docs.folders.from': '原目录路径',
+        'docs.folders.to': '新目录路径',
+        'docs.folders.empty': '当前知识库还没有目录',
+        'docs.folders.hint': '移动会把整个目录及其子目录一起搬走，目标目录已存在时合并',
+        'docs.folders.moved': '已移动 {count} 个目录',
         'docs.rename': '重命名',
         'docs.renameTitle': '重命名文档',
         'docs.moveTitle': '移动到目录',
@@ -286,6 +295,35 @@ window.__ModuleLoader__.load({
         'wiki.empty': '这个知识库里还没有 Wiki 页面',
         'wiki.noSelection': '在左侧选择一个页面查看内容',
         'wiki.backToIndex': '返回索引',
+        'wiki.edit': '编辑页面',
+        'wiki.new': '新建页面',
+        'wiki.save': '保存',
+        'wiki.cancel': '取消',
+        'wiki.delete': '删除页面',
+        'wiki.deleteConfirm': '确定删除 Wiki 页面「{name}」吗？删除后不可恢复。',
+        'wiki.history': '版本历史',
+        'wiki.revert': '恢复此版本',
+        'wiki.lint': '链接检查',
+        'wiki.autoFix': '自动修复',
+        'wiki.fixed': '已修复 {count} 处问题',
+        'wiki.title': '标题',
+        'wiki.slug': '页面标识',
+        'wiki.slugHint': '只能用小写字母、数字和连字符',
+        'wiki.content': '正文',
+        'wiki.type': '页面类型',
+        'wiki.status': '状态',
+        'wiki.published': '已发布',
+        'wiki.draft': '草稿',
+        'wiki.archived': '已归档',
+        'wiki.loading': '正在加载…',
+        'wiki.health': '健康分',
+        'wiki.issues': '{count} 个问题',
+        'wiki.conflict': '页面已被他人修改（当前版本 {version}），请刷新后再保存',
+        'wiki.saved': '页面已保存',
+        'wiki.deleted': '页面已删除',
+        'wiki.reverted': '已恢复到该版本',
+        'wiki.synthesis': '综述',
+        'wiki.comparison': '对比',
         'graph.hint': '拖动空白处平移，滚轮缩放，拖动节点会带动邻居，点击节点打开页面',
         'graph.relayout': '重新布局',
         'graph.search': '搜索实体名称',
@@ -420,6 +458,15 @@ window.__ModuleLoader__.load({
         'docs.bulk.tag': 'Tag',
         'docs.bulk.delete': 'Delete',
         'docs.bulk.clear': 'Clear the selection',
+        'docs.bulk.download': 'Download',
+        'docs.downloaded': 'Packed {count} documents for download',
+        'docs.folders.manage': 'Manage the folders',
+        'docs.folders.title': 'Folder management',
+        'docs.folders.from': 'Current folder path',
+        'docs.folders.to': 'New folder path',
+        'docs.folders.empty': 'This knowledge base has no folders yet',
+        'docs.folders.hint': 'A move takes the whole subtree with it and merges into a target that already exists',
+        'docs.folders.moved': 'Moved {count} folders',
         'docs.rename': 'Rename',
         'docs.renameTitle': 'Rename the document',
         'docs.moveTitle': 'Move to a folder',
@@ -462,6 +509,35 @@ window.__ModuleLoader__.load({
         'wiki.empty': 'This knowledge base has no wiki pages yet',
         'wiki.noSelection': 'Pick a page on the left to read it',
         'wiki.backToIndex': 'Back to the index',
+        'wiki.edit': 'Edit the page',
+        'wiki.new': 'New page',
+        'wiki.save': 'Save',
+        'wiki.cancel': 'Cancel',
+        'wiki.delete': 'Delete the page',
+        'wiki.deleteConfirm': 'Delete the wiki page "{name}"? This cannot be undone.',
+        'wiki.history': 'Version history',
+        'wiki.revert': 'Restore this version',
+        'wiki.lint': 'Link check',
+        'wiki.autoFix': 'Auto fix',
+        'wiki.fixed': 'Fixed {count} issues',
+        'wiki.title': 'Title',
+        'wiki.slug': 'Page slug',
+        'wiki.slugHint': 'Only lower case letters, digits and hyphens',
+        'wiki.content': 'Content',
+        'wiki.type': 'Page type',
+        'wiki.status': 'Status',
+        'wiki.published': 'Published',
+        'wiki.draft': 'Draft',
+        'wiki.archived': 'Archived',
+        'wiki.loading': 'Loading…',
+        'wiki.health': 'Health score',
+        'wiki.issues': '{count} issues',
+        'wiki.conflict': 'Someone else changed this page (current version {version}); reload before saving',
+        'wiki.saved': 'Page saved',
+        'wiki.deleted': 'Page deleted',
+        'wiki.reverted': 'Restored to that version',
+        'wiki.synthesis': 'Synthesis',
+        'wiki.comparison': 'Comparison',
         'graph.hint': 'Drag to pan, scroll to zoom, drag a node to move its neighbours, click a node to open its page',
         'graph.relayout': 'Re-layout',
         'graph.search': 'Search an entity name',
@@ -539,6 +615,53 @@ window.__ModuleLoader__.load({
       }
       const blob = await response.blob()
       return { url: URL.createObjectURL(blob), contentType, blob }
+    }
+    
+    /**
+     * Ask the host bridge for a binary answer, such as a ZIP archive. The
+     * bridge answers with the file itself, so the browser keeps the bytes and
+     * the file name the host read from the service.
+     * @param {string} endpoint - the bridge endpoint.
+     * @param {object} body - the request body.
+     * @param {number} [timeoutMs] - how long the browser waits for the answer.
+     * @returns {Promise<{url: string, contentType: string, fileName: string, blob: Blob}>} the file.
+     */
+    async function bridgePostBlob(endpoint, body, timeoutMs) {
+      const response = await fetch(new URL(`${BRIDGE_PATH}/${endpoint}`, document.baseURI).toString(), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body ?? {}),
+        signal: AbortSignal.timeout(typeof timeoutMs === 'number' ? timeoutMs : 120000),
+      })
+      const contentType = response.headers.get('content-type') ?? ''
+      if (!response.ok || contentType.includes('application/json')) {
+        const text = await response.text()
+        let message = `宿主桥接请求失败（HTTP ${response.status}）`
+        try {
+          message = JSON.parse(text)?.error ?? message
+        }
+        catch {
+          // Keep the generic message: the body was not the bridge's envelope.
+        }
+        throw new Error(message)
+      }
+      const blob = await response.blob()
+      const disposition = response.headers.get('content-disposition') ?? ''
+      const encoded = /filename\*\s*=\s*([^']*)'([^']*)'([^;]+)/i.exec(disposition)
+      let fileName = ''
+      if (encoded !== null) {
+        try {
+          fileName = decodeURIComponent(encoded[3].trim().replace(/^"|"$/g, ''))
+        }
+        catch {
+          fileName = encoded[3].trim().replace(/^"|"$/g, '')
+        }
+      }
+      else {
+        const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition)
+        fileName = plain === null ? '' : plain[1].trim()
+      }
+      return { url: URL.createObjectURL(blob), contentType, fileName, blob }
     }
     
     /**
@@ -1079,6 +1202,9 @@ window.__ModuleLoader__.load({
       const [tagChoice, setTagChoice] = useState([])
       /** The documents the open dialog works on. */
       const [targets, setTargets] = useState([])
+      /** The folder the rename dialog moves. */
+      const [folderFrom, setFolderFrom] = useState('')
+      const [folderTo, setFolderTo] = useState('')
       /** The document another tab asked for, opened as soon as it is known. */
       const openedFocus = useRef('')
     
@@ -1324,6 +1450,49 @@ window.__ModuleLoader__.load({
           .catch(report)
       }
     
+      /**
+       * Download the picked documents as one ZIP archive. The host bridge
+       * fetches the archive, because the browser cannot authenticate itself.
+       */
+      const downloadSelected = () => {
+        if (selected.length === 0)
+          return
+        setUploadErrors([])
+        bridgePostBlob('documents-batch-download', { knowledgeBaseId: base.id, knowledgeIds: selected })
+          .then(archive => {
+            const anchor = document.createElement('a')
+            anchor.href = archive.url
+            anchor.download = archive.fileName || 'documents.zip'
+            anchor.click()
+            setTimeout(() => URL.revokeObjectURL(archive.url), 30000)
+            done(t('docs.downloaded', { count: selected.length }))
+          })
+          .catch(report)
+      }
+    
+      /**
+       * Rename or move a folder with everything under it. The service merges
+       * into the target when it already exists.
+       */
+      const moveFolder = () => {
+        const from = folderFrom.trim()
+        const to = folderTo.trim()
+        if (from === '' || to === '') {
+          setUploadErrors([t('docs.folders.hint')])
+          return
+        }
+        setUploadErrors([])
+        bridgeRead('folders-move', { knowledgeBaseId: base.id, from, to })
+          .then(value => {
+            setModal('')
+            setFolderFrom('')
+            setFolderTo('')
+            setReload(current => current + 1)
+            done(t('docs.folders.moved', { count: value.movedCount ?? 0 }))
+          })
+          .catch(report)
+      }
+    
       /** Parse the picked documents again. */
       const reparse = (ids) => {
         setUploadErrors([])
@@ -1560,6 +1729,16 @@ window.__ModuleLoader__.load({
         h('button', {
           type: 'button',
           className: 'cwkb-panel-button',
+          title: t('docs.folders.manage'),
+          onClick: () => {
+            setFolderFrom('')
+            setFolderTo('')
+            setModal('folders')
+          },
+        }, '📁'),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
           'aria-pressed': view === 'grid' ? 'true' : 'false',
           title: t('docs.view.grid'),
           onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
@@ -1766,6 +1945,10 @@ window.__ModuleLoader__.load({
                   setTagChoice([])
                   setModal('tags')
                 },
+              }),
+              h(MenuButton, {
+                label: t('docs.bulk.download'),
+                onClick: () => downloadSelected(),
               }),
               h(MenuButton, {
                 label: t('docs.bulk.delete'),
@@ -2003,6 +2186,56 @@ window.__ModuleLoader__.load({
                 onClick: () => setMoveValue(folder.path),
               }, folder.name)))
             : null,
+          )
+          : null,
+        modal === 'folders'
+          ? h(PanelModal, {
+            title: t('docs.folders.title'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-primary',
+                onClick: () => moveFolder(),
+              }, t('common.confirm')),
+            ),
+          },
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.folders.from')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: folderFrom,
+              placeholder: t('docs.folders.from'),
+              onChange: event => setFolderFrom(event.target.value),
+            }),
+          ),
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.folders.to')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: folderTo,
+              placeholder: t('docs.folders.to'),
+              onChange: event => setFolderTo(event.target.value),
+            }),
+          ),
+          folders.length === 0
+            ? h(Notice, null, t('docs.folders.empty'))
+            : h('div', { className: 'cwkb-chip-row' },
+              folders.map(folder => h('button', {
+                key: folder.path,
+                type: 'button',
+                className: 'cwkb-chip cwkb-chip-button',
+                onClick: () => {
+                  setFolderFrom(folder.path)
+                  if (folderTo === '')
+                    setFolderTo(folder.path)
+                },
+              }, folder.name))),
+          h('p', { className: 'cwkb-hint' }, t('docs.folders.hint')),
           )
           : null,
         modal === 'tags'
@@ -2368,6 +2601,12 @@ window.__ModuleLoader__.load({
       const [loading, setLoading] = useState(false)
       const [error, setError] = useState('')
       const [selected, setSelected] = useState(null)
+      /** The wiki dialogs: the editor, the history, the link check, the delete. */
+      const [dialog, setDialog] = useState('')
+      /** The message a finished dialog leaves behind. */
+      const [notice, setNotice] = useState('')
+      /** Bumped after a write, so the page list reloads. */
+      const [reload, setReload] = useState(0)
     
       useEffect(() => {
         if (!base?.id)
@@ -2394,7 +2633,7 @@ window.__ModuleLoader__.load({
               setLoading(false)
           })
         return () => { cancelled = true }
-      }, [base?.id, page, keyword])
+      }, [base?.id, page, keyword, reload])
     
       useEffect(() => {
         if (!base?.id)
@@ -2448,8 +2687,22 @@ window.__ModuleLoader__.load({
               ? h('span', { style: { marginLeft: 'auto' } }, `${stats.total_links} ${t('wiki.links')}`)
               : null,
           ),
+          h('div', { className: 'cwkb-filters' },
+            h('span', { className: 'cwkb-panel-spacer' }),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              onClick: () => setDialog('lint'),
+            }, t('wiki.lint')),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              onClick: () => setDialog('editor'),
+            }, t('wiki.new')),
+          ),
           h('div', { className: 'cwkb-list-scroll' },
             error ? h(Notice, { kind: 'error' }, error) : null,
+            !error && notice ? h(Notice, null, notice) : null,
             !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
             !error && !loading && list.length === 0 ? h(Notice, null, t('wiki.empty')) : null,
             list.map(item => h('button', {
@@ -2499,6 +2752,21 @@ window.__ModuleLoader__.load({
                   h('button', {
                     type: 'button',
                     className: 'cwkb-panel-button',
+                    onClick: () => setDialog('history'),
+                  }, t('wiki.history')),
+                  h('button', {
+                    type: 'button',
+                    className: 'cwkb-panel-button',
+                    onClick: () => setDialog('editor'),
+                  }, t('wiki.edit')),
+                  h('button', {
+                    type: 'button',
+                    className: 'cwkb-panel-button cwkb-panel-button-danger',
+                    onClick: () => setDialog('delete'),
+                  }, t('wiki.delete')),
+                  h('button', {
+                    type: 'button',
+                    className: 'cwkb-panel-button',
                     onClick: () => setSelected(null),
                   }, t('wiki.backToIndex')),
                 ),
@@ -2542,6 +2810,57 @@ window.__ModuleLoader__.load({
                 : null,
             ),
         ),
+        dialog === 'editor'
+          ? h(WikiEditorDialog, {
+            base,
+            page: selected,
+            onClose: () => setDialog(''),
+            onDone: note => {
+              setDialog('')
+              setReload(current => current + 1)
+              if (selected)
+                openPage(selected.slug)
+              setNotice(note)
+            },
+            onError: message => setError(message),
+            t,
+          })
+          : null,
+        dialog === 'history'
+          ? h(WikiHistoryDialog, {
+            base,
+            slug: selected?.slug ?? '',
+            onClose: () => setDialog(''),
+            t,
+          })
+          : null,
+        dialog === 'lint'
+          ? h(WikiLintPanel, {
+            base,
+            onClose: () => setDialog(''),
+            onDone: note => {
+              setReload(current => current + 1)
+              setNotice(note)
+            },
+            onError: message => setError(message),
+            t,
+          })
+          : null,
+        dialog === 'delete'
+          ? h(WikiDeleteDialog, {
+            base,
+            page: selected,
+            onClose: () => setDialog(''),
+            onDone: note => {
+              setDialog('')
+              setSelected(null)
+              setReload(current => current + 1)
+              setNotice(note)
+            },
+            onError: message => setError(message),
+            t,
+          })
+          : null,
       )
     }
     
@@ -4120,6 +4439,494 @@ window.__ModuleLoader__.load({
           state.baseUrl ?? '未设置服务地址',
         ),
         ids.length > 0 ? h('span', { className: 'cwkb-chip' }, `${ids.length} 个知识库`) : null,
+      )
+    }
+    
+    /* ---- 30-wiki.js ---- */
+    /**
+     * Wiki 页面的编辑、历史、巡检与删除对话框。
+     *
+     * 这些组件让用户在面板里直接维护 Wiki：新建或编辑一个页面、回看它的历史
+     * 版本并恢复、把某个旧版本找回来、检查整个知识库的 Wiki 健康度并自动修复。
+     * 它们和面板其余部分一样，只通过宿主桥接读写数据，浏览器里不出现密钥。
+     *
+     * 注意：React 的 hooks 已经在 00-shared.js 里解构过了，这里直接用。
+     */
+    
+    /** Wiki 页面类型：原始值与它的翻译键。 */
+    const WIKI_PAGE_TYPES = [
+      ['summary', 'wiki.summary'],
+      ['entity', 'wiki.entity'],
+      ['concept', 'wiki.concept'],
+      ['index', 'wiki.index'],
+      ['synthesis', 'wiki.synthesis'],
+      ['comparison', 'wiki.comparison'],
+    ]
+    
+    /** Wiki 页面状态：原始值与它的翻译键。 */
+    const WIKI_PAGE_STATUS = [
+      ['draft', 'wiki.draft'],
+      ['published', 'wiki.published'],
+      ['archived', 'wiki.archived'],
+    ]
+    
+    /**
+     * 取一条翻译；词典里还没有这个键时退回原始文本。
+     * @param {function} t - 翻译函数。
+     * @param {string} key - 翻译键。
+     * @param {string} fallback - 没有翻译时显示的原文。
+     * @returns {string} 可显示的文案。
+     */
+    function wikiText(t, key, fallback) {
+      const value = typeof t === 'function' ? t(key) : ''
+      if (typeof value !== 'string' || value === '' || value === key)
+        return fallback
+      return value
+    }
+    
+    /**
+     * 把时间戳或时间字符串都变成可读的本地时间。
+     * @param {string|number} value - 服务端给的时间。
+     * @returns {string} 本地时间文本。
+     */
+    function wikiTime(value) {
+      if (typeof value === 'number')
+        return formatTime(new Date(value).toISOString())
+      return formatTime(value)
+    }
+    
+    /**
+     * 问题严重程度对应的徽章色调。
+     * @param {string} severity - 服务端给出的严重程度。
+     * @returns {string} 徽章使用的 tone。
+     */
+    function wikiSeverityTone(severity) {
+      switch (String(severity ?? '').toLowerCase()) {
+        case 'error':
+          return 'error'
+        case 'warning':
+          return 'warning'
+        case 'info':
+          return 'info'
+        default:
+          return 'muted'
+      }
+    }
+    
+    /**
+     * 新建或编辑一个 Wiki 页面：标题、slug、正文、类型与状态。
+     *
+     * 编辑时把页面的版本号一起送回服务端，服务端拿它做乐观锁：别人先改了
+     * 同一个页面时，它会拒绝这次保存，界面把这件事说清楚。
+     * @param {object} props - 组件自身的属性。
+     * @returns {object} 渲染出来的对话框。
+     */
+    function WikiEditorDialog(props) {
+      const { base, page, onClose, onDone, onError, t } = props
+      const editing = page !== null && page !== undefined
+      const version = page?.version ?? '—'
+      const [title, setTitle] = useState(page?.title ?? '')
+      const [content, setContent] = useState(page?.content ?? '')
+      const [summary, setSummary] = useState(page?.summary ?? '')
+      const [pageType, setPageType] = useState(page?.page_type ?? page?.pageType ?? 'concept')
+      const [status, setStatus] = useState(page?.status ?? 'draft')
+      const [slug, setSlug] = useState(editing ? (page.slug ?? '') : '')
+      const [saving, setSaving] = useState(false)
+      const [error, setError] = useState('')
+    
+      /**
+       * 保存当前页面：新建走创建，编辑走更新并带上版本号做乐观锁。
+       */
+      const save = () => {
+        const name = slug.trim()
+        if (!editing && !/^[a-z0-9-]+$/.test(name)) {
+          const message = t('wiki.slugHint')
+          setError(message)
+          onError?.(message)
+          return
+        }
+        setSaving(true)
+        setError('')
+        const payload = {
+          knowledgeBaseId: base.id,
+          title: title.trim(),
+          content,
+          summary: summary.trim(),
+          pageType,
+          status,
+        }
+        const request = editing
+          ? bridgeRead('wiki-page-update', { ...payload, slug: page.slug, version: page.version })
+          : bridgeRead('wiki-page-create', { ...payload, slug: name })
+        request
+          .then(() => {
+            setSaving(false)
+            onDone?.(t('wiki.saved'))
+          })
+          .catch((failure) => {
+            setSaving(false)
+            const raw = failure?.message ?? String(failure)
+            // 服务端用 409 和一句固定的话表示乐观锁失败，这里换成人能读懂的提示。
+            const conflicted = raw.includes('modified by someone else') || raw.includes('409')
+            const message = conflicted ? `${t('wiki.conflict')} (v${version})` : raw
+            setError(message)
+            onError?.(message)
+          })
+      }
+    
+      return h(PanelModal, {
+        title: editing ? t('wiki.edit') : t('wiki.new'),
+        onClose,
+        t,
+        footer: h('div', { className: 'cwkb-modal-actions' },
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('wiki.cancel')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            disabled: saving,
+            onClick: save,
+          }, t('wiki.save')),
+        ),
+      },
+      error ? h(Notice, { kind: 'error' }, error) : null,
+      editing
+        ? null
+        : h('label', { className: 'cwkb-field' },
+          h('span', { className: 'cwkb-field-label' }, t('wiki.slug')),
+          h('input', {
+            className: 'cwkb-input',
+            type: 'text',
+            value: slug,
+            placeholder: t('wiki.slug'),
+            onChange: event => setSlug(event.target.value),
+          }),
+          h('span', { className: 'cwkb-hint' }, t('wiki.slugHint')),
+        ),
+      h('label', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('wiki.title')),
+        h('input', {
+          className: 'cwkb-input',
+          type: 'text',
+          value: title,
+          placeholder: t('wiki.title'),
+          onChange: event => setTitle(event.target.value),
+        }),
+      ),
+      h('div', { className: 'cwkb-field-row' },
+        h('label', { className: 'cwkb-field', style: { flex: '1 1 0' } },
+          h('span', { className: 'cwkb-field-label' }, t('wiki.type')),
+          h('select', {
+            className: 'cwkb-input',
+            value: pageType,
+            'aria-label': t('wiki.type'),
+            onChange: event => setPageType(event.target.value),
+          },
+          WIKI_PAGE_TYPES.map(([value, key]) => h('option', { key: value, value }, wikiText(t, key, value))),
+          ),
+        ),
+        h('label', { className: 'cwkb-field', style: { flex: '1 1 0' } },
+          h('span', { className: 'cwkb-field-label' }, t('wiki.status')),
+          h('select', {
+            className: 'cwkb-input',
+            value: status,
+            'aria-label': t('wiki.status'),
+            onChange: event => setStatus(event.target.value),
+          },
+          WIKI_PAGE_STATUS.map(([value, key]) => h('option', { key: value, value }, wikiText(t, key, value))),
+          ),
+        ),
+      ),
+      h('label', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('wiki.summary')),
+        h('textarea', {
+          className: 'cwkb-textarea',
+          style: { minHeight: '72px' },
+          rows: 3,
+          value: summary,
+          onChange: event => setSummary(event.target.value),
+        }),
+      ),
+      h('label', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('wiki.content')),
+        h('textarea', {
+          className: 'cwkb-textarea',
+          style: { minHeight: '240px' },
+          rows: 12,
+          value: content,
+          onChange: event => setContent(event.target.value),
+        }),
+      ),
+      )
+    }
+    
+    /**
+     * 显示一个 Wiki 页面的历史版本，并允许恢复其中的某个版本。
+     * @param {object} props - 组件自身的属性。
+     * @returns {object} 渲染出来的对话框。
+     */
+    function WikiHistoryDialog(props) {
+      const { base, slug, onClose, t } = props
+      const [revisions, setRevisions] = useState(null)
+      const [currentVersion, setCurrentVersion] = useState(null)
+      const [total, setTotal] = useState(0)
+      const [loading, setLoading] = useState(false)
+      const [error, setError] = useState('')
+      const [notice, setNotice] = useState('')
+      const [busy, setBusy] = useState(false)
+      /** 恢复之后自增，列表跟着重新读一次。 */
+      const [reload, setReload] = useState(0)
+    
+      useEffect(() => {
+        if (!base?.id || !slug)
+          return undefined
+        let cancelled = false
+        setLoading(true)
+        bridgeRead('wiki-revisions', { knowledgeBaseId: base.id, slug })
+          .then((value) => {
+            if (cancelled)
+              return
+            setRevisions(Array.isArray(value.revisions) ? value.revisions : [])
+            setCurrentVersion(value.currentVersion ?? null)
+            setTotal(typeof value.total === 'number' ? value.total : 0)
+            setError('')
+          })
+          .catch((failure) => {
+            if (!cancelled) {
+              setRevisions([])
+              setError(failure?.message ?? String(failure))
+            }
+          })
+          .finally(() => {
+            if (!cancelled)
+              setLoading(false)
+          })
+        return () => { cancelled = true }
+      }, [base?.id, slug, reload])
+    
+      /**
+       * 恢复某个历史版本，然后重新读取版本列表。
+       * @param {number} version - 要恢复的版本号。
+       */
+      const revert = (version) => {
+        setBusy(true)
+        setError('')
+        bridgeRead('wiki-revert', { knowledgeBaseId: base.id, slug, version })
+          .then(() => {
+            setBusy(false)
+            setNotice(t('wiki.reverted'))
+            setReload(current => current + 1)
+          })
+          .catch((failure) => {
+            setBusy(false)
+            setError(failure?.message ?? String(failure))
+          })
+      }
+    
+      const list = revisions ?? []
+      return h(PanelModal, {
+        title: t('wiki.history'),
+        onClose,
+        t,
+        footer: h('div', { className: 'cwkb-modal-actions' },
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('wiki.cancel')),
+        ),
+      },
+      error ? h(Notice, { kind: 'error' }, error) : null,
+      notice ? h(Notice, null, notice) : null,
+      loading && list.length === 0 ? h('p', { className: 'cwkb-hint' }, t('wiki.loading')) : null,
+      !loading && list.length === 0 && !error
+        ? h('p', { className: 'cwkb-hint' }, t('wiki.empty'))
+        : null,
+      h('p', { className: 'cwkb-hint' }, t('common.total', { count: total })),
+      h('div', { className: 'cwkb-hit-list' },
+        list.map(item => h('div', { key: `rev-${item.version}`, className: 'cwkb-hit' },
+          h('div', { className: 'cwkb-hit-head' },
+            h('span', {
+              className: 'cwkb-badge',
+              'data-tone': currentVersion !== null && Number(item.version) === Number(currentVersion) ? 'success' : 'muted',
+            }, `v${item.version}`),
+            h('span', { className: 'cwkb-hit-title' }, item.title || slug),
+            h('span', { className: 'cwkb-panel-spacer' }),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              disabled: busy,
+              onClick: () => revert(item.version),
+            }, t('wiki.revert')),
+          ),
+          h('span', { className: 'cwkb-hit-score' }, wikiTime(item.updated_at ?? item.updatedAt ?? item.created_at)),
+        )),
+      ),
+      )
+    }
+    
+    /**
+     * Wiki 巡检面板：展示知识库的健康分与问题清单，并自动修复能修的问题。
+     * @param {object} props - 组件自身的属性。
+     * @returns {object} 渲染出来的对话框。
+     */
+    function WikiLintPanel(props) {
+      const { base, onClose, onDone, onError, t } = props
+      const [report, setReport] = useState(null)
+      const [loading, setLoading] = useState(false)
+      const [error, setError] = useState('')
+      const [notice, setNotice] = useState('')
+      const [fixing, setFixing] = useState(false)
+      /** 修复之后自增，巡检结果重新读一次。 */
+      const [reload, setReload] = useState(0)
+    
+      useEffect(() => {
+        if (!base?.id)
+          return undefined
+        let cancelled = false
+        setLoading(true)
+        bridgeRead('wiki-lint', { knowledgeBaseId: base.id })
+          .then((value) => {
+            if (cancelled)
+              return
+            setReport(value ?? {})
+            setError('')
+          })
+          .catch((failure) => {
+            if (!cancelled) {
+              setReport(null)
+              setError(failure?.message ?? String(failure))
+            }
+          })
+          .finally(() => {
+            if (!cancelled)
+              setLoading(false)
+          })
+        return () => { cancelled = true }
+      }, [base?.id, reload])
+    
+      /**
+       * 自动修复能修的问题，然后重新巡检一次。
+       */
+      const autoFix = () => {
+        setFixing(true)
+        setError('')
+        bridgeRead('wiki-autofix', { knowledgeBaseId: base.id })
+          .then((value) => {
+            setFixing(false)
+            setNotice(value?.message ? String(value.message) : t('wiki.fixed'))
+            onDone?.(t('wiki.fixed'))
+            setReload(current => current + 1)
+          })
+          .catch((failure) => {
+            setFixing(false)
+            const message = failure?.message ?? String(failure)
+            setError(message)
+            onError?.(message)
+          })
+      }
+    
+      const issues = Array.isArray(report?.issues) ? report.issues : []
+      // 服务端可能给出 health_score 或 healthScore，两种都认。
+      const score = Number(report?.health_score ?? report?.healthScore ?? 0)
+      const scoreTone = score >= 80 ? 'success' : (score >= 50 ? 'warning' : 'error')
+      const stats = report?.stats ?? {}
+      const statEntries = Object.entries(stats).filter(([, value]) => value === null || typeof value !== 'object')
+    
+      return h(PanelModal, {
+        title: t('wiki.lint'),
+        onClose,
+        t,
+        footer: h('div', { className: 'cwkb-modal-actions' },
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('wiki.cancel')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            disabled: fixing || loading,
+            onClick: autoFix,
+          }, t('wiki.autoFix')),
+        ),
+      },
+      error ? h(Notice, { kind: 'error' }, error) : null,
+      notice ? h(Notice, null, notice) : null,
+      loading && report === null ? h('p', { className: 'cwkb-hint' }, t('wiki.loading')) : null,
+      report !== null
+        ? h('div', { className: 'cwkb-field-row' },
+          h('span', { className: 'cwkb-badge', 'data-tone': scoreTone }, `${t('wiki.health')} ${score}`),
+          h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, `${t('wiki.issues')} ${issues.length}`),
+        )
+        : null,
+      report?.summary ? h('p', { className: 'cwkb-hint' }, String(report.summary)) : null,
+      statEntries.length > 0
+        ? h('div', { className: 'cwkb-chip-row' },
+          statEntries.map(([key, value]) => h('span', {
+            key,
+            className: 'cwkb-badge',
+            'data-tone': 'muted',
+          }, `${key}: ${value}`)),
+        )
+        : null,
+      issues.length === 0 && !loading && report !== null
+        ? h('p', { className: 'cwkb-hint' }, t('wiki.empty'))
+        : null,
+      h('div', { className: 'cwkb-hit-list' },
+        issues.map((issue, index) => h('div', { key: `issue-${index}`, className: 'cwkb-hit' },
+          h('div', { className: 'cwkb-hit-head' },
+            h('span', { className: 'cwkb-badge', 'data-tone': wikiSeverityTone(issue.severity) }, String(issue.severity ?? 'info')),
+            h('span', { className: 'cwkb-hit-title' }, String(issue.type ?? '')),
+            h('span', { className: 'cwkb-panel-spacer' }),
+            issue.page_slug || issue.pageSlug ? h('span', { className: 'cwkb-hit-score' }, String(issue.page_slug ?? issue.pageSlug)) : null,
+            (issue.auto_fixable ?? issue.autoFixable) ? h('span', { className: 'cwkb-badge', 'data-tone': 'info' }, t('wiki.autoFix')) : null,
+          ),
+          h('div', { className: 'cwkb-hit-content' }, String(issue.description ?? '')),
+        )),
+      ),
+      )
+    }
+    
+    /**
+     * 删除一个 Wiki 页面前的确认框。
+     * @param {object} props - 组件自身的属性。
+     * @returns {object} 渲染出来的对话框。
+     */
+    function WikiDeleteDialog(props) {
+      const { base, page, onClose, onDone, onError, t } = props
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+    
+      /**
+       * 确认删除这个页面。
+       */
+      const remove = () => {
+        setBusy(true)
+        setError('')
+        bridgeRead('wiki-page-delete', { knowledgeBaseId: base.id, slug: page.slug })
+          .then(() => {
+            setBusy(false)
+            onDone?.(t('wiki.deleted'))
+          })
+          .catch((failure) => {
+            setBusy(false)
+            const message = failure?.message ?? String(failure)
+            setError(message)
+            onError?.(message)
+          })
+      }
+    
+      return h(PanelModal, {
+        title: t('wiki.delete'),
+        onClose,
+        t,
+        footer: h('div', { className: 'cwkb-modal-actions' },
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('wiki.cancel')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-danger',
+            disabled: busy,
+            onClick: remove,
+          }, t('wiki.delete')),
+        ),
+      },
+      error ? h(Notice, { kind: 'error' }, error) : null,
+      h('p', null, t('wiki.deleteConfirm', {
+        slug: page?.slug ?? '',
+        title: page?.title ?? '',
+      })),
       )
     }
     
