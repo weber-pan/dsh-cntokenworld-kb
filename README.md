@@ -19,7 +19,7 @@ dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
 
 ## 配置
 
-插件的配置全部在 **插件管理器 → 插件页 → dsh-cntokenworld-kb** 里填写，不需要 export 环境变量：
+插件的配置全部在 **DSH 设置窗口 → 知识库设置** 里填写（紧挨着通用设置与模型设置的那一栏），不需要 export 环境变量；插件管理器里的插件页仍然显示同一份配置表单：
 
 | 配置项 | 说明 | 默认值 |
 | --- | --- | --- |
@@ -37,6 +37,18 @@ dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
 | 资源链接 | `handle` 保留私有句柄，`public` 请求公开链接 | `handle` |
 
 保存后配置立即生效，插件会重新注册工具，无需重启 DSH。
+
+## 对话知识库范围
+
+对话输入框下方有一个 **知识库选择器**（书本图标），它决定这一次对话能检索哪些知识库：
+
+- **全部知识库**：当前凭据可见的全部知识库；
+- **单选**：只用一个知识库；
+- **多选**：指定若干个知识库。
+
+选择保存在宿主进程里（按会话 ID 记住），`search` 与 `ask` 工具在下一次调用时就会按这个范围工作：模型可以在选中的范围里再挑具体的库，但不会跑到范围之外。点「恢复默认」会交回插件设置里的「知识库 ID」范围。
+
+服务端本身不记忆这个选择：CntokenWorld 的会话只有标题与描述，没有知识库字段，所以每次请求都要重新带上 `knowledge_base_ids`（数组，多选即多个 ID）。本插件因此在宿主侧保存每个对话的范围，并在每次工具调用时把它翻译成请求里的 `knowledge_base_ids`。
 
 ## 知识库（侧边栏）
 
@@ -75,6 +87,8 @@ dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
 | `cntokenworld_kb_read_document` | 按顺序重组某篇文档的片段，支持分页 |
 | `cntokenworld_kb_ask` | 委派服务端 RAG / agent 流水线，返回带引用的答案 |
 
+检索类工具的作用范围按 **对话知识库范围 → 插件设置里的知识库 ID → 凭据可见的全部** 的顺序决定；模型在参数里写明的 `knowledge_base_ids` 只能在这个范围之内挑选。
+
 ## 限制
 
 - 工具是只读的：`list_knowledge_bases` / `search` / `read_document` / `ask` 不会上传、修改或删除任何文档；写入只发生在面板的「添加文档」入口里。
@@ -93,10 +107,11 @@ dsh-cntokenworld-kb/
 │   ├── config.js        # 默认值与校验
 │   ├── client.js        # 宿主侧 HTTP 客户端
 │   ├── bridge.js        # 宿主侧桥接路由（给浏览器面板取数）
+│   ├── scope.js         # 宿主侧的会话范围存储（对话选择器与工具共用）
 │   ├── tools.js         # 四个工具定义
 │   ├── render.js        # 工具输出渲染
-│   └── web.js           # 浏览器侧：侧边栏面板 + 插件页配置表单（由 scripts/build-client.mjs 生成）
-├── src/client/          # 浏览器侧源码（00-shared / 01-styles / 15-docs / 20-panel / 25-kb / 30-wiki / 30-settings / 90-entry）
+│   └── web.js           # 浏览器侧：侧边栏面板 + 设置分区 + 对话范围选择器（由 scripts/build-client.mjs 生成）
+├── src/client/          # 浏览器侧源码（00-shared / 01-styles / 15-docs / 20-panel / 25-kb / 30-wiki / 30-settings / 40-scope / 90-entry）
 │   └── vendor/          # 内置依赖：d3-force.js（力导向模拟）、docx-preview.js（Word 渲染）
 ├── scripts/
 │   └── build-client.mjs # 把 src/client/*.js 拼成 dist/web.js

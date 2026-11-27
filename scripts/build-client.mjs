@@ -50,6 +50,16 @@ window.__ModuleLoader__.load({
   factory: (require) => {
     const React = require('react')
     const h = React.createElement
+    // The composer dock lives inside the conversation card, which clips what
+    // it contains, so the scope picker renders its popup through a portal.
+    // The host seeds react-dom, but a build without it must still load.
+    let ReactDOM = null
+    try {
+      ReactDOM = require('react-dom')
+    }
+    catch {
+      ReactDOM = null
+    }
 ${all.map(fragment => fragment.replace(/^/gm, '    ')).join('\n')}
     return { name: NS, inject: ['slots', 'configForms', 'locale'], apply }
   },

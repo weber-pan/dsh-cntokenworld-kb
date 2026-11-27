@@ -6,7 +6,7 @@
  * touched; the API key is write-only and never leaves the host in clear text.
  *
  * The knowledge base itself is browsed in the plugin's own sidebar panel,
- * "知识库图表管理", so this page only carries the connection settings.
+ * "知识库", so this page only carries the connection settings.
  */
 
 const SETTINGS_CSS = `
@@ -66,6 +66,35 @@ function installSettingsStyles() {
   document.head.appendChild(tag)
 }
 
+/**
+ * Read a localized string, falling back to the shipped copy when the active
+ * locale has no entry for it, so the form never shows a raw key.
+ * @param {Function} t - the locale function of the plugin's namespace.
+ * @param {string} key - the dictionary key.
+ * @param {string} fallback - the copy to show when the key is missing.
+ * @param {object} [params] - the placeholders to fill in.
+ * @returns {string} the localized string.
+ */
+function translate(t, key, fallback, params) {
+  let out = fallback
+  if (typeof t === 'function') {
+    try {
+      const value = params === undefined ? t(key) : t(key, params)
+      if (typeof value === 'string' && value !== '' && value !== key)
+        out = value
+    }
+    catch {
+      // A missing translation must not break the form.
+    }
+  }
+  if (params === undefined)
+    return out
+  let filled = String(out)
+  for (const [name, value] of Object.entries(params))
+    filled = filled.split(`{${name}}`).join(String(value))
+  return filled
+}
+
 /** One labelled row of the settings form. */
 function SettingsRow(props) {
   return h('div', { className: 'cwkb-row' },
@@ -103,10 +132,10 @@ function SettingsSwitch(props) {
 
 const NUMBER_FIELDS = ['maxResults', 'maxChunkChars', 'requestTimeoutMs', 'chatTimeoutMs']
 const TOOL_FIELDS = [
-  { path: 'tools.listKnowledgeBases', label: '列出知识库', hint: 'cntokenworld_kb_list_knowledge_bases' },
-  { path: 'tools.search', label: '检索片段', hint: 'cntokenworld_kb_search' },
-  { path: 'tools.readDocument', label: '读取原文', hint: 'cntokenworld_kb_read_document' },
-  { path: 'tools.ask', label: '带引用问答', hint: 'cntokenworld_kb_ask' },
+  { path: 'tools.listKnowledgeBases', key: 'settings.tool.listKnowledgeBases', label: '列出知识库', hint: 'cntokenworld_kb_list_knowledge_bases' },
+  { path: 'tools.search', key: 'settings.tool.search', label: '检索片段', hint: 'cntokenworld_kb_search' },
+  { path: 'tools.readDocument', key: 'settings.tool.readDocument', label: '读取原文', hint: 'cntokenworld_kb_read_document' },
+  { path: 'tools.ask', key: 'settings.tool.ask', label: '带引用问答', hint: 'cntokenworld_kb_ask' },
 ]
 const SETTINGS_DEFAULTS = {
   baseUrl: 'http://14.177.68.14/api/v1',
@@ -166,6 +195,8 @@ function SettingsPage(props) {
   const ctx = props.ctx
   const inline = props.form
   const hasInline = Boolean(inline)
+  /** The localized copy of one settings string, with the shipped text as fallback. */
+  const tx = (key, fallback, params) => translate(props.t, key, fallback, params)
   const [bundleForm, setBundleForm] = useState(null)
   const [bundleSnapshot, setBundleSnapshot] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -187,7 +218,7 @@ function SettingsPage(props) {
       const forms = ctx?.configForms
       const found = forms?.get?.(NS)
       if (!found) {
-        setLoadError('插件配置服务尚未就绪，请刷新插件页面后重试。')
+        setLoadError(tx('settings.loadError', '插件配置服务尚未就绪，请刷新插件页面后重试。'))
         return undefined
       }
       setBundleForm(found)
@@ -253,18 +284,18 @@ function SettingsPage(props) {
     const errors = []
     const baseUrl = String(draft?.baseUrl ?? '').trim()
     if (baseUrl === '')
-      errors.push('服务地址不能为空')
+      errors.push(tx('settings.err.baseUrlEmpty', '服务地址不能为空'))
     else if (!/^https?:\/\/.+/i.test(baseUrl))
-      errors.push('服务地址必须是以 http:// 或 https:// 开头的绝对地址')
+      errors.push(tx('settings.err.baseUrlInvalid', '服务地址必须是以 http:// 或 https:// 开头的绝对地址'))
     for (const field of NUMBER_FIELDS) {
       const raw = String(draft?.[field] ?? '').trim()
       if (!/^\d+$/.test(raw) || Number(raw) <= 0)
-        errors.push(`${field} 必须是正整数`)
+        errors.push(tx('settings.err.number', '{field} 必须是正整数', { field }))
     }
     if (!/^[a-z][a-z0-9_]*$/.test(String(draft?.toolPrefix ?? '').trim()))
-      errors.push('工具名前缀只能包含小写字母、数字和下划线，且以字母开头')
+      errors.push(tx('settings.err.toolPrefix', '工具名前缀只能包含小写字母、数字和下划线，且以字母开头'))
     if (!TOOL_FIELDS.some(tool => draft?.[tool.path]))
-      errors.push('至少保留一个工具')
+      errors.push(tx('settings.err.noTool', '至少保留一个工具'))
     return errors
   }
   const buildOps = () => {
@@ -296,7 +327,7 @@ function SettingsPage(props) {
     }
     const ops = buildOps()
     if (ops.length === 0) {
-      setMessage({ kind: 'ok', text: '没有需要保存的改动' })
+      setMessage({ kind: 'ok', text: tx('settings.noChange', '没有需要保存的改动') })
       return
     }
     setBusy(true)
@@ -305,17 +336,17 @@ function SettingsPage(props) {
         ? await inline.mutate(ops, snapshot?.revision)
         : await bundleForm?.mutate(ops, snapshot?.revision)
       if (ok) {
-        setMessage({ kind: 'ok', text: '已保存，配置已生效' })
+        setMessage({ kind: 'ok', text: tx('settings.saved', '已保存，配置已生效') })
         setDirty([])
         setApiKeyInput('')
         setClearApiKey(false)
       }
       else {
-        setMessage({ kind: 'err', text: '保存失败：配置已被其他窗口改动，请重试' })
+        setMessage({ kind: 'err', text: tx('settings.conflict', '保存失败：配置已被其他窗口改动，请重试') })
       }
     }
     catch (error) {
-      setMessage({ kind: 'err', text: `保存失败：${String(error?.message ?? error)}` })
+      setMessage({ kind: 'err', text: tx('settings.saveFailed', '保存失败：{error}', { error: String(error?.message ?? error) }) })
     }
     finally {
       setBusy(false)
@@ -332,16 +363,16 @@ function SettingsPage(props) {
   if (loadError)
     return h('div', { className: 'cwkb-page' }, h('div', { className: 'cwkb-alert', 'data-kind': 'error' }, loadError))
   if (!draft)
-    return h('div', { className: 'cwkb-page' }, h('div', { className: 'cwkb-alert' }, '正在读取插件配置…'))
+    return h('div', { className: 'cwkb-page' }, h('div', { className: 'cwkb-alert' }, tx('settings.loading', '正在读取插件配置…')))
   const writable = snapshot?.writable !== false
   return h('div', { className: 'cwkb-page' },
     h('section', { className: 'cwkb-card' },
       h('div', { className: 'cwkb-card-head' },
-        h('h3', { className: 'cwkb-card-title' }, '连接'),
-        h('p', { className: 'cwkb-card-desc' }, 'CntokenWorld 知识库服务地址与凭据。凭据只写入本机配置，不会回显。'),
+        h('h3', { className: 'cwkb-card-title' }, tx('settings.card.connection', '连接')),
+        h('p', { className: 'cwkb-card-desc' }, tx('settings.card.connectionDesc', 'CntokenWorld 知识库服务地址与凭据。凭据只写入本机配置，不会回显。')),
       ),
       h('div', { className: 'cwkb-form' },
-        h(SettingsRow, { id: 'cwkb-base-url', label: '服务地址', hint: '服务根地址，插件会自动补全 /api/v1。' },
+        h(SettingsRow, { id: 'cwkb-base-url', label: tx('settings.field.baseUrl', '服务地址'), hint: tx('settings.field.baseUrlHint', '服务根地址，插件会自动补全 /api/v1。') },
           h('input', {
             id: 'cwkb-base-url',
             className: 'cwkb-input',
@@ -352,7 +383,7 @@ function SettingsPage(props) {
             onChange: event => update('baseUrl', event.target.value),
           }),
         ),
-        h(SettingsRow, { id: 'cwkb-api-key', label: 'API Key', hint: secretSet ? '已配置密钥。留空表示不修改，勾选右侧可清除。' : '尚未配置密钥。留空表示不修改。' },
+        h(SettingsRow, { id: 'cwkb-api-key', label: tx('settings.field.apiKey', 'API Key'), hint: secretSet ? tx('settings.field.apiKeySet', '已配置密钥。留空表示不修改，勾选右侧可清除。') : tx('settings.field.apiKeyUnset', '尚未配置密钥。留空表示不修改。') },
           h('input', {
             id: 'cwkb-api-key',
             className: 'cwkb-input',
@@ -360,14 +391,14 @@ function SettingsPage(props) {
             value: apiKeyInput,
             disabled: !writable,
             autoComplete: 'new-password',
-            placeholder: secretSet ? '已配置（留空不修改）' : '输入 API Key',
+            placeholder: secretSet ? tx('settings.field.apiKeySetPlaceholder', '已配置（留空不修改）') : tx('settings.field.apiKeyPlaceholder', '输入 API Key'),
             onChange: event => {
               setApiKeyInput(event.target.value)
               setClearApiKey(false)
             },
           }),
           h(SettingsSwitch, {
-            label: '清除已保存的密钥',
+            label: tx('settings.field.clearApiKey', '清除已保存的密钥'),
             checked: clearApiKey,
             disabled: !writable || !secretSet,
             onChange: (value) => {
@@ -377,7 +408,7 @@ function SettingsPage(props) {
             },
           }),
         ),
-        h(SettingsRow, { id: 'cwkb-tenant', label: '租户 ID', hint: '可选，作为 X-Tenant-ID 发送；留空表示单租户部署。' },
+        h(SettingsRow, { id: 'cwkb-tenant', label: tx('settings.field.tenantId', '租户 ID'), hint: tx('settings.field.tenantIdHint', '可选，作为 X-Tenant-ID 发送；留空表示单租户部署。') },
           h('input', {
             id: 'cwkb-tenant',
             className: 'cwkb-input',
@@ -392,11 +423,11 @@ function SettingsPage(props) {
     ),
     h('section', { className: 'cwkb-card' },
       h('div', { className: 'cwkb-card-head' },
-        h('h3', { className: 'cwkb-card-title' }, '检索范围'),
-        h('p', { className: 'cwkb-card-desc' }, '限定可检索的知识库与代理；留空表示使用凭据可见的全部知识库。'),
+        h('h3', { className: 'cwkb-card-title' }, tx('settings.card.scope', '检索范围')),
+        h('p', { className: 'cwkb-card-desc' }, tx('settings.card.scopeDesc', '限定可检索的知识库与代理；留空表示使用凭据可见的全部知识库。')),
       ),
       h('div', { className: 'cwkb-form' },
-        h(SettingsRow, { id: 'cwkb-kb-ids', label: '知识库 ID', hint: '多个 ID 用英文逗号分隔，例如 kb-1,kb-2。' },
+        h(SettingsRow, { id: 'cwkb-kb-ids', label: tx('settings.field.knowledgeBaseIds', '知识库 ID'), hint: tx('settings.field.knowledgeBaseIdsHint', '多个 ID 用英文逗号分隔，例如 kb-1,kb-2。') },
           h('input', {
             id: 'cwkb-kb-ids',
             className: 'cwkb-input',
@@ -407,7 +438,7 @@ function SettingsPage(props) {
             onChange: event => update('knowledgeBaseIds', event.target.value),
           }),
         ),
-        h(SettingsRow, { id: 'cwkb-agent-id', label: 'Agent ID', hint: '可选。填写后 ask 走服务端 agent 流水线，否则走普通 RAG。' },
+        h(SettingsRow, { id: 'cwkb-agent-id', label: tx('settings.field.agentId', 'Agent ID'), hint: tx('settings.field.agentIdHint', '可选。填写后 ask 走服务端 agent 流水线，否则走普通 RAG。') },
           h('input', {
             id: 'cwkb-agent-id',
             className: 'cwkb-input',
@@ -422,11 +453,11 @@ function SettingsPage(props) {
     ),
     h('section', { className: 'cwkb-card' },
       h('div', { className: 'cwkb-card-head' },
-        h('h3', { className: 'cwkb-card-title' }, '工具'),
-        h('p', { className: 'cwkb-card-desc' }, '按需关闭工具；名称前缀决定模型看到的工具名。'),
+        h('h3', { className: 'cwkb-card-title' }, tx('settings.card.tools', '工具')),
+        h('p', { className: 'cwkb-card-desc' }, tx('settings.card.toolsDesc', '按需关闭工具；名称前缀决定模型看到的工具名。')),
       ),
       h('div', { className: 'cwkb-form' },
-        h(SettingsRow, { id: 'cwkb-tool-prefix', label: '工具名前缀', hint: '例如 cntokenworld_kb，最终工具名为 <前缀>_search。' },
+        h(SettingsRow, { id: 'cwkb-tool-prefix', label: tx('settings.field.toolPrefix', '工具名前缀'), hint: tx('settings.field.toolPrefixHint', '例如 cntokenworld_kb，最终工具名为 <前缀>_search。') },
           h('input', {
             id: 'cwkb-tool-prefix',
             className: 'cwkb-input',
@@ -439,7 +470,7 @@ function SettingsPage(props) {
         ),
         ...TOOL_FIELDS.map(tool => h(SettingsRow, { key: tool.path, id: `cwkb-${tool.path}` },
           h(SettingsSwitch, {
-            label: tool.label,
+            label: tx(tool.key, tool.label),
             checked: draft[tool.path],
             disabled: !writable,
             onChange: (value) => update(tool.path, value),
@@ -450,11 +481,11 @@ function SettingsPage(props) {
     ),
     h('section', { className: 'cwkb-card' },
       h('div', { className: 'cwkb-card-head' },
-        h('h3', { className: 'cwkb-card-title' }, '高级'),
-        h('p', { className: 'cwkb-card-desc' }, '检索条数、片段长度与超时。'),
+        h('h3', { className: 'cwkb-card-title' }, tx('settings.card.advanced', '高级')),
+        h('p', { className: 'cwkb-card-desc' }, tx('settings.card.advancedDesc', '检索条数、片段长度与超时。')),
       ),
       h('div', { className: 'cwkb-form' },
-        h(SettingsRow, { id: 'cwkb-max-results', label: '检索条数', hint: '单次检索返回的最大片段数。' },
+        h(SettingsRow, { id: 'cwkb-max-results', label: tx('settings.field.maxResults', '检索条数'), hint: tx('settings.field.maxResultsHint', '单次检索返回的最大片段数。') },
           h('input', {
             id: 'cwkb-max-results',
             className: 'cwkb-input',
@@ -465,7 +496,7 @@ function SettingsPage(props) {
             onChange: event => update('maxResults', event.target.value),
           }),
         ),
-        h(SettingsRow, { id: 'cwkb-max-chars', label: '片段长度', hint: '每个片段保留的最大字符数。' },
+        h(SettingsRow, { id: 'cwkb-max-chars', label: tx('settings.field.maxChunkChars', '片段长度'), hint: tx('settings.field.maxChunkCharsHint', '每个片段保留的最大字符数。') },
           h('input', {
             id: 'cwkb-max-chars',
             className: 'cwkb-input',
@@ -476,7 +507,7 @@ function SettingsPage(props) {
             onChange: event => update('maxChunkChars', event.target.value),
           }),
         ),
-        h(SettingsRow, { id: 'cwkb-request-timeout', label: '请求超时', hint: '单次 REST 调用超时，单位毫秒。' },
+        h(SettingsRow, { id: 'cwkb-request-timeout', label: tx('settings.field.requestTimeoutMs', '请求超时'), hint: tx('settings.field.requestTimeoutMsHint', '单次 REST 调用超时，单位毫秒。') },
           h('input', {
             id: 'cwkb-request-timeout',
             className: 'cwkb-input',
@@ -487,7 +518,7 @@ function SettingsPage(props) {
             onChange: event => update('requestTimeoutMs', event.target.value),
           }),
         ),
-        h(SettingsRow, { id: 'cwkb-chat-timeout', label: '问答超时', hint: '流式问答超时，单位毫秒。' },
+        h(SettingsRow, { id: 'cwkb-chat-timeout', label: tx('settings.field.chatTimeoutMs', '问答超时'), hint: tx('settings.field.chatTimeoutMsHint', '流式问答超时，单位毫秒。') },
           h('input', {
             id: 'cwkb-chat-timeout',
             className: 'cwkb-input',
@@ -498,7 +529,7 @@ function SettingsPage(props) {
             onChange: event => update('chatTimeoutMs', event.target.value),
           }),
         ),
-        h(SettingsRow, { id: 'cwkb-resource-urls', label: '资源链接', hint: 'handle 保留私有句柄，public 请求公开可访问链接。' },
+        h(SettingsRow, { id: 'cwkb-resource-urls', label: tx('settings.field.resourceUrls', '资源链接'), hint: tx('settings.field.resourceUrlsHint', 'handle 保留私有句柄，public 请求公开可访问链接。') },
           h('select', {
             id: 'cwkb-resource-urls',
             className: 'cwkb-select',
@@ -506,25 +537,26 @@ function SettingsPage(props) {
             disabled: !writable,
             onChange: event => update('resourceUrls', event.target.value),
           },
-          h('option', { value: 'handle' }, 'handle（私有句柄）'),
-          h('option', { value: 'public' }, 'public（公开链接）'),
+          h('option', { value: 'handle' }, tx('settings.option.handle', 'handle（私有句柄）')),
+          h('option', { value: 'public' }, tx('settings.option.public', 'public（公开链接）')),
           ),
         ),
       ),
     ),
     h('div', { className: 'cwkb-footer' },
-      h(SettingsButton, { variant: 'primary', disabled: busy || !writable, onClick: save }, busy ? '保存中…' : '保存配置'),
-      h(SettingsButton, { disabled: busy, onClick: reset }, '放弃改动'),
+      h(SettingsButton, { variant: 'primary', disabled: busy || !writable, onClick: save }, busy ? tx('settings.saving', '保存中…') : tx('settings.save', '保存配置')),
+      h(SettingsButton, { disabled: busy, onClick: reset }, tx('settings.reset', '放弃改动')),
       message ? h('span', { className: 'cwkb-message', 'data-kind': message.kind }, message.text) : null,
     ),
     h('div', { className: 'cwkb-alert' },
-      '保存后，从左侧边栏的「知识库图表管理」入口打开知识库面板，即可浏览文档、Wiki、图谱与画廊。'),
+      tx('settings.footer', '保存后，从左侧边栏的「知识库」入口打开知识库面板，即可浏览文档、Wiki、图谱与画廊。')),
   )
 }
 
 /** The one-line summary of the plugin's configuration on its row. */
 function SettingsSummary(props) {
   const ctx = props.ctx
+  const tx = (key, fallback, params) => translate(props.t, key, fallback, params)
   const [state, setState] = useState(null)
   useEffect(() => {
     const forms = ctx?.configForms
@@ -548,13 +580,13 @@ function SettingsSummary(props) {
     }
   }, [ctx])
   if (!state)
-    return h('span', { className: 'cwkb-summary' }, '尚未配置')
+    return h('span', { className: 'cwkb-summary' }, tx('settings.summary.unconfigured', '尚未配置'))
   const ids = Array.isArray(state.knowledgeBaseIds) ? state.knowledgeBaseIds : []
   return h('span', { className: 'cwkb-summary' },
     h('span', { className: 'cwkb-chip' },
       h('span', { className: 'cwkb-dot', 'data-state': 'ok' }),
-      state.baseUrl ?? '未设置服务地址',
+      state.baseUrl ?? tx('settings.summary.noBaseUrl', '未设置服务地址'),
     ),
-    ids.length > 0 ? h('span', { className: 'cwkb-chip' }, `${ids.length} 个知识库`) : null,
+    ids.length > 0 ? h('span', { className: 'cwkb-chip' }, tx('settings.summary.baseCount', '{count} 个知识库', { count: ids.length })) : null,
   )
 }

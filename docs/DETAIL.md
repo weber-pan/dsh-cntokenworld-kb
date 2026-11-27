@@ -64,6 +64,14 @@ The document list refreshes itself after a successful upload and the number of u
 
 The browser never talks to the service directly: the file bytes go to the host bridge (`/api/dsh-cntokenworld-kb/upload-file`), and the host forwards them with the saved credential to `POST /knowledge-bases/:id/knowledge/file` (multipart). The web page import and the online editor use `…/knowledge/url` and `…/knowledge/manual`. The key stays in the host.
 
+## The settings section and the conversation scope
+
+The plugin puts its configuration form into the Harness settings window as the **Knowledge base settings** section, right next to the general and the model settings; the plugin's own page in the Plugin Manager shows the same form. It holds the service address, the API key (write only), the tenant id, the default retrieval scope (the knowledge base ids), the agent id, the tool prefix and switches, the result limit, the passage length, the request and chat timeouts and the resource link kind.
+
+Under the composer there is a **knowledge base picker** (the book mark): every knowledge base, a single one or several of them. It answers the question "which knowledge bases may this conversation read". The scope is decided by **the picker's choice, then the knowledge base ids of the plugin settings, then everything the credential can see**, and the `knowledge_base_ids` the model names in its arguments can only pick inside that scope.
+
+The service never remembers this choice: a CntokenWorld session carries a title and a description and nothing else (`PUT /sessions/:id` changes the title and the description), so every request has to name its targets again in `knowledge_base_ids`. The plugin therefore keeps the scope in the host process per session id (`dist/scope.js`): the browser writes it through the bridge route `POST /api/dsh-cntokenworld-kb/session-scope`, and the tools read it on the next call and turn it into the `knowledge_base_ids` of the request.
+
 ## File preview
 
 Clicking a file in the document list renders the **original file** on the right, not just the parsed text:

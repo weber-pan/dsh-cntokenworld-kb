@@ -1,5 +1,6 @@
 /** The model-facing tools this plugin contributes to `ctx.tools`. */
 import { clip, describeScope, formatScore } from "./render.js";
+import { getSessionScope, sessionScopeIds } from "./scope.js";
 const text = (value) => [{ type: 'text', text: value }];
 const STRING_ARRAY = { type: 'array', items: { type: 'string' } };
 /** Read an argument the harness passes as `unknown` without trusting its shape. */
@@ -104,7 +105,31 @@ export function createTools(client, config) {
         });
         return await everyId;
     };
-    const resolveScope = async (requested, knowledgeIds, signal) => {
+    // A conversation that narrowed itself in the composer owns the scope: the
+    // model may pick inside it, never outside it.
+    const applySessionScope = (ids, sessionIds) => {
+        if (sessionIds.length === 0)
+            return ids;
+        if (ids.length === 0)
+            return sessionIds;
+        const allowed = new Set(sessionIds);
+        const narrowed = ids.filter(id => allowed.has(id));
+        // An id outside the selection is a slip, not a new scope: keep the
+        // conversation wide enough to answer instead of searching nothing.
+        return narrowed.length > 0 ? narrowed : sessionIds;
+    };
+    const resolveScope = async (requested, knowledgeIds, signal, sessionId) => {
+        // A conversation that chose a scope in the composer owns it: the
+        // model may pick inside it, never outside it.
+        const scope = getSessionScope(sessionId);
+        const scopeIds = scope !== undefined && scope.mode !== 'all' ? scope.knowledgeBaseIds : [];
+        if (scopeIds.length > 0)
+            return applySessionScope(requested, scopeIds);
+        if (scope !== undefined && scope.mode === 'all') {
+            // The conversation runs wide: every base the credential can see,
+            // unless the model named some itself.
+            return requested.length > 0 ? requested : await allKnowledgeBaseIds(signal);
+        }
         if (requested.length > 0)
             return requested;
         if (config.knowledgeBaseIds.length > 0)
@@ -257,7 +282,7 @@ export function createTools(client, config) {
                 const toolName = name('search');
                 const query = requiredString(args, 'query', toolName);
                 const knowledgeIds = stringArrayArg(args, 'knowledge_ids');
-                const knowledgeBaseIds = await resolveScope(stringArrayArg(args, 'knowledge_base_ids'), knowledgeIds, exec.signal);
+                const knowledgeBaseIds = await resolveScope(stringArrayArg(args, 'knowledge_base_ids'), knowledgeIds, exec.signal, exec.agent?.id);
                 // Fail here rather than let CntokenWorld KB answer 400: the model can act on a
                 // message naming the argument to supply, not on a transport error.
                 if (knowledgeBaseIds.length === 0 && knowledgeIds.length === 0) {
@@ -445,9 +470,11 @@ export function createTools(client, config) {
                 // KBSelectionMode, and ids sent here would override that as an explicit
                 // mention. The RAG pipeline has no such default: it retrieves only what
                 // the request names, and answers from nothing when it names nothing.
+                // A scope the conversation chose in the composer outranks both.
+                const sessionIds = sessionScopeIds(exec.agent?.id);
                 const knowledgeBaseIds = agentId === undefined
-                    ? await resolveScope(requested, [], exec.signal)
-                    : requested.length > 0 ? requested : config.knowledgeBaseIds;
+                    ? await resolveScope(requested, [], exec.signal, exec.agent?.id)
+                    : applySessionScope(requested.length > 0 ? requested : config.knowledgeBaseIds, sessionIds);
                 if (agentId === undefined && knowledgeBaseIds.length === 0) {
                     throw new Error(`${toolName}: this CntokenWorld KB credential can see no knowledge base, so there is `
                         + 'nothing to answer from. Check the deployment\'s API key scope.');

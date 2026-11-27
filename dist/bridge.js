@@ -14,6 +14,7 @@ const MAX_JSON_BODY_BYTES = 64 * 1024;
  * bridge refuses a little earlier and says so in words the panel can show.
  */
 const MAX_UPLOAD_BYTES = 52 * 1024 * 1024;
+import { clearSessionScope, getSessionScope, setSessionScope } from "./scope.js";
 function parseAuthority(authority) {
     try {
         return new URL(`http://${authority}`);
@@ -275,6 +276,29 @@ const STORAGE_PATH = /^(resource|local|minio|cos|oss|s3|file):\/\/[^\s]+$/;
  */
 export function makeBridgeRoutes(getClient, connection) {
     const handlers = {
+        /**
+         * The scope of one conversation: which knowledge bases the composer
+         * picker selected, and which the retrieval tools then use.
+         */
+        async sessionScope(request) {
+            const sessionId = typeof request?.sessionId === 'string' ? request.sessionId.trim() : '';
+            if (sessionId === '')
+                return { ok: false, error: 'sessionId is required' };
+            const wantsWrite = request?.mode !== undefined || request?.knowledgeBaseIds !== undefined;
+            if (!wantsWrite) {
+                const scope = getSessionScope(sessionId);
+                return { ok: true, value: { scope: scope ?? { mode: 'all', knowledgeBaseIds: [] } } };
+            }
+            if (request?.mode === 'clear') {
+                clearSessionScope(sessionId);
+                return { ok: true, value: { scope: { mode: 'all', knowledgeBaseIds: [] } } };
+            }
+            const scope = setSessionScope(sessionId, {
+                mode: request?.mode,
+                knowledgeBaseIds: request?.knowledgeBaseIds,
+            });
+            return { ok: true, value: { scope } };
+        },
         async knowledgeBases() {
             try {
                 const client = getClient();
@@ -1176,6 +1200,7 @@ export function makeBridgeRoutes(getClient, connection) {
                 writeJson(res, 200, await handlers.knowledgeBases());
             },
         },
+        jsonRoute('session-scope', handlers.sessionScope),
         jsonRoute('documents', handlers.documents),
         jsonRoute('document', handlers.document),
         jsonRoute('wiki-pages', handlers.wikiPages),
