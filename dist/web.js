@@ -726,6 +726,7 @@ window.__ModuleLoader__.load({
     .cwkb-modal-title { margin: 0; font-size: 14px; font-weight: 600; flex: 1 1 auto; }
     .cwkb-modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .cwkb-modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: .5px solid var(--dsw-alias-border-l2); }
+    .cwkb-modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
     .cwkb-field { display: flex; flex-direction: column; gap: 6px; }
     .cwkb-field-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
     .cwkb-input, .cwkb-textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
@@ -1427,47 +1428,55 @@ window.__ModuleLoader__.load({
           onChange: event => onFilesPicked(event, true),
         }),
         modal === 'url'
-          ? h(PanelModal, { title: t('docs.urlTitle'), onClose: () => setModal(''), t },
-            h('label', { className: 'cwkb-field' },
-              h('span', { className: 'cwkb-field-label' }, t('docs.urlLabel')),
-              h('input', {
-                className: 'cwkb-input',
-                type: 'text',
-                value: urlValue,
-                placeholder: t('docs.urlPlaceholder'),
-                onChange: event => setUrlValue(event.target.value),
-              }),
-            ),
-            h('p', { className: 'cwkb-hint' }, t('docs.urlHint')),
-            h('div', { className: 'cwkb-modal-foot' },
+          ? h(PanelModal, {
+            title: t('docs.urlTitle'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
               h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
               h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: importUrl }, t('common.confirm')),
             ),
+          },
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.urlLabel')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: urlValue,
+              placeholder: t('docs.urlPlaceholder'),
+              onChange: event => setUrlValue(event.target.value),
+            }),
+          ),
+          h('p', { className: 'cwkb-hint' }, t('docs.urlHint')),
           )
           : null,
         modal === 'manual'
-          ? h(PanelModal, { title: t('docs.manualTitle'), onClose: () => setModal(''), t },
-            h('label', { className: 'cwkb-field' },
-              h('span', { className: 'cwkb-field-label' }, t('docs.manualName')),
-              h('input', {
-                className: 'cwkb-input',
-                type: 'text',
-                value: manualTitle,
-                onChange: event => setManualTitle(event.target.value),
-              }),
-            ),
-            h('textarea', {
-              className: 'cwkb-textarea',
-              rows: 12,
-              value: manualContent,
-              placeholder: t('docs.manualPlaceholder'),
-              onChange: event => setManualContent(event.target.value),
-            }),
-            h('div', { className: 'cwkb-modal-foot' },
+          ? h(PanelModal, {
+            title: t('docs.manualTitle'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
               h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
               h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => createManual('draft') }, t('docs.manualDraft')),
               h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: () => createManual('publish') }, t('docs.manualPublish')),
             ),
+          },
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.manualName')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: manualTitle,
+              onChange: event => setManualTitle(event.target.value),
+            }),
+          ),
+          h('textarea', {
+            className: 'cwkb-textarea',
+            rows: 12,
+            value: manualContent,
+            placeholder: t('docs.manualPlaceholder'),
+            onChange: event => setManualContent(event.target.value),
+          }),
           )
           : null,
       )

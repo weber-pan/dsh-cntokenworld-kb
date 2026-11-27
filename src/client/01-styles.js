@@ -116,6 +116,7 @@ const PANEL_CSS = `
 .cwkb-modal-title { margin: 0; font-size: 14px; font-weight: 600; flex: 1 1 auto; }
 .cwkb-modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .cwkb-modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: .5px solid var(--dsw-alias-border-l2); }
+.cwkb-modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .cwkb-field { display: flex; flex-direction: column; gap: 6px; }
 .cwkb-field-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .cwkb-input, .cwkb-textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
