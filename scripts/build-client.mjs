@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const sourceDir = join(root, 'src', 'client')
+const vendorDir = join(sourceDir, 'vendor')
 const target = join(root, 'dist', 'web.js')
 
 /** Read the fragments in their file-name order. */
@@ -23,6 +24,20 @@ const fragments = readdirSync(sourceDir)
     const source = readFileSync(join(sourceDir, name), 'utf8')
     return `/* ---- ${name} ---- */\n${source.trim()}\n`
   })
+
+/**
+ * The vendored libraries come first: they define the names the panel uses,
+ * and the panel fragments are concatenated after them.
+ */
+const vendored = readdirSync(vendorDir)
+  .filter(name => name.endsWith('.js'))
+  .sort()
+  .map((name) => {
+    const source = readFileSync(join(vendorDir, name), 'utf8')
+    return `/* ---- vendor/${name} ---- */\n${source.trim()}\n`
+  })
+
+const all = [...vendored, ...fragments]
 
 const body = `/**
  * dsh-cntokenworld-kb, browser half.
@@ -35,7 +50,7 @@ window.__ModuleLoader__.load({
   factory: (require) => {
     const React = require('react')
     const h = React.createElement
-${fragments.map(fragment => fragment.replace(/^/gm, '    ')).join('\n')}
+${all.map(fragment => fragment.replace(/^/gm, '    ')).join('\n')}
     return { name: NS, inject: ['slots', 'configForms', 'locale'], apply }
   },
 })

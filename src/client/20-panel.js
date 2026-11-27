@@ -98,6 +98,68 @@ function PanelTabs(props) {
   )
 }
 
+/**
+ * Render a Word document in the browser.
+ *
+ * The renderer is the vendored `docx-preview`, which turns the `.docx` zip
+ * into HTML the panel can show. It needs a container in the document, so the
+ * component keeps one and fills it once the file arrives.
+ * @param {object} props - the component's properties.
+ * @returns {object} the React element of the preview.
+ */
+function DocxPreview(props) {
+  const { blob, t } = props
+  const container = useRef(null)
+  const styles = useRef(null)
+  const [error, setError] = useState('')
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const target = container.current
+    const renderer = DOCX_PREVIEW_LIB?.DOCX_PREVIEW
+    if (!target || !blob)
+      return undefined
+    if (!renderer?.renderAsync) {
+      setError(t('docs.noNativePreview'))
+      return undefined
+    }
+    let cancelled = false
+    target.innerHTML = ''
+    if (styles.current)
+      styles.current.innerHTML = ''
+    setReady(false)
+    setError('')
+    renderer.renderAsync(blob, target, styles.current ?? undefined, {
+      inWrapper: true,
+      breakPages: true,
+      renderHeaders: true,
+      renderFooters: true,
+      renderFootnotes: true,
+      renderEndnotes: true,
+      renderChanges: false,
+      useBase64URL: true,
+    })
+      .then(() => {
+        if (!cancelled)
+          setReady(true)
+      })
+      .catch(failure => {
+        if (!cancelled)
+          setError(failure?.message ?? String(failure))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [blob, t])
+
+  return h('div', { className: 'cwkb-preview-docx' },
+    error ? h(Notice, { kind: 'error' }, error) : null,
+    !error && !ready ? h('div', { className: 'cwkb-center' }, t('common.loading')) : null,
+    h('div', { ref: styles, className: 'cwkb-preview-docx-styles' }),
+    h('div', { ref: container, className: 'cwkb-preview-docx-body' }),
+  )
+}
+
 /** The documents tab: the knowledge base's files, and a preview of one of them. */
 function DocsTab(props) {
   const { base, t } = props
@@ -110,6 +172,14 @@ function DocsTab(props) {
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
+  const [preview, setPreview] = useState(null)
+  /** The object URL of the previewed file, so it can be released again. */
+  const previewUrl = useRef('')
+
+  useEffect(() => () => {
+    if (previewUrl.current)
+      URL.revokeObjectURL(previewUrl.current)
+  }, [])
 
   useEffect(() => {
     if (!base?.id)
@@ -135,8 +205,48 @@ function DocsTab(props) {
     return () => { cancelled = true }
   }, [base?.id, page, keyword])
 
-  const open = (document_) => {    setDetailLoading(true)
+  /**
+   * Fetch the original file and show what the browser can render of it.
+   * Images are shown as images, PDFs in the built-in reader, Word documents
+   * through the vendored renderer and plain text as text. The remaining
+   * Office formats have no browser renderer, so the parsed content the
+   * service stored takes their place.
+   * @param {object} document_ - the document row that was clicked.
+   */
+  const loadPreview = (document_) => {
+    const path = document_.filePath
+    const kind = fileKind(document_.fileType)
+    const extension = fileExtension(document_.fileType)
+    const renderable = kind === 'image' || kind === 'pdf' || kind === 'text' || extension === 'docx'
+    if (!path || !renderable) {
+      setPreview({ kind: 'none' })
+      return
+    }
+    setPreview({ kind: 'loading' })
+    bridgeBlob(path)
+      .then(async file => {
+        if (previewUrl.current)
+          URL.revokeObjectURL(previewUrl.current)
+        previewUrl.current = file.url
+        if (kind === 'text') {
+          const text = await file.blob.text()
+          setPreview({ kind: 'text', text })
+          return
+        }
+        if (extension === 'docx') {
+          setPreview({ kind: 'docx', blob: file.blob })
+          return
+        }
+        setPreview({ kind, url: file.url })
+      })
+      .catch(failure => setPreview({ kind: 'error', error: failure?.message ?? String(failure) }))
+  }
+
+  const open = (document_) => {
+    setDetailLoading(true)
     setDetailError('')
+    setDetail(null)
+    setPreview(null)
     bridgeRead('document', { knowledgeId: document_.id })
       .then(value => {
         setDetail(value)
@@ -146,6 +256,7 @@ function DocsTab(props) {
         setDetailError(failure?.message ?? String(failure))
         setDetailLoading(false)
       })
+    loadPreview(document_)
   }
 
   const download = () => {
@@ -162,6 +273,27 @@ function DocsTab(props) {
       })
       .catch(failure => setDetailError(failure?.message ?? String(failure)))
   }
+
+  /** The preview block of the detail pane. */
+  const previewPane = preview === null
+    ? null
+    : preview.kind === 'loading'
+      ? h('div', { className: 'cwkb-center' }, t('common.loading'))
+      : preview.kind === 'error'
+        ? h(Notice, { kind: 'error' }, preview.error)
+        : preview.kind === 'image'
+          ? h('img', { className: 'cwkb-preview-image', src: preview.url, alt: detail?.document?.title ?? '' })
+          : preview.kind === 'pdf'
+            ? h('iframe', {
+              className: 'cwkb-preview-frame',
+              src: preview.url,
+              title: detail?.document?.fileName ?? t('docs.preview'),
+            })
+            : preview.kind === 'docx'
+              ? h(DocxPreview, { blob: preview.blob, t })
+              : preview.kind === 'text'
+                ? h('pre', { className: 'cwkb-preview-text' }, preview.text)
+                : h(Notice, null, t('docs.noNativePreview'))
 
   const list = documents ?? []
   return h('div', { className: 'cwkb-panel-body' },
@@ -224,6 +356,12 @@ function DocsTab(props) {
                 : null,
             ),
           ),
+          previewPane === null
+            ? null
+            : h('section', { className: 'cwkb-section' },
+              h('h4', { className: 'cwkb-section-title' }, t('docs.preview')),
+              previewPane,
+            ),
           h('section', { className: 'cwkb-section' },
             h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
             h('div', { className: 'cwkb-meta-grid' },
@@ -334,6 +472,15 @@ function WikiTab(props) {
       .catch(failure => setError(failure?.message ?? String(failure)))
   }
 
+  // A page can also be opened from another tab, for instance by clicking a
+  // node of the graph.
+  useEffect(() => {
+    const slug = props.openSlug
+    if (!slug)
+      return
+    openPage(slug)
+  }, [props.openSlug, base?.id])
+
   const list = pages ?? []
   const counters = stats?.pages_by_type ?? {}
   return h('div', { className: 'cwkb-panel-body' },
@@ -442,95 +589,145 @@ function WikiTab(props) {
 }
 
 /**
- * Lay a graph out with a small force simulation. The result is a stable
- * picture of the knowledge base's links, drawn on a canvas.
+ * The radius a node wears in the graph: the hubs read as landmarks.
+ * @param {object} node - the node, with its `link_count`.
+ * @returns {number} the radius in pixels.
+ */
+function nodeRadius(node) {
+  return 3 + Math.sqrt(Math.max(0, Number(node?.link_count ?? 0))) * 1.5
+}
+
+/**
+ * Build the live force simulation of a link graph.
+ *
+ * d3-force runs the physics: the nodes repel each other, the springs of the
+ * links pull them back together and the whole thing cools down into a stable
+ * picture. The simulation stays alive, so dragging a node moves its
+ * neighbours and the graph can be reheated on demand.
  * @param {Array} nodes - the graph's nodes.
  * @param {Array} edges - the graph's edges, as `{source, target}` pairs.
  * @param {number} width - the drawing area's width.
  * @param {number} height - the drawing area's height.
- * @returns {Array} the nodes with their computed `x` and `y`.
+ * @returns {object} the simulation with its nodes and links.
  */
-function layoutGraph(nodes, edges, width, height) {
+function createSimulation(nodes, edges, width, height) {
   const count = nodes.length
-  if (count === 0)
-    return []
-  const radius = Math.min(width, height) / 2 - 40
-  const placed = nodes.map((node, index) => {
-    const angle = (index / count) * Math.PI * 2
+  const ring = Math.min(width, height) / 2 - 30
+  const simNodes = nodes.map((node, index) => {
+    const angle = (index / Math.max(1, count)) * Math.PI * 2
     return {
       ...node,
-      x: width / 2 + Math.cos(angle) * radius,
-      y: height / 2 + Math.sin(angle) * radius,
-      vx: 0,
-      vy: 0,
+      x: width / 2 + Math.cos(angle) * ring,
+      y: height / 2 + Math.sin(angle) * ring,
     }
   })
-  const index = new Map(placed.map(node => [node.slug, node]))
-  const links = edges
-    .map(edge => ({ from: index.get(edge.source), to: index.get(edge.target) }))
-    .filter(link => link.from !== undefined && link.to !== undefined)
-  const k = Math.sqrt((width * height) / count) * 0.6
-  let temperature = Math.min(width, height) / 8
-  for (let step = 0; step < 160 && temperature > 0.4; step += 1) {
-    for (let i = 0; i < count; i += 1) {
-      const node = placed[i]
-      node.vx = 0
-      node.vy = 0
+  const bySlug = new Map(simNodes.map(node => [node.slug, node]))
+  const simLinks = edges
+    .map(edge => ({ source: edge.source, target: edge.target }))
+    .filter(link => bySlug.has(link.source) && bySlug.has(link.target))
+  const simulation = D3_FORCE.forceSimulation(simNodes)
+    .force('link', D3_FORCE.forceLink(simLinks)
+      .id(node => node.slug)
+      .distance(link => 24 + Math.min(70, Math.sqrt((link.source?.link_count ?? 0) + (link.target?.link_count ?? 0)) * 7))
+      .strength(0.35))
+    .force('charge', D3_FORCE.forceManyBody().strength(-90).distanceMax(420))
+    .force('collide', D3_FORCE.forceCollide().radius(node => nodeRadius(node) + 3).strength(0.85))
+    .force('center', D3_FORCE.forceCenter(width / 2, height / 2))
+    .force('x', D3_FORCE.forceX(width / 2).strength(0.035))
+    .force('y', D3_FORCE.forceY(height / 2).strength(0.035))
+    .alphaDecay(0.02)
+    .velocityDecay(0.42)
+  return { simulation, simNodes, simLinks }
+}
+
+/**
+ * Draw the simulated graph on its canvas.
+ * @param {HTMLCanvasElement} canvas - the canvas to draw on.
+ * @param {object} state - the simulation state, with its nodes and links.
+ * @param {object} view - the pan and zoom of the view.
+ * @param {object} hover - the hovered node, if any.
+ */
+function drawGraph(canvas, state, view, hover) {
+  if (!canvas || !state)
+    return
+  const context = canvas.getContext('2d')
+  if (!context)
+    return
+  const ratio = window.devicePixelRatio || 1
+  context.setTransform(ratio, 0, 0, ratio, 0, 0)
+  context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight)
+  const { simNodes, simLinks } = state
+  const neighbours = new Set()
+  if (hover) {
+    neighbours.add(hover.slug)
+    for (const link of simLinks) {
+      const source = link.source?.slug ?? link.source
+      const target = link.target?.slug ?? link.target
+      if (source === hover.slug)
+        neighbours.add(target)
+      if (target === hover.slug)
+        neighbours.add(source)
     }
-    for (let i = 0; i < count; i += 1) {
-      const a = placed[i]
-      for (let j = i + 1; j < count; j += 1) {
-        const b = placed[j]
-        let dx = a.x - b.x
-        let dy = a.y - b.y
-        let distance = Math.sqrt(dx * dx + dy * dy)
-        if (distance < 0.01) {
-          dx = (i % 2 === 0 ? 1 : -1) * 0.1
-          dy = 0.1
-          distance = 0.14
-        }
-        const force = (k * k) / distance
-        const fx = (dx / distance) * force
-        const fy = (dy / distance) * force
-        a.vx += fx
-        a.vy += fy
-        b.vx -= fx
-        b.vy -= fy
-      }
-    }
-    for (const link of links) {
-      const dx = link.to.x - link.from.x
-      const dy = link.to.y - link.from.y
-      const distance = Math.max(0.01, Math.sqrt(dx * dx + dy * dy))
-      const force = (distance * distance) / k
-      const fx = (dx / distance) * force
-      const fy = (dy / distance) * force
-      link.from.vx += fx
-      link.from.vy += fy
-      link.to.vx -= fx
-      link.to.vy -= fy
-    }
-    for (const node of placed) {
-      node.vx += (width / 2 - node.x) * 0.004
-      node.vy += (height / 2 - node.y) * 0.004
-      const speed = Math.sqrt(node.vx * node.vx + node.vy * node.vy)
-      const limit = Math.min(speed, temperature)
-      if (speed > 0) {
-        node.x += (node.vx / speed) * limit
-        node.y += (node.vy / speed) * limit
-      }
-    }
-    temperature *= 0.96
   }
-  return placed
+  context.save()
+  context.translate(view.x, view.y)
+  context.scale(view.scale, view.scale)
+  context.lineWidth = 1 / view.scale
+  for (const link of simLinks) {
+    const source = link.source
+    const target = link.target
+    if (!source?.x || !target?.x)
+      continue
+    const sourceSlug = source.slug ?? source
+    const targetSlug = target.slug ?? target
+    const lit = hover !== null && (sourceSlug === hover.slug || targetSlug === hover.slug)
+    context.strokeStyle = lit ? 'rgba(47, 111, 237, .75)' : 'rgba(140, 150, 170, .26)'
+    context.beginPath()
+    context.moveTo(source.x, source.y)
+    context.lineTo(target.x, target.y)
+    context.stroke()
+  }
+  for (const node of simNodes) {
+    if (node.x === undefined || node.y === undefined)
+      continue
+    const lit = hover !== null && neighbours.has(node.slug)
+    const radius = nodeRadius(node) * (lit ? 1.35 : 1)
+    context.beginPath()
+    context.fillStyle = typeColor(node.page_type)
+    context.globalAlpha = hover === null || lit ? 1 : 0.35
+    context.arc(node.x, node.y, radius, 0, Math.PI * 2)
+    context.fill()
+    context.globalAlpha = 1
+    if (node.fx !== null && node.fx !== undefined) {
+      context.strokeStyle = 'rgba(47, 111, 237, .9)'
+      context.lineWidth = 1.5 / view.scale
+      context.beginPath()
+      context.arc(node.x, node.y, radius + 2.5 / view.scale, 0, Math.PI * 2)
+      context.stroke()
+    }
+  }
+  const maxLinks = simNodes.reduce((max, node) => Math.max(max, Number(node.link_count ?? 0)), 1)
+  context.fillStyle = 'rgba(60, 68, 84, .85)'
+  context.font = `${11 / view.scale}px system-ui, -apple-system, sans-serif`
+  context.textAlign = 'center'
+  for (const node of simNodes) {
+    if (node.x === undefined || node.y === undefined)
+      continue
+    if (Number(node.link_count ?? 0) < maxLinks * 0.45)
+      continue
+    context.fillText(node.title ?? node.slug, node.x, node.y + 14 / view.scale)
+  }
+  context.restore()
 }
 
 /** The graph canvas: the wiki's link graph, drawn and explorable. */
 function GraphCanvas(props) {
-  const { nodes, edges, onSelect } = props
+  const { nodes, edges, onSelect, apiRef } = props
   const canvasRef = useRef(null)
   const viewRef = useRef({ scale: 1, x: 0, y: 0 })
   const dragRef = useRef(null)
+  const stateRef = useRef(null)
+  const hoverRef = useRef(null)
   const [tip, setTip] = useState(null)
   const [size, setSize] = useState({ width: 800, height: 600 })
 
@@ -548,7 +745,48 @@ function GraphCanvas(props) {
     return () => observer.disconnect()
   }, [])
 
-  const placed = useMemo(() => layoutGraph(nodes, edges, size.width, size.height), [nodes, edges, size.width, size.height])
+  // The simulation is rebuilt whenever the data changes. It keeps running on
+  // its own until the picture cools down, so the graph comes alive instead of
+  // appearing as a frozen diagram.
+  useEffect(() => {
+    if (nodes.length === 0)
+      return undefined
+    const state = createSimulation(nodes, edges, size.width, size.height)
+    stateRef.current = state
+    const paint = () => drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current)
+    state.simulation.on('tick', paint)
+    state.simulation.alpha(1).restart()
+    paint()
+    if (apiRef)
+      apiRef.current = {
+        reheat: () => {
+          state.simulation.alpha(1).restart()
+        },
+        stop: () => {
+          state.simulation.stop()
+        },
+      }
+    return () => {
+      state.simulation.on('tick', null)
+      state.simulation.stop()
+      stateRef.current = null
+      if (apiRef && apiRef.current)
+        apiRef.current = null
+    }
+  }, [nodes, edges, apiRef])
+
+  // A resized canvas keeps its picture: the forces that pull the graph to the
+  // middle are moved to the new centre and the picture is woken up again.
+  useEffect(() => {
+    const state = stateRef.current
+    if (!state)
+      return
+    state.simulation
+      .force('center', D3_FORCE.forceCenter(size.width / 2, size.height / 2))
+      .force('x', D3_FORCE.forceX(size.width / 2).strength(0.035))
+      .force('y', D3_FORCE.forceY(size.height / 2).strength(0.035))
+    state.simulation.alpha(0.35).restart()
+  }, [size.width, size.height])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -557,50 +795,13 @@ function GraphCanvas(props) {
     const ratio = window.devicePixelRatio || 1
     canvas.width = Math.floor(size.width * ratio)
     canvas.height = Math.floor(size.height * ratio)
-    const context = canvas.getContext('2d')
-    if (!context)
-      return
-    context.setTransform(ratio, 0, 0, ratio, 0, 0)
-    context.clearRect(0, 0, size.width, size.height)
-    const view = viewRef.current
-    context.save()
-    context.translate(view.x, view.y)
-    context.scale(view.scale, view.scale)
-    const bySlug = new Map(placed.map(node => [node.slug, node]))
-    context.strokeStyle = 'rgba(140, 150, 170, .32)'
-    context.lineWidth = 1 / view.scale
-    context.beginPath()
-    for (const edge of edges) {
-      const from = bySlug.get(edge.source)
-      const to = bySlug.get(edge.target)
-      if (!from || !to)
-        continue
-      context.moveTo(from.x, from.y)
-      context.lineTo(to.x, to.y)
-    }
-    context.stroke()
-    const maxLinks = placed.reduce((max, node) => Math.max(max, node.link_count ?? 0), 1)
-    for (const node of placed) {
-      const ratio2 = 3 + Math.sqrt((node.link_count ?? 0) / maxLinks) * 9
-      context.beginPath()
-      context.fillStyle = typeColor(node.page_type)
-      context.arc(node.x, node.y, ratio2, 0, Math.PI * 2)
-      context.fill()
-    }
-    context.fillStyle = 'rgba(60, 68, 84, .85)'
-    context.font = `${11 / view.scale}px system-ui, -apple-system, sans-serif`
-    context.textAlign = 'center'
-    for (const node of placed.slice(0, 60)) {
-      if ((node.link_count ?? 0) < maxLinks * 0.45)
-        continue
-      context.fillText(node.title ?? node.slug, node.x, node.y + 14 / view.scale)
-    }
-    context.restore()
-  }, [placed, edges, size.width, size.height])
+  }, [size.width, size.height])
 
+  /** The node under the pointer, if any. */
   const nodeAt = (clientX, clientY) => {
     const canvas = canvasRef.current
-    if (!canvas)
+    const state = stateRef.current
+    if (!canvas || !state)
       return null
     const rect = canvas.getBoundingClientRect()
     const view = viewRef.current
@@ -608,14 +809,33 @@ function GraphCanvas(props) {
     const y = (clientY - rect.top - view.y) / view.scale
     let found = null
     let best = Infinity
-    for (const node of placed) {
+    for (const node of state.simNodes) {
+      if (node.x === undefined || node.y === undefined)
+        continue
       const distance = Math.hypot(node.x - x, node.y - y)
-      if (distance < 12 && distance < best) {
+      if (distance < 14 && distance < best) {
         best = distance
         found = node
       }
     }
     return found
+  }
+
+  /** The pointer position in graph coordinates. */
+  const graphPoint = (clientX, clientY) => {
+    const canvas = canvasRef.current
+    if (!canvas)
+      return { x: 0, y: 0 }
+    const rect = canvas.getBoundingClientRect()
+    const view = viewRef.current
+    return {
+      x: (clientX - rect.left - view.x) / view.scale,
+      y: (clientY - rect.top - view.y) / view.scale,
+    }
+  }
+
+  const refresh = () => {
+    drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current)
   }
 
   return h('div', { className: 'cwkb-graph-wrap' },
@@ -626,24 +846,49 @@ function GraphCanvas(props) {
         event.preventDefault()
         const view = viewRef.current
         const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
-        view.scale = Math.min(4, Math.max(0.2, view.scale * factor))
+        const scale = Math.min(4, Math.max(0.2, view.scale * factor))
+        // Keep the point under the cursor where it is while zooming.
+        const rect = canvasRef.current.getBoundingClientRect()
+        const cx = event.clientX - rect.left
+        const cy = event.clientY - rect.top
+        view.x = cx - (cx - view.x) * (scale / view.scale)
+        view.y = cy - (cy - view.y) * (scale / view.scale)
+        view.scale = scale
+        refresh()
       },
       onMouseDown: (event) => {
-        dragRef.current = { x: event.clientX, y: event.clientY, moved: false }
+        const node = nodeAt(event.clientX, event.clientY)
+        if (node) {
+          node.fx = node.x
+          node.fy = node.y
+          const state = stateRef.current
+          state?.simulation?.alphaTarget(0.25).restart()
+          dragRef.current = { kind: 'node', node, moved: false }
+          return
+        }
+        dragRef.current = { kind: 'view', x: event.clientX, y: event.clientY, moved: false }
       },
       onMouseMove: (event) => {
         const drag = dragRef.current
-        if (drag) {
+        if (drag?.kind === 'node') {
+          const point = graphPoint(event.clientX, event.clientY)
+          drag.node.fx = point.x
+          drag.node.fy = point.y
+          drag.moved = true
+          return
+        }
+        if (drag?.kind === 'view') {
           const view = viewRef.current
           view.x += event.clientX - drag.x
           view.y += event.clientY - drag.y
           drag.x = event.clientX
           drag.y = event.clientY
           drag.moved = true
-          setTip(null)
+          refresh()
           return
         }
         const node = nodeAt(event.clientX, event.clientY)
+        hoverRef.current = node
         if (node) {
           const canvas = canvasRef.current
           const rect = canvas.getBoundingClientRect()
@@ -652,19 +897,42 @@ function GraphCanvas(props) {
         else {
           setTip(null)
         }
+        refresh()
       },
       onMouseUp: (event) => {
         const drag = dragRef.current
         dragRef.current = null
-        if (drag?.moved)
+        if (!drag)
           return
-        const node = nodeAt(event.clientX, event.clientY)
-        if (node)
-          onSelect(node.slug)
+        if (drag.kind === 'node') {
+          const state = stateRef.current
+          state?.simulation?.alphaTarget(0)
+          // The node is released again: it keeps the place it was dragged to
+          // and drifts from there like every other node.
+          drag.node.fx = null
+          drag.node.fy = null
+          if (!drag.moved)
+            onSelect?.(drag.node.slug)
+          return
+        }
+        if (!drag.moved) {
+          const node = nodeAt(event.clientX, event.clientY)
+          if (node)
+            onSelect?.(node.slug)
+        }
       },
       onMouseLeave: () => {
+        const drag = dragRef.current
+        if (drag?.kind === 'node') {
+          drag.node.fx = null
+          drag.node.fy = null
+          const state = stateRef.current
+          state?.simulation?.alphaTarget(0)
+        }
         dragRef.current = null
+        hoverRef.current = null
         setTip(null)
+        refresh()
       },
     }),
     tip
@@ -683,6 +951,8 @@ function GraphTab(props) {
   const [entity, setEntity] = useState(null)
   const [entityError, setEntityError] = useState('')
   const [legend] = useState(WIKI_TYPES)
+  /** The running simulation, so the toolbar can reheat it. */
+  const simApi = useRef(null)
 
   useEffect(() => {
     if (!base?.id)
@@ -721,11 +991,15 @@ function GraphTab(props) {
   const nodes = graph?.nodes ?? []
   const edges = graph?.edges ?? []
   const filter = String(props.search ?? '').trim().toLowerCase()
-  const shown = filter === ''
+  // The filtered graph is memoised: the simulation is rebuilt whenever these
+  // arrays change, so they must keep their identity between renders.
+  const shown = useMemo(() => (filter === ''
     ? nodes
-    : nodes.filter(node => String(node.title ?? '').toLowerCase().includes(filter) || String(node.slug ?? '').toLowerCase().includes(filter))
-  const shownSlugs = new Set(shown.map(node => node.slug))
-  const shownEdges = edges.filter(edge => shownSlugs.has(edge.source) && shownSlugs.has(edge.target))
+    : nodes.filter(node => String(node.title ?? '').toLowerCase().includes(filter) || String(node.slug ?? '').toLowerCase().includes(filter))), [nodes, filter])
+  const shownEdges = useMemo(() => {
+    const slugs = new Set(shown.map(node => node.slug))
+    return edges.filter(edge => slugs.has(edge.source) && slugs.has(edge.target))
+  }, [edges, shown])
   return h('div', { className: 'cwkb-detail-pane', style: { flex: '1 1 auto' } },
     h('div', { className: 'cwkb-graph-toolbar' },
       h('input', {
@@ -741,6 +1015,11 @@ function GraphTab(props) {
         },
       }),
       h('button', { type: 'button', className: 'cwkb-panel-button', onClick: searchEntity }, t('graph.entityGraph')),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button',
+        onClick: () => simApi.current?.reheat?.(),
+      }, t('graph.relayout')),
       h('span', { className: 'cwkb-row-meta' }, t('graph.hint')),
     ),
     error
@@ -766,8 +1045,9 @@ function GraphTab(props) {
         : h(GraphCanvas, {
           nodes: shown,
           edges: shownEdges,
+          apiRef: simApi,
           onSelect: (slug) => {
-            setQuery(slug)
+            props.onSelectNode?.(slug)
           },
         }),
     h('div', { className: 'cwkb-graph-legend' },
@@ -915,6 +1195,8 @@ function KnowledgePanelPage(props) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [revision, setRevision] = useState(0)
+  /** The wiki page another tab asked for, for instance by clicking a node. */
+  const [wikiSlug, setWikiSlug] = useState('')
 
   // A language switch must repaint the panel's copy.
   useEffect(() => {
@@ -979,9 +1261,16 @@ function KnowledgePanelPage(props) {
         : tab === 'docs'
           ? h(DocsTab, { base, search, t })
           : tab === 'wiki'
-            ? h(WikiTab, { base, search, t })
+            ? h(WikiTab, { base, search, openSlug: wikiSlug, t })
             : tab === 'graph'
-              ? h(GraphTab, { base, t })
+              ? h(GraphTab, {
+                base,
+                t,
+                onSelectNode: (slug) => {
+                  setWikiSlug(slug)
+                  setTab('wiki')
+                },
+              })
               : h(GalleryTab, { base, t }),
   )
 }

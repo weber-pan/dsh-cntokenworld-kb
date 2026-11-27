@@ -15,7 +15,7 @@ const { useEffect, useMemo, useRef, useState } = React
 /** Every visible string of the panel, in the two baseline languages. */
 const DICT = {
   zh: {
-    'panel.label': '知识库图表管理',
+    'panel.label': '知识库',
     'tab.docs': '文档',
     'tab.wiki': 'Wiki',
     'tab.graph': '图谱',
@@ -35,8 +35,10 @@ const DICT = {
     'common.copy': '复制链接',
     'common.copied': '已复制',
     'common.unknown': '未知',
-    'docs.hint': '点击文件可预览解析后的内容',
+    'docs.hint': '点击文件可预览原文件内容',
     'docs.summary': '摘要',
+    'docs.preview': '文件预览',
+    'docs.noNativePreview': '浏览器无法直接渲染该格式，下面显示的是服务端解析出的内容',
     'docs.content': '解析内容',
     'docs.info': '文件信息',
     'docs.size': '大小',
@@ -60,7 +62,8 @@ const DICT = {
     'wiki.empty': '这个知识库里还没有 Wiki 页面',
     'wiki.noSelection': '在左侧选择一个页面查看内容',
     'wiki.backToIndex': '返回索引',
-    'graph.hint': '拖动空白处平移，滚轮缩放，点击节点打开页面',
+    'graph.hint': '拖动空白处平移，滚轮缩放，拖动节点会带动邻居，点击节点打开页面',
+    'graph.relayout': '重新布局',
     'graph.search': '搜索实体名称',
     'graph.entityGraph': '加载实体图谱',
     'graph.disabled': '该知识库没有开启知识图谱',
@@ -80,7 +83,7 @@ const DICT = {
     'error.hint': '请在插件配置里检查服务地址与 API Key',
   },
   en: {
-    'panel.label': 'Knowledge base and graph',
+    'panel.label': 'Knowledge base',
     'tab.docs': 'Documents',
     'tab.wiki': 'Wiki',
     'tab.graph': 'Graph',
@@ -100,8 +103,10 @@ const DICT = {
     'common.copy': 'Copy link',
     'common.copied': 'Copied',
     'common.unknown': 'Unknown',
-    'docs.hint': 'Click a file to preview its parsed content',
+    'docs.hint': 'Click a file to preview it',
     'docs.summary': 'Summary',
+    'docs.preview': 'File preview',
+    'docs.noNativePreview': 'The browser cannot render this format; the content parsed by the service is shown below',
     'docs.content': 'Parsed content',
     'docs.info': 'File info',
     'docs.size': 'Size',
@@ -125,7 +130,8 @@ const DICT = {
     'wiki.empty': 'This knowledge base has no wiki pages yet',
     'wiki.noSelection': 'Pick a page on the left to read it',
     'wiki.backToIndex': 'Back to the index',
-    'graph.hint': 'Drag to pan, scroll to zoom, click a node to open its page',
+    'graph.hint': 'Drag to pan, scroll to zoom, drag a node to move its neighbours, click a node to open its page',
+    'graph.relayout': 'Re-layout',
     'graph.search': 'Search an entity name',
     'graph.entityGraph': 'Load the entity graph',
     'graph.disabled': 'This knowledge base has no knowledge graph',
@@ -178,7 +184,7 @@ async function bridgeRead(endpoint, body) {
 /**
  * Read one stored file through the host bridge.
  * @param {string} path - the storage handle, such as `resource://…`.
- * @returns {Promise<{url: string, contentType: string}>} an object URL for the bytes.
+ * @returns {Promise<{url: string, contentType: string, blob: Blob}>} the bytes, as a blob and an object URL.
  */
 async function bridgeBlob(path) {
   const response = await fetch(new URL(`${BRIDGE_PATH}/file`, document.baseURI).toString(), {
@@ -200,7 +206,7 @@ async function bridgeBlob(path) {
     throw new Error(message)
   }
   const blob = await response.blob()
-  return { url: URL.createObjectURL(blob), contentType }
+  return { url: URL.createObjectURL(blob), contentType, blob }
 }
 
 /** Format a byte count the way the file list shows it. */
@@ -271,6 +277,11 @@ function fileBadge(fileType) {
     return type.length > 4 ? type.slice(0, 4) : type
   const kind = fileKind(type)
   return { doc: 'DOC', pdf: 'PDF', sheet: 'XLS', slides: 'PPT', text: 'TXT', image: 'IMG', audio: 'AUD', video: 'VID' }[kind] ?? 'FILE'
+}
+
+/** The lower-case extension of a file, without the dot. */
+function fileExtension(fileType) {
+  return String(fileType ?? '').toLowerCase().replace(/^\./, '')
 }
 
 /** The wiki page types the panel knows, in the order the filters show them. */

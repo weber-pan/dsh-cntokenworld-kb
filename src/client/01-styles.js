@@ -55,6 +55,14 @@ const PANEL_CSS = `
 .cwkb-meta-key { color: var(--dsw-alias-label-secondary); flex: none; }
 .cwkb-meta-value { color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; }
 .cwkb-summary-text { margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 21px; white-space: pre-wrap; }
+.cwkb-preview-image { display: block; max-width: 100%; max-height: 520px; margin: 0 auto 16px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); }
+.cwkb-preview-frame { display: block; width: 100%; height: 540px; margin: 0 0 16px; border: .5px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
+.cwkb-preview-text { margin: 0 0 16px; padding: 12px 14px; max-height: 520px; overflow: auto; border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 21px; white-space: pre-wrap; word-break: break-word; }
+.cwkb-preview-docx { margin: 0 0 16px; max-height: 540px; overflow: auto; border: .5px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
+.cwkb-preview-docx-styles { display: none; }
+.cwkb-preview-docx-body { padding: 8px; }
+.cwkb-preview-docx-body .docx-wrapper { background: transparent; padding: 0; }
+.cwkb-preview-docx-body .docx-wrapper > section.docx { box-shadow: none; margin: 0 0 12px; border-radius: 6px; }
 .cwkb-chunk { margin: 0 0 12px; padding: 10px 12px; border-left: 2px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); border-radius: 0 6px 6px 0; color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 21px; white-space: pre-wrap; word-break: break-word; }
 .cwkb-wiki-heading { margin: 18px 0 8px; font-size: 15px; font-weight: 600; line-height: 24px; }
 .cwkb-wiki-paragraph { margin: 0 0 10px; font-size: 13px; line-height: 22px; color: var(--dsw-alias-label-primary); }

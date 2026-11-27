@@ -38,20 +38,22 @@ dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
 
 保存后配置立即生效，插件会重新注册工具，无需重启 DSH。
 
-## 知识库图表管理（侧边栏）
+## 知识库（侧边栏）
 
-插件在 DSH 侧边栏注册了一个 **「知识库图表管理」** 入口。点击后右侧展开完整面板，与 WeKnora 的知识库工作台一致：
+插件在 DSH 左侧边栏注册了一个 **「知识库」** 入口。点击后右侧展开完整面板，与 WeKnora 的知识库工作台一致：
 
 | 标签页 | 内容 |
 | --- | --- |
-| 文档 | 知识库里的原始文件，按后缀显示 DOCX / PDF / XLSX 等图标；点击可预览原文、片段与摘要，并可下载文件 |
+| 文档 | 知识库里的原始文件，按后缀显示 DOCX / PDF / XLSX 等图标；点击即预览**原文件**（图片直出、PDF 用浏览器内置阅读器、Word 用内置渲染器排版、文本直出，其余格式回退到服务端解析内容并可下载） |
 | Wiki | 自动生成的知识库页面，支持分类浏览、树状目录与全文搜索；点击页面可查看正文与内链 |
-| 图谱 | Wiki 链接图谱（力导向布局，可缩放拖拽）与实体关系图（按名称检索实体及关系） |
+| 图谱 | Wiki 链接图谱（**d3-force 力导向模拟**：节点会自然散开、可拖拽、可缩放平移、可点节点跳 Wiki 页、另有「重新布局」按钮）与实体关系图（按名称检索实体及关系） |
 | 画廊 | 知识库中的图片资产，支持关键字过滤与灯箱预览 |
 
 面板顶部可以切换知识库、搜索文件并刷新。
 
 面板本身在浏览器里运行，但它不持有 API Key：浏览器只向宿主发请求（`/api/dsh-cntokenworld-kb/*`），由宿主用已保存的凭据去读知识库，密钥不会下发到前端。
+
+渲染与动画依赖全部内置在 `src/client/vendor/`（`d3-force.js` = d3-force/quadtree/dispatch/timer；`docx-preview.js` = jszip + docx-preview），不依赖 CDN。
 
 ## 工具
 
@@ -83,6 +85,7 @@ dsh-cntokenworld-kb/
 │   ├── render.js        # 工具输出渲染
 │   └── web.js           # 浏览器侧：侧边栏面板 + 插件页配置表单（由 scripts/build-client.mjs 生成）
 ├── src/client/          # 浏览器侧源码（00-shared / 01-styles / 20-panel / 30-settings / 90-entry）
+│   └── vendor/          # 内置依赖：d3-force.js（力导向模拟）、docx-preview.js（Word 渲染）
 ├── scripts/
 │   └── build-client.mjs # 把 src/client/*.js 拼成 dist/web.js
 ├── locale/              # en.json / zh.json
