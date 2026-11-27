@@ -30,6 +30,28 @@ function reasonOf(body) {
     return snippet(body);
 }
 /**
+ * Read the file name a download response announces in its disposition header.
+ * The service sends RFC 5987 (`filename*=utf-8''…`), with a plain `filename`
+ * as the fallback.
+ * @param {string|null} disposition - the content-disposition header.
+ * @returns {string} the file name, or an empty string.
+ */
+function fileNameOf(disposition) {
+    if (typeof disposition !== 'string' || disposition === '')
+        return '';
+    const encoded = /filename\*\s*=\s*([^']*)'([^']*)'([^;]+)/i.exec(disposition);
+    if (encoded !== null) {
+        try {
+            return decodeURIComponent(encoded[3].trim().replace(/^"|"$/g, ''));
+        }
+        catch {
+            return encoded[3].trim().replace(/^"|"$/g, '');
+        }
+    }
+    const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition);
+    return plain === null ? '' : plain[1].trim();
+}
+/**
  * Combine the caller's cancellation with this call's deadline. The tool body
  * must abort when the harness aborts, and a hung backend must not hold a turn
  * open forever. Callers without a caller signal (the plugin page bridge) get
@@ -137,6 +159,12 @@ export class CntokenWorldClient {    config;
                 page_size: input.pageSize,
                 ...input.keyword === undefined ? {} : { keyword: input.keyword },
                 ...input.folderPath === undefined ? {} : { folder_path: input.folderPath },
+                ...input.folderRecursive === true ? { folder_recursive: 'true' } : {},
+                ...input.tagIds === undefined || input.tagIds.length === 0 ? {} : { tag_ids: input.tagIds.join(',') },
+                ...input.parseStatus === undefined || input.parseStatus === '' ? {} : { parse_status: input.parseStatus },
+                ...input.fileType === undefined || input.fileType === '' ? {} : { file_type: input.fileType },
+                ...input.sortBy === undefined ? {} : { sort_by: input.sortBy },
+                ...input.sortOrder === undefined ? {} : { sort_order: input.sortOrder },
             },
         }, signal);
         const documents = Array.isArray(envelope.data) ? envelope.data : [];
@@ -333,6 +361,239 @@ export class CntokenWorldClient {    config;
             },
         }, signal);
         return envelope.data ?? {};
+    }
+    /**
+     * One knowledge base with its full configuration. The panel shows the
+     * counters and the capabilities of the base it opened.
+     */
+    async getKnowledgeBase(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}`, { method: 'GET' }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * Create a knowledge base. The service derives the rest of the settings
+     * from the defaults, so only the name and the description are sent.
+     */
+    async createKnowledgeBase(input, signal) {
+        const envelope = await this.fetchJson('/knowledge-bases', {
+            method: 'POST',
+            body: {
+                name: input.name,
+                ...input.description === undefined || input.description === '' ? {} : { description: input.description },
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /** Rename a knowledge base or change its description. */
+    async updateKnowledgeBase(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}`, {
+            method: 'PUT',
+            body: {
+                ...input.name === undefined ? {} : { name: input.name },
+                ...input.description === undefined ? {} : { description: input.description },
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /** Delete a knowledge base together with everything it holds. */
+    async deleteKnowledgeBase(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}`, { method: 'DELETE' }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** Copy a knowledge base: the copy keeps the settings, not the content. */
+    async duplicateKnowledgeBase(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/duplicate`, { method: 'POST', body: {} }, signal);
+        return envelope.data ?? {};
+    }
+    /** Ask the service to write a fresh AI description for the knowledge base. */
+    async regenerateKnowledgeBaseProfile(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/profile/generate`, { method: 'POST', body: {} }, signal);
+        return envelope.data ?? {};
+    }
+    /** Rebuild the whole index of a knowledge base. */
+    async rebuildKnowledgeBaseIndex(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/rebuild-index`, { method: 'POST', body: {} }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * Change a document: its title, its description or the folder it lives
+     * in. The service only applies the fields the body carries.
+     */
+    async updateDocument(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge/${encodeURIComponent(input.knowledgeId)}`, {
+            method: 'PUT',
+            body: {
+                ...input.title === undefined ? {} : { title: input.title },
+                ...input.description === undefined ? {} : { description: input.description },
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /** Delete a document. The service answers with the task that does it. */
+    async deleteDocument(knowledgeId, signal) {
+        const envelope = await this.fetchJson(`/knowledge/${encodeURIComponent(knowledgeId)}`, { method: 'DELETE' }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** Parse a document again, for instance after its settings changed. */
+    async reparseDocument(knowledgeId, signal) {
+        const envelope = await this.fetchJson(`/knowledge/${encodeURIComponent(knowledgeId)}/reparse`, { method: 'POST', body: {} }, signal);
+        return envelope.data ?? {};
+    }
+    /** Stop the parser of a document that is still working. */
+    async cancelDocumentParse(knowledgeId, signal) {
+        const envelope = await this.fetchJson(`/knowledge/${encodeURIComponent(knowledgeId)}/cancel-parse`, { method: 'POST', body: {} }, signal);
+        return envelope.data ?? {};
+    }
+    /** Let the service write a fresh summary of the document. */
+    async regenerateDocumentSummary(knowledgeId, signal) {
+        const envelope = await this.fetchJson(`/knowledge/${encodeURIComponent(knowledgeId)}/regenerate-summary`, { method: 'POST', body: {} }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * The original file of a document. The service answers with the file
+     * itself and its name, which the browser cannot ask for on its own.
+     */
+    async downloadDocument(knowledgeId, signal) {
+        this.requireApiKey();
+        const url = this.url(`/knowledge/${encodeURIComponent(knowledgeId)}/download`);
+        let response;
+        try {
+            response = await fetch(url, {
+                method: 'GET',
+                headers: { 'X-API-Key': this.config.apiKey, ...this.config.tenantId === undefined ? {} : { 'X-Tenant-ID': this.config.tenantId } },
+                signal: deadline(signal, this.config.requestTimeoutMs),
+            });
+        }
+        catch (cause) {
+            throw new CntokenWorldApiError(`GET /knowledge/${knowledgeId}/download failed: ${describeTransportFailure(cause, signal)}`);
+        }
+        if (!response.ok) {
+            const text = await response.text();
+            throw new CntokenWorldApiError(`GET /knowledge/${knowledgeId}/download failed with HTTP ${response.status}: ${reasonOf(text)}`, response.status);
+        }
+        return {
+            bytes: new Uint8Array(await response.arrayBuffer()),
+            contentType: response.headers.get('content-type') ?? 'application/octet-stream',
+            fileName: fileNameOf(response.headers.get('content-disposition')),
+        };
+    }
+    /**
+     * Move documents into a folder of their knowledge base. The service
+     * names the folder by its path.
+     */
+    async moveDocumentsToFolder(input, signal) {
+        const envelope = await this.fetchJson('/knowledge/folder', {
+            method: 'POST',
+            body: {
+                kb_id: input.knowledgeBaseId,
+                knowledge_ids: input.knowledgeIds,
+                folder_path: input.folderPath,
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /** Delete several documents of one knowledge base in a single request. */
+    async batchDeleteDocuments(input, signal) {
+        const envelope = await this.fetchJson('/knowledge/batch-delete', {
+            method: 'POST',
+            body: {
+                ...input.knowledgeBaseId === undefined ? {} : { kb_id: input.knowledgeBaseId },
+                ids: input.knowledgeIds,
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** Parse several documents again in one request. */
+    async batchReparseDocuments(input, signal) {
+        const envelope = await this.fetchJson('/knowledge/batch-reparse', {
+            method: 'POST',
+            body: {
+                ...input.knowledgeBaseId === undefined ? {} : { kb_id: input.knowledgeBaseId },
+                ids: input.knowledgeIds,
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /**
+     * Attach tags to documents. The service replaces the tag set of every
+     * document the request names.
+     */
+    async assignTags(input, signal) {
+        const envelope = await this.fetchJson('/knowledge/tags', {
+            method: 'PUT',
+            body: {
+                ...input.knowledgeBaseId === undefined ? {} : { kb_id: input.knowledgeBaseId },
+                knowledge_ids: input.knowledgeIds,
+                tag_ids: input.tagIds,
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** The tags of a knowledge base with the counters of every tag. */
+    async listTags(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/tags`, { method: 'GET' }, signal);
+        const tags = Array.isArray(envelope.data?.data) ? envelope.data.data : (Array.isArray(envelope.data) ? envelope.data : []);
+        return {
+            tags,
+            total: typeof envelope.data?.total === 'number' ? envelope.data.total : tags.length,
+        };
+    }
+    /** Create a tag in a knowledge base. */
+    async createTag(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/tags`, {
+            method: 'POST',
+            body: {
+                name: input.name,
+                ...input.color === undefined || input.color === '' ? {} : { color: input.color },
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /** Delete a tag that no document uses any more. */
+    async deleteTag(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/tags/${encodeURIComponent(input.tagId)}`, { method: 'DELETE' }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** The folders of a knowledge base with the documents each of them holds. */
+    async listFolders(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/knowledge/folders`, { method: 'GET' }, signal);
+        const folders = Array.isArray(envelope.data?.folders) ? envelope.data.folders : [];
+        return {
+            folders,
+            rootDocumentCount: typeof envelope.data?.root_document_count === 'number' ? envelope.data.root_document_count : 0,
+            totalDocumentCount: typeof envelope.data?.total_document_count === 'number' ? envelope.data.total_document_count : 0,
+        };
+    }
+    /**
+     * Hybrid retrieval inside one knowledge base: the vector and the keyword
+     * index answer together and the chunks come back with their score.
+     */
+    async hybridSearch(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/hybrid-search`, {
+            method: 'POST',
+            body: {
+                query_text: input.query,
+                ...input.topK === undefined ? {} : { match_count: Math.min(Math.max(Number(input.topK) || 1, 1), 30) },
+            },
+        }, signal);
+        const rows = Array.isArray(envelope.data) ? envelope.data : [];
+        const hits = rows.map(row => ({
+            id: row.id,
+            content: row.content ?? '',
+            knowledgeId: row.knowledge_id,
+            chunkIndex: row.chunk_index,
+            title: row.knowledge_title ?? row.knowledge_filename ?? row.title ?? '',
+            fileName: row.knowledge_filename ?? row.file_name ?? '',
+            score: row.score ?? 0,
+            matchType: row.match_type ?? 0,
+            startAt: row.start_at,
+            endAt: row.end_at,
+            metadata: row.metadata ?? null,
+        }));
+        return {
+            hits,
+            total: typeof envelope.total === 'number' ? envelope.total : hits.length,
+        };
     }
     /**
      * Fetch one stored file through the service's file proxy. The proxy sits

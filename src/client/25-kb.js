@@ -1,0 +1,258 @@
+/**
+ * The knowledge base operations and the retrieval tab.
+ *
+ * The dialog creates, renames, copies, rebuilds and deletes knowledge bases;
+ * the search tab runs the hybrid retrieval of the service inside one
+ * knowledge base and shows the chunks it found.
+ */
+
+/**
+ * The dialog that creates a knowledge base and the one that manages an
+ * existing one.
+ * @param {object} props - the dialog's own props.
+ * @returns {object} the rendered dialog.
+ */
+function KnowledgeBaseDialog(props) {
+  const { mode, base, onClose, onDone, onError, t } = props
+  const [name, setName] = useState(base?.name ?? '')
+  const [description, setDescription] = useState(base?.description ?? '')
+  const [busy, setBusy] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  /**
+   * Run one knowledge base operation and report the outcome.
+   * @param {string} endpoint - the bridge endpoint.
+   * @param {object} body - the request payload.
+   * @param {string} note - the message shown when it worked.
+   */
+  const run = (endpoint, body, note) => {
+    setBusy(true)
+    onError?.('')
+    bridgeRead(endpoint, body)
+      .then(() => {
+        setBusy(false)
+        onDone?.(note)
+      })
+      .catch(failure => {
+        setBusy(false)
+        onError?.(failure?.message ?? String(failure))
+      })
+  }
+
+  const create = () => {
+    const title = name.trim()
+    if (title === '') {
+      onError?.(t('kb.emptyName'))
+      return
+    }
+    run('knowledge-base-create', {
+      name: title,
+      description: description.trim() === '' ? undefined : description.trim(),
+    }, t('kb.created'))
+  }
+
+  const save = () => {
+    const title = name.trim()
+    if (title === '') {
+      onError?.(t('kb.emptyName'))
+      return
+    }
+    run('knowledge-base-update', {
+      knowledgeBaseId: base.id,
+      name: title,
+      description: description.trim(),
+    }, t('kb.updated'))
+  }
+
+  if (mode === 'create')
+    return h(PanelModal, {
+      title: t('kb.newTitle'),
+      onClose,
+      t,
+      footer: h('div', { className: 'cwkb-modal-actions' },
+        h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.close')),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button cwkb-panel-button-primary',
+          disabled: busy,
+          onClick: create,
+        }, t('kb.new')),
+      ),
+    },
+    h('label', { className: 'cwkb-field' },
+      h('span', { className: 'cwkb-field-label' }, t('kb.name')),
+      h('input', {
+        className: 'cwkb-input',
+        type: 'text',
+        value: name,
+        onChange: event => setName(event.target.value),
+      }),
+    ),
+    h('label', { className: 'cwkb-field' },
+      h('span', { className: 'cwkb-field-label' }, t('kb.description')),
+      h('textarea', {
+        className: 'cwkb-textarea',
+        rows: 4,
+        value: description,
+        onChange: event => setDescription(event.target.value),
+      }),
+    ),
+    )
+
+  return h(PanelModal, {
+    title: t('kb.editTitle'),
+    onClose,
+    t,
+    footer: h('div', { className: 'cwkb-modal-actions' },
+      h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.close')),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button cwkb-panel-button-primary',
+        disabled: busy,
+        onClick: save,
+      }, t('common.confirm')),
+    ),
+  },
+  h('label', { className: 'cwkb-field' },
+    h('span', { className: 'cwkb-field-label' }, t('kb.name')),
+    h('input', {
+      className: 'cwkb-input',
+      type: 'text',
+      value: name,
+      onChange: event => setName(event.target.value),
+    }),
+  ),
+  h('label', { className: 'cwkb-field' },
+    h('span', { className: 'cwkb-field-label' }, t('kb.description')),
+    h('textarea', {
+      className: 'cwkb-textarea',
+      rows: 3,
+      value: description,
+      onChange: event => setDescription(event.target.value),
+    }),
+  ),
+  h('div', { className: 'cwkb-kb-ops' },
+    h('button', {
+      type: 'button',
+      className: 'cwkb-panel-button',
+      disabled: busy,
+      onClick: () => run('knowledge-base-duplicate', { knowledgeBaseId: base.id }, t('kb.duplicated')),
+    }, t('kb.duplicate')),
+    h('button', {
+      type: 'button',
+      className: 'cwkb-panel-button',
+      disabled: busy,
+      onClick: () => run('knowledge-base-rebuild', { knowledgeBaseId: base.id }, t('kb.rebuildDone')),
+    }, t('kb.rebuild')),
+    h('button', {
+      type: 'button',
+      className: 'cwkb-panel-button',
+      disabled: busy,
+      onClick: () => run('knowledge-base-profile', { knowledgeBaseId: base.id }, t('kb.profileDone')),
+    }, t('kb.profile')),
+    confirmDelete
+      ? h('span', { className: 'cwkb-inline-confirm' },
+        h('span', null, t('kb.deleteConfirm', { name: base.name || base.id })),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button cwkb-panel-button-danger',
+          disabled: busy,
+          onClick: () => run('knowledge-base-delete', { knowledgeBaseId: base.id }, t('kb.deleted')),
+        }, t('common.confirm')),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          onClick: () => setConfirmDelete(false),
+        }, t('common.close')),
+      )
+      : h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button cwkb-panel-button-danger',
+        disabled: busy,
+        onClick: () => setConfirmDelete(true),
+      }, t('kb.delete')),
+  ),
+  )
+}
+
+/**
+ * The retrieval tab: a hybrid search inside one knowledge base.
+ * @param {object} props - the tab's own props.
+ * @returns {object} the rendered tab.
+ */
+function SearchTab(props) {
+  const { base, t } = props
+  const [query, setQuery] = useState('')
+  const [hits, setHits] = useState(null)
+  const [total, setTotal] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  /** Run the search and show the chunks the service found. */
+  const run = () => {
+    const text = query.trim()
+    if (text === '')
+      return
+    setLoading(true)
+    setError('')
+    bridgeRead('hybrid-search', { knowledgeBaseId: base.id, query: text, topK: 20 })
+      .then(value => {
+        setHits(Array.isArray(value.hits) ? value.hits : [])
+        setTotal(typeof value.total === 'number' ? value.total : 0)
+        setLoading(false)
+      })
+      .catch(failure => {
+        setError(failure?.message ?? String(failure))
+        setHits([])
+        setLoading(false)
+      })
+  }
+
+  return h('div', { className: 'cwkb-panel-body cwkb-panel-body-single' },
+    h('div', { className: 'cwkb-search-bar' },
+      h('input', {
+        className: 'cwkb-panel-search cwkb-panel-search-wide',
+        type: 'search',
+        value: query,
+        placeholder: t('search.placeholder'),
+        'aria-label': t('search.placeholder'),
+        onChange: event => setQuery(event.target.value),
+        onKeyDown: event => {
+          if (event.key === 'Enter')
+            run()
+        },
+      }),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button cwkb-panel-button-primary',
+        disabled: loading,
+        onClick: run,
+      }, t('search.run')),
+    ),
+    h('p', { className: 'cwkb-hint' }, t('search.hint')),
+    error ? h(Notice, { kind: 'error' }, error) : null,
+    loading ? h(Notice, null, t('common.loading')) : null,
+    hits !== null && !loading && hits.length === 0
+      ? h(Notice, null, t('search.empty'))
+      : null,
+    hits !== null && hits.length > 0
+      ? h('div', { className: 'cwkb-hit-list' },
+        h('div', { className: 'cwkb-hit-count' }, t('search.hits', { count: hits.length })),
+        hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
+          h('div', { className: 'cwkb-hit-head' },
+            h('span', { className: 'cwkb-hit-title' }, hit.title || hit.knowledgeId || '—'),
+            h('span', { className: 'cwkb-panel-spacer' }),
+            h('span', { className: 'cwkb-badge', 'data-tone': hit.matchType === 1 ? 'warning' : 'info' },
+              hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
+            h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+          ),
+          h('pre', { className: 'cwkb-hit-content' }, hit.content || ''),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            onClick: () => props.onSelectDocument?.(hit.knowledgeId),
+          }, t('docs.preview')),
+        )))
+      : null,
+  )
+}

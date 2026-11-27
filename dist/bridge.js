@@ -169,6 +169,7 @@ function toKnowledgeBaseView(base) {
         chunkCount: typeof base?.chunk_count === 'number' ? base.chunk_count : 0,
         knowledgeCount: typeof base?.knowledge_count === 'number' ? base.knowledge_count : 0,
         type: String(base?.type ?? 'document'),
+        embeddingModelId: String(base?.embedding_model_id ?? ''),
         capabilities: {
             wiki: base?.capabilities?.wiki === true,
             graph: base?.capabilities?.graph === true,
@@ -177,6 +178,17 @@ function toKnowledgeBaseView(base) {
             vector: base?.capabilities?.vector === true,
         },
         createdAt: base?.created_at ?? null,
+    };
+}
+/** Project one tag onto the fields the panel shows. */
+function toTagView(tag) {
+    return {
+        id: String(tag?.id ?? ''),
+        name: String(tag?.name ?? ''),
+        color: String(tag?.color ?? ''),
+        sortOrder: typeof tag?.sort_order === 'number' ? tag.sort_order : 0,
+        knowledgeCount: typeof tag?.knowledge_count === 'number' ? tag.knowledge_count : 0,
+        chunkCount: typeof tag?.chunk_count === 'number' ? tag.chunk_count : 0,
     };
 }
 /** Project a stored document onto the fields the panel shows. */
@@ -194,6 +206,10 @@ function toDocumentView(document) {
         description: String(document?.description ?? ''),
         folderPath: String(document?.folder_path ?? ''),
         filePath: String(document?.file_path ?? ''),
+        source: String(document?.source ?? ''),
+        type: String(document?.type ?? ''),
+        errorMessage: String(document?.error_message ?? ''),
+        tags: Array.isArray(document?.tags) ? document.tags.map(toTagView) : [],
         profile: {
             gist: String(profile?.gist ?? ''),
             docType: String(profile?.doc_type ?? ''),
@@ -276,9 +292,28 @@ export function makeBridgeRoutes(getClient, connection) {
             const page = positiveInt(request?.page, 1);
             const pageSize = Math.min(positiveInt(request?.pageSize, 20), 100);
             const keyword = optionalText(request?.keyword);
+            const folderPath = typeof request?.folderPath === 'string' ? request.folderPath : undefined;
+            const folderRecursive = request?.folderRecursive === true;
+            const tagIds = Array.isArray(request?.tagIds) ? request.tagIds.filter(id => typeof id === 'string' && id !== '') : [];
+            const parseStatus = optionalText(request?.parseStatus);
+            const fileType = optionalText(request?.fileType);
+            const sortBy = optionalText(request?.sortBy);
+            const sortOrder = optionalText(request?.sortOrder);
             try {
                 const client = getClient();
-                const result = await client.listKnowledge({ knowledgeBaseId, page, pageSize, keyword });
+                const result = await client.listKnowledge({
+                    knowledgeBaseId,
+                    page,
+                    pageSize,
+                    keyword,
+                    ...folderPath === undefined ? {} : { folderPath },
+                    ...folderRecursive ? { folderRecursive } : {},
+                    ...tagIds.length === 0 ? {} : { tagIds },
+                    ...parseStatus === undefined ? {} : { parseStatus },
+                    ...fileType === undefined ? {} : { fileType },
+                    ...sortBy === undefined ? {} : { sortBy },
+                    ...sortOrder === undefined ? {} : { sortOrder },
+                });
                 return {
                     ok: true,
                     value: {
@@ -566,6 +601,356 @@ export function makeBridgeRoutes(getClient, connection) {
                 return failure(error);
             }
         },
+        /** Rename a document or change its summary. */
+        async documentUpdate(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            const title = optionalText(request?.title);
+            const description = typeof request?.description === 'string' ? request.description : undefined;
+            if (title === undefined && description === undefined)
+                return { ok: false, error: 'nothing to change' };
+            try {
+                const client = getClient();
+                const document = await client.updateDocument({
+                    knowledgeId,
+                    ...title === undefined ? {} : { title },
+                    ...description === undefined ? {} : { description },
+                });
+                return { ok: true, value: { document: toDocumentView(document) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Delete one document. */
+        async documentDelete(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            try {
+                const client = getClient();
+                const result = await client.deleteDocument(knowledgeId);
+                return { ok: true, value: { result } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Parse a document again. */
+        async documentReparse(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            try {
+                const client = getClient();
+                const document = await client.reparseDocument(knowledgeId);
+                return { ok: true, value: { document: toDocumentView(document) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Stop the parser of a document that is still working. */
+        async documentCancelParse(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            try {
+                const client = getClient();
+                const document = await client.cancelDocumentParse(knowledgeId);
+                return { ok: true, value: { document: toDocumentView(document) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Let the service write a fresh summary of a document. */
+        async documentSummary(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            try {
+                const client = getClient();
+                const document = await client.regenerateDocumentSummary(knowledgeId);
+                return { ok: true, value: { document: toDocumentView(document) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Move documents into a folder of their knowledge base. */
+        async documentsMove(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const knowledgeIds = Array.isArray(request?.knowledgeIds) ? request.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
+            const folderPath = typeof request?.folderPath === 'string' ? request.folderPath.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (knowledgeIds.length === 0)
+                return { ok: false, error: 'knowledgeIds is required' };
+            try {
+                const client = getClient();
+                const result = await client.moveDocumentsToFolder({ knowledgeBaseId, knowledgeIds, folderPath });
+                return { ok: true, value: { result } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Delete several documents in one request. */
+        async documentsBatchDelete(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const knowledgeIds = Array.isArray(request?.knowledgeIds) ? request.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
+            if (knowledgeIds.length === 0)
+                return { ok: false, error: 'knowledgeIds is required' };
+            try {
+                const client = getClient();
+                const result = await client.batchDeleteDocuments({
+                    ...knowledgeBaseId === '' ? {} : { knowledgeBaseId },
+                    knowledgeIds,
+                });
+                return { ok: true, value: { result } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Parse several documents again in one request. */
+        async documentsBatchReparse(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const knowledgeIds = Array.isArray(request?.knowledgeIds) ? request.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
+            if (knowledgeIds.length === 0)
+                return { ok: false, error: 'knowledgeIds is required' };
+            try {
+                const client = getClient();
+                const result = await client.batchReparseDocuments({
+                    ...knowledgeBaseId === '' ? {} : { knowledgeBaseId },
+                    knowledgeIds,
+                });
+                return { ok: true, value: { result } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Attach tags to documents. */
+        async documentsTags(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const knowledgeIds = Array.isArray(request?.knowledgeIds) ? request.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
+            const tagIds = Array.isArray(request?.tagIds) ? request.tagIds.filter(id => typeof id === 'string' && id !== '') : [];
+            if (knowledgeIds.length === 0)
+                return { ok: false, error: 'knowledgeIds is required' };
+            try {
+                const client = getClient();
+                await client.assignTags({
+                    ...knowledgeBaseId === '' ? {} : { knowledgeBaseId },
+                    knowledgeIds,
+                    tagIds,
+                });
+                return { ok: true, value: {} };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The tags of a knowledge base. */
+        async tags(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const result = await client.listTags(knowledgeBaseId);
+                return { ok: true, value: { tags: result.tags.map(toTagView), total: result.total } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Create a tag in a knowledge base. */
+        async tagCreate(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const name = optionalText(request?.name);
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (name === undefined)
+                return { ok: false, error: 'name is required' };
+            const color = optionalText(request?.color);
+            try {
+                const client = getClient();
+                const tag = await client.createTag({ knowledgeBaseId, name, ...color === undefined ? {} : { color } });
+                return { ok: true, value: { tag: toTagView(tag) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Delete a tag that no document uses any more. */
+        async tagDelete(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const tagId = typeof request?.tagId === 'string' ? request.tagId.trim() : '';
+            if (knowledgeBaseId === '' || tagId === '')
+                return { ok: false, error: 'knowledgeBaseId and tagId are required' };
+            try {
+                const client = getClient();
+                await client.deleteTag({ knowledgeBaseId, tagId });
+                return { ok: true, value: {} };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The folders of a knowledge base. */
+        async folders(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const result = await client.listFolders(knowledgeBaseId);
+                return {
+                    ok: true,
+                    value: {
+                        folders: result.folders.map(folder => ({
+                            path: String(folder?.path ?? ''),
+                            name: String(folder?.name ?? ''),
+                            documentCount: typeof folder?.document_count === 'number' ? folder.document_count : 0,
+                            totalCount: typeof folder?.total_count === 'number' ? folder.total_count : 0,
+                        })),
+                        rootDocumentCount: result.rootDocumentCount,
+                        totalDocumentCount: result.totalDocumentCount,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Hybrid retrieval inside one knowledge base. */
+        async hybridSearch(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const query = optionalText(request?.query);
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (query === undefined)
+                return { ok: false, error: 'query is required' };
+            const topK = positiveInt(request?.topK, 20);
+            try {
+                const client = getClient();
+                const result = await client.hybridSearch({ knowledgeBaseId, query, topK });
+                return {
+                    ok: true,
+                    value: {
+                        hits: result.hits.slice(0, topK).map(hit => ({
+                            id: String(hit?.id ?? ''),
+                            content: String(hit?.content ?? ''),
+                            knowledgeId: String(hit?.knowledge_id ?? ''),
+                            chunkIndex: typeof hit?.chunk_index === 'number' ? hit.chunk_index : 0,
+                            title: String(hit?.knowledge_title ?? ''),
+                            score: typeof hit?.score === 'number' ? hit.score : 0,
+                            matchType: typeof hit?.match_type === 'number' ? hit.match_type : 0,
+                        })),
+                        total: result.total,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Create a knowledge base. */
+        async knowledgeBaseCreate(request) {
+            const name = optionalText(request?.name);
+            if (name === undefined)
+                return { ok: false, error: 'name is required' };
+            const description = optionalText(request?.description);
+            try {
+                const client = getClient();
+                const base = await client.createKnowledgeBase({ name, ...description === undefined ? {} : { description } });
+                return { ok: true, value: { base: toKnowledgeBaseView(base) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Rename a knowledge base or change its description. */
+        async knowledgeBaseUpdate(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const name = optionalText(request?.name);
+            const description = optionalText(request?.description);
+            if (name === undefined && description === undefined)
+                return { ok: false, error: 'nothing to change' };
+            try {
+                const client = getClient();
+                const base = await client.updateKnowledgeBase({
+                    knowledgeBaseId,
+                    ...name === undefined ? {} : { name },
+                    ...description === undefined ? {} : { description },
+                });
+                return { ok: true, value: { base: toKnowledgeBaseView(base) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Delete a knowledge base with everything it holds. */
+        async knowledgeBaseDelete(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const result = await client.deleteKnowledgeBase(knowledgeBaseId);
+                return { ok: true, value: { result } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Copy a knowledge base. */
+        async knowledgeBaseDuplicate(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const base = await client.duplicateKnowledgeBase(knowledgeBaseId);
+                return { ok: true, value: { base: toKnowledgeBaseView(base) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Let the service write a fresh description of a knowledge base. */
+        async knowledgeBaseProfile(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const base = await client.regenerateKnowledgeBaseProfile(knowledgeBaseId);
+                return { ok: true, value: { base: toKnowledgeBaseView(base) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Rebuild the index of a knowledge base. */
+        async knowledgeBaseRebuild(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const result = await client.rebuildKnowledgeBaseIndex(knowledgeBaseId);
+                return { ok: true, value: { result } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
     };
     const guard = (req, res) => {
         const rejection = bridgeAuthRejection(req, connection());
@@ -624,6 +1009,64 @@ export function makeBridgeRoutes(getClient, connection) {
         jsonRoute('graph-search', handlers.graphSearch),
         jsonRoute('upload-url', handlers.uploadUrl),
         jsonRoute('manual-document', handlers.manualDocument),
+        jsonRoute('document-update', handlers.documentUpdate),
+        jsonRoute('document-delete', handlers.documentDelete),
+        jsonRoute('document-reparse', handlers.documentReparse),
+        jsonRoute('document-cancel-parse', handlers.documentCancelParse),
+        jsonRoute('document-summary', handlers.documentSummary),
+        jsonRoute('documents-move', handlers.documentsMove),
+        jsonRoute('documents-batch-delete', handlers.documentsBatchDelete),
+        jsonRoute('documents-batch-reparse', handlers.documentsBatchReparse),
+        jsonRoute('documents-tags', handlers.documentsTags),
+        jsonRoute('tags', handlers.tags),
+        jsonRoute('tag-create', handlers.tagCreate),
+        jsonRoute('tag-delete', handlers.tagDelete),
+        jsonRoute('folders', handlers.folders),
+        jsonRoute('hybrid-search', handlers.hybridSearch),
+        jsonRoute('knowledge-base-create', handlers.knowledgeBaseCreate),
+        jsonRoute('knowledge-base-update', handlers.knowledgeBaseUpdate),
+        jsonRoute('knowledge-base-delete', handlers.knowledgeBaseDelete),
+        jsonRoute('knowledge-base-duplicate', handlers.knowledgeBaseDuplicate),
+        jsonRoute('knowledge-base-profile', handlers.knowledgeBaseProfile),
+        jsonRoute('knowledge-base-rebuild', handlers.knowledgeBaseRebuild),
+        {
+            // The original file of a document. The browser cannot authenticate
+            // against the service, so the host streams the bytes with the
+            // saved credential and passes the file name on.
+            kind: 'exact',
+            path: `${BRIDGE_PREFIX}/document-file`,
+            handler: async (req, res) => {
+                if (!guard(req, res))
+                    return;
+                const body = await readJsonBody(req);
+                if (body === undefined) {
+                    writeJson(res, 400, { ok: false, error: 'malformed JSON body' });
+                    return;
+                }
+                const knowledgeId = typeof body?.knowledgeId === 'string' ? body.knowledgeId.trim() : '';
+                if (knowledgeId === '') {
+                    writeJson(res, 400, { ok: false, error: 'knowledgeId is required' });
+                    return;
+                }
+                try {
+                    const client = getClient();
+                    const file = await client.downloadDocument(knowledgeId);
+                    const headers = {
+                        'content-type': file.contentType,
+                        'content-length': String(file.bytes.byteLength),
+                        'cache-control': 'private, no-store',
+                        'referrer-policy': 'no-referrer',
+                    };
+                    if (file.fileName !== '')
+                        headers['content-disposition'] = `attachment; filename*=utf-8''${encodeURIComponent(file.fileName)}`;
+                    res.writeHead(200, headers);
+                    res.end(Buffer.from(file.bytes));
+                }
+                catch (error) {
+                    writeJson(res, 200, failure(error));
+                }
+            },
+        },
         {
             // The bytes of one uploaded file. The browser sends the file as
             // the raw request body and names it in a header, so no multipart

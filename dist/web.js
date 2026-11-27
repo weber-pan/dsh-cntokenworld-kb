@@ -136,6 +136,7 @@ window.__ModuleLoader__.load({
         'tab.wiki': 'Wiki',
         'tab.graph': '图谱',
         'tab.gallery': '画廊',
+        'tab.search': '检索',
         'header.base': '知识库',
         'header.search': '搜索文件名',
         'header.searchBases': '搜索知识库',
@@ -151,6 +152,24 @@ window.__ModuleLoader__.load({
         'kb.cap.vector': '向量检索',
         'kb.cap.keyword': '关键词检索',
         'kb.cap.faq': '问答',
+        'kb.new': '新建知识库',
+        'kb.newTitle': '新建知识库',
+        'kb.editTitle': '管理知识库',
+        'kb.name': '名称',
+        'kb.description': '描述',
+        'kb.emptyName': '请先输入名称',
+        'kb.created': '知识库已创建',
+        'kb.updated': '知识库已更新',
+        'kb.duplicate': '复制设置',
+        'kb.duplicated': '已按现有设置复制出新的知识库',
+        'kb.rebuild': '重建索引',
+        'kb.rebuildDone': '重建索引任务已提交',
+        'kb.profile': '生成画像',
+        'kb.profileDone': '知识库画像已生成',
+        'kb.delete': '删除知识库',
+        'kb.deleteConfirm': '确定删除知识库「{name}」吗？其中的文档会一并删除，且不可恢复。',
+        'kb.deleted': '知识库已删除',
+        'kb.manage': '管理知识库',
         'common.loading': '加载中…',
         'common.retry': '重试',
         'common.empty': '暂无内容',
@@ -198,6 +217,63 @@ window.__ModuleLoader__.load({
         'docs.manualPublish': '发布入库',
         'docs.manualEmpty': '请先输入标题和内容',
         'docs.inProgress': '正在上传…',
+        'docs.status.completed': '已解析',
+        'docs.status.parsing': '解析中',
+        'docs.status.processing': '解析中',
+        'docs.status.finalizing': '生成摘要中',
+        'docs.status.cancelled': '已取消',
+        'docs.status.deleting': '删除中',
+        'docs.status.pending': '待处理',
+        'docs.status.failed': '解析失败',
+        'docs.filter.folder': '目录',
+        'docs.filter.tag': '标签',
+        'docs.filter.status': '状态',
+        'docs.filter.all': '全部',
+        'docs.filter.root': '根目录',
+        'docs.sort': '排序',
+        'docs.sort.updated': '更新时间',
+        'docs.sort.created': '创建时间',
+        'docs.sort.name': '文件名',
+        'docs.order.asc': '升序',
+        'docs.order.desc': '降序',
+        'docs.view.list': '列表视图',
+        'docs.view.grid': '卡片视图',
+        'docs.selected': '已选 {count} 项',
+        'docs.bulk.reparse': '批量重新解析',
+        'docs.bulk.move': '批量移动',
+        'docs.bulk.tag': '批量打标签',
+        'docs.bulk.delete': '批量删除',
+        'docs.bulk.clear': '取消选择',
+        'docs.rename': '重命名',
+        'docs.renameTitle': '重命名文档',
+        'docs.moveTitle': '移动到目录',
+        'docs.folderPath': '目录路径',
+        'docs.folderHint': '留空表示知识库根目录，多级目录用 / 分隔',
+        'docs.tagsTitle': '文档标签',
+        'docs.tagNew': '新建标签',
+        'docs.tagName': '标签名称',
+        'docs.tagEmpty': '请先输入标签名称',
+        'docs.tagSave': '保存标签',
+        'docs.reparse': '重新解析',
+        'docs.cancelParse': '取消解析',
+        'docs.regenerate': '重新生成摘要',
+        'docs.delete': '删除',
+        'docs.deleteConfirm': '确定删除「{name}」吗？删除后不可恢复。',
+        'docs.batchDeleteConfirm': '确定删除选中的 {count} 个文档吗？删除后不可恢复。',
+        'docs.more': '更多操作',
+        'docs.tags': '标签',
+        'docs.noTags': '暂无标签',
+        'docs.source': '来源',
+        'docs.emptyFilter': '没有符合筛选条件的文档',
+        'docs.done': '操作已完成',
+        'search.placeholder': '输入要检索的内容',
+        'search.run': '检索',
+        'search.hint': '混合检索会同时使用向量索引与关键词索引，并返回命中的原文片段',
+        'search.empty': '没有检索到相关内容',
+        'search.hits': '共 {count} 条命中',
+        'search.score': '得分',
+        'search.match.keyword': '关键词命中',
+        'search.match.vector': '向量命中',
         'wiki.search': '搜索 Wiki 页面',
         'wiki.all': '全部',
         'wiki.index': '索引',
@@ -236,6 +312,7 @@ window.__ModuleLoader__.load({
         'tab.wiki': 'Wiki',
         'tab.graph': 'Graph',
         'tab.gallery': 'Gallery',
+        'tab.search': 'Retrieval',
         'header.base': 'Knowledge base',
         'header.search': 'Search file names',
         'header.searchBases': 'Search knowledge bases',
@@ -251,6 +328,24 @@ window.__ModuleLoader__.load({
         'kb.cap.vector': 'Vector search',
         'kb.cap.keyword': 'Keyword search',
         'kb.cap.faq': 'Q&A',
+        'kb.new': 'New knowledge base',
+        'kb.newTitle': 'New knowledge base',
+        'kb.editTitle': 'Manage knowledge base',
+        'kb.name': 'Name',
+        'kb.description': 'Description',
+        'kb.emptyName': 'Enter a name first',
+        'kb.created': 'Knowledge base created',
+        'kb.updated': 'Knowledge base updated',
+        'kb.duplicate': 'Copy the settings',
+        'kb.duplicated': 'A new knowledge base with the same settings was created',
+        'kb.rebuild': 'Rebuild the index',
+        'kb.rebuildDone': 'The rebuild task was submitted',
+        'kb.profile': 'Generate the profile',
+        'kb.profileDone': 'The profile was generated',
+        'kb.delete': 'Delete the knowledge base',
+        'kb.deleteConfirm': 'Delete the knowledge base "{name}"? Its documents are deleted as well and this cannot be undone.',
+        'kb.deleted': 'Knowledge base deleted',
+        'kb.manage': 'Manage the knowledge base',
         'common.loading': 'Loading…',
         'common.retry': 'Retry',
         'common.empty': 'Nothing here yet',
@@ -298,6 +393,63 @@ window.__ModuleLoader__.load({
         'docs.manualPublish': 'Publish',
         'docs.manualEmpty': 'Enter a title and some content first',
         'docs.inProgress': 'Uploading…',
+        'docs.status.completed': 'Parsed',
+        'docs.status.parsing': 'Parsing',
+        'docs.status.processing': 'Parsing',
+        'docs.status.finalizing': 'Summarising',
+        'docs.status.cancelled': 'Cancelled',
+        'docs.status.deleting': 'Deleting',
+        'docs.status.pending': 'Pending',
+        'docs.status.failed': 'Failed',
+        'docs.filter.folder': 'Folder',
+        'docs.filter.tag': 'Tag',
+        'docs.filter.status': 'Status',
+        'docs.filter.all': 'All',
+        'docs.filter.root': 'Root folder',
+        'docs.sort': 'Sort',
+        'docs.sort.updated': 'Updated',
+        'docs.sort.created': 'Created',
+        'docs.sort.name': 'File name',
+        'docs.order.asc': 'Ascending',
+        'docs.order.desc': 'Descending',
+        'docs.view.list': 'List view',
+        'docs.view.grid': 'Card view',
+        'docs.selected': '{count} selected',
+        'docs.bulk.reparse': 'Reparse',
+        'docs.bulk.move': 'Move',
+        'docs.bulk.tag': 'Tag',
+        'docs.bulk.delete': 'Delete',
+        'docs.bulk.clear': 'Clear the selection',
+        'docs.rename': 'Rename',
+        'docs.renameTitle': 'Rename the document',
+        'docs.moveTitle': 'Move to a folder',
+        'docs.folderPath': 'Folder path',
+        'docs.folderHint': 'Leave it empty for the root of the knowledge base; use / for sub folders',
+        'docs.tagsTitle': 'Document tags',
+        'docs.tagNew': 'New tag',
+        'docs.tagName': 'Tag name',
+        'docs.tagEmpty': 'Enter a tag name first',
+        'docs.tagSave': 'Save the tags',
+        'docs.reparse': 'Parse again',
+        'docs.cancelParse': 'Cancel the parse',
+        'docs.regenerate': 'Write the summary again',
+        'docs.delete': 'Delete',
+        'docs.deleteConfirm': 'Delete "{name}"? It cannot be undone.',
+        'docs.batchDeleteConfirm': 'Delete the {count} selected document(s)? It cannot be undone.',
+        'docs.more': 'More actions',
+        'docs.tags': 'Tags',
+        'docs.noTags': 'No tags yet',
+        'docs.source': 'Source',
+        'docs.emptyFilter': 'No document matches the filters',
+        'docs.done': 'Done',
+        'search.placeholder': 'Type what to look for',
+        'search.run': 'Search',
+        'search.hint': 'The hybrid search uses the vector and the keyword index and returns the matched passages',
+        'search.empty': 'Nothing was found',
+        'search.hits': '{count} hits',
+        'search.score': 'Score',
+        'search.match.keyword': 'Keyword hit',
+        'search.match.vector': 'Vector hit',
         'wiki.search': 'Search wiki pages',
         'wiki.all': 'All',
         'wiki.index': 'Index',
@@ -460,12 +612,41 @@ window.__ModuleLoader__.load({
       const map = {
         completed: '已解析',
         parsing: '解析中',
+        processing: '解析中',
+        finalizing: '生成摘要中',
+        cancelled: '已取消',
+        deleting: '删除中',
         failed: '失败',
         pending: '待处理',
         enabled: '已启用',
         disabled: '已停用',
       }
       return map[status] ?? status ?? ''
+    }
+    
+    /**
+     * The colour a parse status wears in the badge of a document.
+     * @param {string} status - the parse status of the document.
+     * @returns {string} the tone the badge uses.
+     */
+    function statusTone(status) {
+      switch (String(status ?? '').toLowerCase()) {
+        case 'completed':
+          return 'success'
+        case 'processing':
+        case 'parsing':
+        case 'finalizing':
+          return 'info'
+        case 'pending':
+          return 'warning'
+        case 'failed':
+        case 'cancelled':
+          return 'error'
+        case 'deleting':
+          return 'danger'
+        default:
+          return 'muted'
+      }
     }
     
     /** The file-type badge of a document, grouped by the kind of file it is. */
@@ -628,9 +809,6 @@ window.__ModuleLoader__.load({
     .cwkb-panel-button:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); color: var(--dsw-alias-label-primary); }
     .cwkb-panel-button:disabled { opacity: .5; cursor: not-allowed; }
     .cwkb-panel-button-primary { background: var(--dsw-alias-brand-primary); border-color: transparent; color: #fff; }
-    .cwkb-kb-grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 16px; align-content: start; }
-    .cwkb-kb-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; text-align: left; border-radius: 10px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }
-    .cwkb-kb-card:hover { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-2); }
     .cwkb-kb-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .cwkb-kb-icon { flex: none; color: var(--dsw-alias-brand-primary); }
     .cwkb-kb-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -733,6 +911,69 @@ window.__ModuleLoader__.load({
     .cwkb-input:focus, .cwkb-textarea:focus { border-color: var(--dsw-alias-brand-primary); }
     .cwkb-textarea { min-height: 220px; resize: vertical; line-height: 1.6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .cwkb-hint { margin: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.6; }
+    /* The knowledge base folder list and its operations. */
+    .cwkb-kb-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .cwkb-kb-toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+    .cwkb-kb-grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 16px; align-content: start; }
+    .cwkb-kb-card { position: relative; display: flex; flex-direction: column; border-radius: 10px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); transition: border-color .15s ease, background .15s ease; }
+    .cwkb-kb-card:hover { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent); background: var(--dsw-alias-bg-layer-2); }
+    .cwkb-kb-card-open { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 14px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .cwkb-row-more { flex: none; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+    .cwkb-row-more:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent); color: var(--dsw-alias-label-primary); }
+    .cwkb-kb-card > .cwkb-row-more { position: absolute; top: 10px; right: 10px; }
+    /* The documents tab: filters, bulk bar, rows and cards. */
+    .cwkb-filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 12px 8px; }
+    .cwkb-filters .cwkb-panel-select { height: 28px; max-width: 160px; font-size: 12px; }
+    .cwkb-bulk { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 12px 8px; padding: 6px 8px; border-radius: 8px; border: .5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, transparent); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); font-size: 12px; color: var(--dsw-alias-label-primary); }
+    .cwkb-row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; }
+    .cwkb-row:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent); }
+    .cwkb-row[data-selected="true"] { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent); }
+    .cwkb-row-open { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .cwkb-check { flex: none; width: 14px; height: 14px; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }
+    .cwkb-row-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+    .cwkb-chip-tag { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, transparent); color: var(--dsw-alias-brand-primary); }
+    .cwkb-chip-button { cursor: pointer; }
+    .cwkb-chip-button:hover { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); }
+    .cwkb-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cwkb-row-menu { position: absolute; right: 8px; top: calc(100% - 4px); z-index: 20; min-width: 168px; display: flex; flex-direction: column; padding: 4px; border-radius: 8px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-overlay); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+    .cwkb-menu-item { padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .cwkb-menu-item:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent); }
+    .cwkb-menu-item-danger { color: var(--dsw-alias-state-error-primary); }
+    .cwkb-menu-item-danger:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
+    .cwkb-doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; padding: 4px 4px 12px; }
+    .cwkb-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
+    .cwkb-card:hover { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent); }
+    .cwkb-card[data-selected="true"] { border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+    .cwkb-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cwkb-card-title { border: 0; padding: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cwkb-card-meta { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+    .cwkb-badge { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; line-height: 16px; border: .5px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); background: transparent; white-space: nowrap; }
+    .cwkb-badge[data-tone="success"] { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 40%, transparent); }
+    .cwkb-badge[data-tone="info"] { color: var(--dsw-alias-brand-primary); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, transparent); }
+    .cwkb-badge[data-tone="warning"] { color: var(--dsw-alias-state-warning-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warning-primary) 40%, transparent); }
+    .cwkb-badge[data-tone="error"] { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent); }
+    .cwkb-badge[data-tone="danger"] { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); }
+    /* The knowledge base dialog and its operations. */
+    .cwkb-kb-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: .5px solid var(--dsw-alias-border-l2); }
+    .cwkb-panel-button-danger { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent); }
+    .cwkb-panel-button-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); color: var(--dsw-alias-state-error-primary); }
+    .cwkb-inline-confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+    .cwkb-field-row { display: flex; align-items: center; gap: 8px; }
+    .cwkb-tag-list { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; }
+    .cwkb-tag-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+    .cwkb-tag-item:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent); }
+    /* The retrieval tab. */
+    .cwkb-panel-body-single { flex-direction: column; overflow: auto; padding: 16px 20px 24px; gap: 12px; }
+    .cwkb-search-bar { display: flex; align-items: center; gap: 8px; }
+    .cwkb-panel-search-wide { max-width: none; }
+    .cwkb-hit-list { display: flex; flex-direction: column; gap: 10px; }
+    .cwkb-hit-count { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+    .cwkb-hit { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
+    .cwkb-hit:hover { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent); }
+    .cwkb-hit-head { display: flex; align-items: center; gap: 8px; }
+    .cwkb-hit-title { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cwkb-hit-score { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+    .cwkb-hit-content { margin: 0; max-height: 132px; overflow: auto; padding: 10px 12px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; white-space: pre-wrap; word-break: break-word; }
     @media (max-width: 900px) { .cwkb-panel-body { flex-direction: column; } .cwkb-list-pane { width: 100%; max-height: 42%; border-right: 0; border-bottom: .5px solid var(--dsw-alias-border-l2); } }
     `
     
@@ -748,6 +989,1081 @@ window.__ModuleLoader__.load({
       tag.dataset.pluginCss = tagId
       tag.textContent = PANEL_CSS
       document.head.appendChild(tag)
+    }
+    
+    /* ---- 15-docs.js ---- */
+    /**
+     * The documents tab: the files of one knowledge base.
+     *
+     * The tab lists the documents with their icons and parse state, and offers
+     * the operations the service exposes on them: rename, move, tag, reparse,
+     * cancel a running parse, regenerate the summary and delete. Several
+     * documents can be picked at once for the bulk operations.
+     */
+    
+    /** The parse status of a document, as a coloured pill. */
+    function StatusBadge(props) {
+      const { status, t } = props
+      const key = String(status ?? '').toLowerCase()
+      if (key === '')
+        return null
+      return h('span', { className: 'cwkb-badge', 'data-tone': statusTone(key) }, t(`docs.status.${key}`))
+    }
+    
+    /** One entry of a row menu or of the bulk action bar. */
+    function MenuButton(props) {
+      const { label, onClick, tone, disabled } = props
+      return h('button', {
+        type: 'button',
+        className: tone === 'danger' ? 'cwkb-menu-item cwkb-menu-item-danger' : 'cwkb-menu-item',
+        disabled: disabled === true,
+        onClick,
+      }, label)
+    }
+    
+    /**
+     * The documents tab: the knowledge base's files, the operations on them and
+     * a preview of the selected one.
+     * @param {object} props - the tab's own props.
+     * @returns {object} the rendered tab.
+     */
+    function DocsTab(props) {
+      const { base, t } = props
+      const keyword = String(props.search ?? '').trim()
+      const [documents, setDocuments] = useState(null)
+      const [total, setTotal] = useState(0)
+      const [page, setPage] = useState(1)
+      const [loading, setLoading] = useState(false)
+      const [error, setError] = useState('')
+      const [detail, setDetail] = useState(null)
+      const [detailLoading, setDetailLoading] = useState(false)
+      const [detailError, setDetailError] = useState('')
+      const [preview, setPreview] = useState(null)
+      /** The object URL of the previewed file, so it can be released again. */
+      const previewUrl = useRef('')
+      /** The "add document" menu and the dialog it opens. */
+      const [menuOpen, setMenuOpen] = useState(false)
+      const [modal, setModal] = useState('')
+      /** The upload progress and the messages it leaves behind. */
+      const [uploading, setUploading] = useState(null)
+      const [uploadErrors, setUploadErrors] = useState([])
+      const [uploadNote, setUploadNote] = useState('')
+      /** The text of the two import dialogs. */
+      const [urlValue, setUrlValue] = useState('')
+      const [urlTitle, setUrlTitle] = useState('')
+      const [manualTitle, setManualTitle] = useState('')
+      const [manualContent, setManualContent] = useState('')
+      /** The hidden file pickers: one for files, one for a folder. */
+      const fileInput = useRef(null)
+      const folderInput = useRef(null)
+      /** Bumped after a change so the list reloads. */
+      const [reload, setReload] = useState(0)
+      /** The filters and the order of the list. */
+      const [folderPath, setFolderPath] = useState('')
+      const [tagId, setTagId] = useState('')
+      const [parseStatus, setParseStatus] = useState('')
+      const [sortBy, setSortBy] = useState('updated_at')
+      const [sortOrder, setSortOrder] = useState('desc')
+      const [view, setView] = useState('list')
+      /** The documents the user picked for a bulk operation. */
+      const [selected, setSelected] = useState([])
+      /** The row whose action menu is open. */
+      const [rowMenu, setRowMenu] = useState('')
+      /** The tags and the folders of the knowledge base. */
+      const [tags, setTags] = useState([])
+      const [folders, setFolders] = useState([])
+      /** The text of the operation dialogs. */
+      const [renameValue, setRenameValue] = useState('')
+      const [moveValue, setMoveValue] = useState('')
+      const [newTagName, setNewTagName] = useState('')
+      const [tagChoice, setTagChoice] = useState([])
+      /** The documents the open dialog works on. */
+      const [targets, setTargets] = useState([])
+      /** The document another tab asked for, opened as soon as it is known. */
+      const openedFocus = useRef('')
+    
+      useEffect(() => () => {
+        if (previewUrl.current)
+          URL.revokeObjectURL(previewUrl.current)
+      }, [])
+    
+      useEffect(() => {
+        if (!base?.id)
+          return undefined
+        let cancelled = false
+        setLoading(true)
+        bridgeRead('documents', {
+          knowledgeBaseId: base.id,
+          page,
+          pageSize: 50,
+          keyword: keyword === '' ? undefined : keyword,
+          folderPath: folderPath === '' ? undefined : folderPath,
+          folderRecursive: folderPath === '' ? undefined : true,
+          tagIds: tagId === '' ? [] : [tagId],
+          parseStatus: parseStatus === '' ? undefined : parseStatus,
+          sortBy,
+          sortOrder,
+        })
+          .then(value => {
+            if (cancelled)
+              return
+            setDocuments(Array.isArray(value.documents) ? value.documents : [])
+            setTotal(typeof value.total === 'number' ? value.total : 0)
+            setError('')
+          })
+          .catch(failure => {
+            if (!cancelled)
+              setError(failure?.message ?? String(failure))
+          })
+          .finally(() => {
+            if (!cancelled)
+              setLoading(false)
+          })
+        return () => { cancelled = true }
+      }, [base?.id, page, keyword, reload, folderPath, tagId, parseStatus, sortBy, sortOrder])
+    
+      /** The tags and the folders of the knowledge base, for the filters. */
+      useEffect(() => {
+        if (!base?.id)
+          return undefined
+        let cancelled = false
+        bridgeRead('tags', { knowledgeBaseId: base.id })
+          .then(value => {
+            if (!cancelled)
+              setTags(Array.isArray(value.tags) ? value.tags : [])
+          })
+          .catch(() => {
+            if (!cancelled)
+              setTags([])
+          })
+        bridgeRead('folders', { knowledgeBaseId: base.id })
+          .then(value => {
+            if (!cancelled)
+              setFolders(Array.isArray(value.folders) ? value.folders : [])
+          })
+          .catch(() => {
+            if (!cancelled)
+              setFolders([])
+          })
+        return () => { cancelled = true }
+      }, [base?.id, reload])
+    
+      /** Report a failure of an operation in the notice area. */
+      const report = failure => setUploadErrors([failure?.message ?? String(failure)])
+    
+      /** Announce a finished operation and reload the list. */
+      const done = (note, reload_ = true) => {
+        setUploadErrors([])
+        if (note)
+          setUploadNote(note)
+        if (reload_)
+          setReload(value => value + 1)
+      }
+    
+      /**
+       * Send the picked files to the knowledge base, one after the other. The
+       * service ingests a document per request, so the files queue up instead of
+       * racing each other.
+       * @param {FileList} files - the files the user picked.
+       * @param {boolean} asFolder - whether the folder path is kept.
+       * @returns {Promise<void>} resolves when every file was sent.
+       */
+      const uploadFiles = async (files, asFolder) => {
+        const list = Array.from(files ?? [])
+        if (list.length === 0)
+          return
+        setUploadErrors([])
+        setUploadNote('')
+        const failures = []
+        let sent = 0
+        for (const file of list) {
+          if (file.size > 50 * 1024 * 1024) {
+            failures.push(t('docs.uploadFailed', { name: file.name, reason: t('docs.tooLarge') }))
+            continue
+          }
+          setUploading({ current: sent + 1, total: list.length, name: file.name })
+          try {
+            await bridgeUploadFile(file, {
+              knowledgeBaseId: base.id,
+              displayName: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
+            })
+            sent += 1
+          }
+          catch (failure) {
+            failures.push(t('docs.uploadFailed', { name: file.name, reason: failure?.message ?? String(failure) }))
+          }
+        }
+        setUploading(null)
+        setUploadErrors(failures)
+        if (sent > 0)
+          done(t('docs.uploaded', { count: sent }))
+      }
+    
+      /**
+       * Hand the files of a picker to the upload queue and reset the picker, so
+       * the same file can be picked again later.
+       * @param {object} event - the change event of the file input.
+       * @param {boolean} asFolder - whether the folder path is kept.
+       */
+      const onFilesPicked = (event, asFolder) => {
+        const files = event.target.files
+        event.target.value = ''
+        uploadFiles(files, asFolder)
+      }
+    
+      /** Import a web page as a document of the knowledge base. */
+      const importUrl = () => {
+        const url = urlValue.trim()
+        if (url === '')
+          return
+        setUploadErrors([])
+        bridgeRead('upload-url', { knowledgeBaseId: base.id, url, title: urlTitle.trim() === '' ? undefined : urlTitle.trim() })
+          .then(() => {
+            setModal('')
+            setUrlValue('')
+            setUrlTitle('')
+            done(t('docs.uploaded', { count: 1 }))
+          })
+          .catch(report)
+      }
+    
+      /**
+       * Create a document from the Markdown typed in the dialog.
+       * @param {string} status - `draft` keeps it out of the index.
+       */
+      const createManual = (status) => {
+        const title = manualTitle.trim()
+        if (title === '' || manualContent.trim() === '') {
+          setUploadErrors([t('docs.manualEmpty')])
+          return
+        }
+        setUploadErrors([])
+        bridgeRead('manual-document', { knowledgeBaseId: base.id, title, content: manualContent, status })
+          .then(() => {
+            setModal('')
+            setManualTitle('')
+            setManualContent('')
+            done(t('docs.uploaded', { count: 1 }))
+          })
+          .catch(report)
+      }
+    
+      /** Rename the document the rename dialog was opened for. */
+      const renameDocument = () => {
+        const title = renameValue.trim()
+        if (title === '' || targets.length === 0)
+          return
+        setUploadErrors([])
+        bridgeRead('document-update', { knowledgeId: targets[0], title })
+          .then(() => {
+            setModal('')
+            setRenameValue('')
+            done(t('docs.done'))
+          })
+          .catch(report)
+      }
+    
+      /**
+       * Move documents into a folder of the knowledge base.
+       * @param {string[]} ids - the documents to move.
+       * @param {string} path - the target folder; an empty path is the root.
+       */
+      const moveDocuments = (ids, path) => {
+        setUploadErrors([])
+        bridgeRead('documents-move', { knowledgeBaseId: base.id, knowledgeIds: ids, folderPath: path })
+          .then(() => {
+            setModal('')
+            setMoveValue('')
+            done(t('docs.done'))
+          })
+          .catch(report)
+      }
+    
+      /**
+       * Attach the chosen tags to the documents.
+       * @param {string[]} ids - the documents to tag.
+       * @param {string[]} chosen - the tags to attach.
+       */
+      const applyTags = (ids, chosen) => {
+        setUploadErrors([])
+        bridgeRead('documents-tags', { knowledgeBaseId: base.id, knowledgeIds: ids, tagIds: chosen })
+          .then(() => {
+            setModal('')
+            setTagChoice([])
+            done(t('docs.done'))
+          })
+          .catch(report)
+      }
+    
+      /** Create a tag in the knowledge base and return it. */
+      const createTag = () => {
+        const name = newTagName.trim()
+        if (name === '') {
+          setUploadErrors([t('docs.tagEmpty')])
+          return
+        }
+        setUploadErrors([])
+        bridgeRead('tag-create', { knowledgeBaseId: base.id, name })
+          .then(value => {
+            setNewTagName('')
+            setTagChoice(current => current.concat(value.tag?.id ? [value.tag.id] : []))
+            done(t('docs.done'))
+          })
+          .catch(report)
+      }
+    
+      /** Delete the documents the delete dialog was opened for. */
+      const deleteDocuments = () => {
+        setUploadErrors([])
+        bridgeRead('documents-batch-delete', { knowledgeBaseId: base.id, knowledgeIds: targets })
+          .then(() => {
+            setModal('')
+            setSelected([])
+            done(t('docs.done'))
+          })
+          .catch(report)
+      }
+    
+      /** Parse the picked documents again. */
+      const reparse = (ids) => {
+        setUploadErrors([])
+        bridgeRead('documents-batch-reparse', { knowledgeBaseId: base.id, knowledgeIds: ids })
+          .then(() => {
+            setRowMenu('')
+            done(t('docs.done'))
+          })
+          .catch(report)
+      }
+    
+      /** Stop the parser of a document that is still working. */
+      const cancelParse = (id) => {
+        setUploadErrors([])
+        bridgeRead('document-cancel-parse', { knowledgeId: id })
+          .then(() => {
+            setRowMenu('')
+            done(t('docs.done'))
+          })
+          .catch(report)
+      }
+    
+      /** Let the service write a fresh summary of a document. */
+      const regenerateSummary = (id) => {
+        setUploadErrors([])
+        bridgeRead('document-summary', { knowledgeId: id })
+          .then(() => {
+            setRowMenu('')
+            done(t('docs.done'))
+          })
+          .catch(report)
+      }
+    
+      /** Close the "add document" menu when the click lands outside of it. */
+      useEffect(() => {
+        if (!menuOpen && rowMenu === '')
+          return undefined
+        const close = () => {
+          setMenuOpen(false)
+          setRowMenu('')
+        }
+        document.addEventListener('mousedown', close)
+        return () => document.removeEventListener('mousedown', close)
+      }, [menuOpen, rowMenu])
+    
+      /**
+       * Fetch the original file and show what the browser can render of it.
+       * Images are shown as images, PDFs in the built-in reader, Word documents
+       * through the vendored renderer and plain text as text. The remaining
+       * Office formats have no browser renderer, so the parsed content the
+       * service stored takes their place.
+       * @param {object} document_ - the document row that was clicked.
+       */
+      const loadPreview = (document_) => {
+        const path = document_.filePath
+        const kind = fileKind(document_.fileType)
+        const extension = fileExtension(document_.fileType)
+        const renderable = kind === 'image' || kind === 'pdf' || kind === 'text' || extension === 'docx'
+        if (!path || !renderable) {
+          setPreview({ kind: 'none' })
+          return
+        }
+        setPreview({ kind: 'loading' })
+        bridgeBlob(path)
+          .then(async file => {
+            if (previewUrl.current)
+              URL.revokeObjectURL(previewUrl.current)
+            previewUrl.current = file.url
+            if (kind === 'text') {
+              const text = await file.blob.text()
+              setPreview({ kind: 'text', text })
+              return
+            }
+            if (extension === 'docx') {
+              setPreview({ kind: 'docx', blob: file.blob })
+              return
+            }
+            setPreview({ kind, url: file.url })
+          })
+          .catch(failure => setPreview({ kind: 'error', error: failure?.message ?? String(failure) }))
+      }
+    
+      /** Show one document with its parsed content. */
+      const open = (document_) => {
+        setDetailLoading(true)
+        setDetailError('')
+        setDetail(null)
+        setPreview(null)
+        bridgeRead('document', { knowledgeId: document_.id })
+          .then(value => {
+            setDetail(value)
+            setDetailLoading(false)
+          })
+          .catch(failure => {
+            setDetailError(failure?.message ?? String(failure))
+            setDetailLoading(false)
+          })
+        loadPreview(document_)
+      }
+    
+      /**
+       * Open the document another tab pointed at, such as a search hit. The
+       * document is taken from the list when it is on the page and fetched from
+       * the service otherwise.
+       */
+      useEffect(() => {
+        const id = String(props.focusId ?? '').trim()
+        if (id === '' || id === openedFocus.current)
+          return undefined
+        const known = (documents ?? []).find(item => item.id === id)
+        if (known) {
+          openedFocus.current = id
+          open(known)
+          return undefined
+        }
+        let cancelled = false
+        setDetailLoading(true)
+        setDetailError('')
+        bridgeRead('document', { knowledgeId: id })
+          .then(value => {
+            if (cancelled)
+              return
+            openedFocus.current = id
+            setDetail(value)
+            setDetailLoading(false)
+            if (value?.document)
+              loadPreview(value.document)
+          })
+          .catch(failure => {
+            if (!cancelled) {
+              setDetailError(failure?.message ?? String(failure))
+              setDetailLoading(false)
+            }
+          })
+        return () => { cancelled = true }
+      }, [props.focusId, documents])
+    
+      /** Save the original file of the selected document. */  const download = () => {
+        const path = detail?.document?.filePath
+        if (!path)
+          return
+        bridgeBlob(path)
+          .then(file => {
+            const anchor = document.createElement('a')
+            anchor.href = file.url
+            anchor.download = detail.document.fileName || detail.document.title || 'document'
+            anchor.click()
+            setTimeout(() => URL.revokeObjectURL(file.url), 30000)
+          })
+          .catch(failure => setDetailError(failure?.message ?? String(failure)))
+      }
+    
+      /** Add or remove one document from the selection. */
+      const toggleSelected = (id) => {
+        setSelected(current => current.includes(id)
+          ? current.filter(item => item !== id)
+          : current.concat(id))
+      }
+    
+      /** The preview block of the detail pane. */
+      const previewPane = preview === null
+        ? null
+        : preview.kind === 'loading'
+          ? h('div', { className: 'cwkb-center' }, t('common.loading'))
+          : preview.kind === 'error'
+            ? h(Notice, { kind: 'error' }, preview.error)
+            : preview.kind === 'image'
+              ? h('img', { className: 'cwkb-preview-image', src: preview.url, alt: detail?.document?.title ?? '' })
+              : preview.kind === 'pdf'
+                ? h('iframe', {
+                  className: 'cwkb-preview-frame',
+                  src: preview.url,
+                  title: detail?.document?.fileName ?? t('docs.preview'),
+                })
+                : preview.kind === 'docx'
+                  ? h(DocxPreview, { blob: preview.blob, t })
+                  : preview.kind === 'text'
+                    ? h('pre', { className: 'cwkb-preview-text' }, preview.text)
+                    : h(Notice, null, t('docs.noNativePreview'))
+    
+      const list = documents ?? []
+      const filtersActive = folderPath !== '' || tagId !== '' || parseStatus !== ''
+    
+      /** The filter row above the list. */
+      const filterBar = h('div', { className: 'cwkb-filters' },
+        h('select', {
+          className: 'cwkb-panel-select',
+          value: folderPath,
+          'aria-label': t('docs.filter.folder'),
+          onChange: event => setFolderPath(event.target.value),
+        },
+        h('option', { value: '' }, t('docs.filter.root')),
+        folders.map(folder => h('option', { key: folder.path, value: folder.path }, `${folder.name} (${folder.documentCount})`)),
+        ),
+        h('select', {
+          className: 'cwkb-panel-select',
+          value: tagId,
+          'aria-label': t('docs.filter.tag'),
+          onChange: event => setTagId(event.target.value),
+        },
+        h('option', { value: '' }, t('docs.filter.tag')),
+        tags.map(tag => h('option', { key: tag.id, value: tag.id }, `${tag.name} (${tag.knowledgeCount})`)),
+        ),
+        h('select', {
+          className: 'cwkb-panel-select',
+          value: parseStatus,
+          'aria-label': t('docs.filter.status'),
+          onChange: event => setParseStatus(event.target.value),
+        },
+        h('option', { value: '' }, t('docs.filter.status')),
+        h('option', { value: 'completed' }, t('docs.status.completed')),
+        h('option', { value: 'processing' }, t('docs.status.processing')),
+        h('option', { value: 'pending' }, t('docs.status.pending')),
+        h('option', { value: 'failed' }, t('docs.status.failed')),
+        h('option', { value: 'cancelled' }, t('docs.status.cancelled')),
+        ),
+        h('select', {
+          className: 'cwkb-panel-select',
+          value: sortBy,
+          'aria-label': t('docs.sort'),
+          onChange: event => setSortBy(event.target.value),
+        },
+        h('option', { value: 'updated_at' }, t('docs.sort.updated')),
+        h('option', { value: 'created_at' }, t('docs.sort.created')),
+        h('option', { value: 'file_name' }, t('docs.sort.name')),
+        ),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          title: sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
+          onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
+        }, sortOrder === 'desc' ? '↓' : '↑'),
+        h('span', { className: 'cwkb-panel-spacer' }),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          'aria-pressed': view === 'grid' ? 'true' : 'false',
+          title: t('docs.view.grid'),
+          onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
+        }, '▦'),
+        filtersActive
+          ? h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            onClick: () => {
+              setFolderPath('')
+              setTagId('')
+              setParseStatus('')
+            },
+          }, t('docs.filter.all'))
+          : null,
+      )
+    
+      /** The action menu of one row. */
+      const rowMenuOf = item => h('div', { className: 'cwkb-row-menu', onClick: event => event.stopPropagation() },
+        h(MenuButton, {
+          label: t('docs.rename'),
+          onClick: () => {
+            setTargets([item.id])
+            setRenameValue(item.title || item.fileName || '')
+            setModal('rename')
+            setRowMenu('')
+          },
+        }),
+        h(MenuButton, {
+          label: t('docs.bulk.move'),
+          onClick: () => {
+            setTargets([item.id])
+            setMoveValue(item.folderPath || '')
+            setModal('move')
+            setRowMenu('')
+          },
+        }),
+        h(MenuButton, {
+          label: t('docs.bulk.tag'),
+          onClick: () => {
+            setTargets([item.id])
+            setTagChoice((item.tags ?? []).map(tag => tag.id))
+            setModal('tags')
+            setRowMenu('')
+          },
+        }),
+        h(MenuButton, {
+          label: t('docs.reparse'),
+          onClick: () => reparse([item.id]),
+        }),
+        item.parseStatus === 'processing' || item.parseStatus === 'parsing'
+          || item.parseStatus === 'finalizing' || item.parseStatus === 'pending'
+          ? h(MenuButton, {
+            label: t('docs.cancelParse'),
+            onClick: () => cancelParse(item.id),
+          })
+          : null,
+        h(MenuButton, {
+          label: t('docs.regenerate'),
+          onClick: () => regenerateSummary(item.id),
+        }),
+        h(MenuButton, {
+          label: t('docs.delete'),
+          tone: 'danger',
+          onClick: () => {
+            setTargets([item.id])
+            setModal('delete')
+            setRowMenu('')
+          },
+        }),
+      )
+    
+      /** One document of the list. */
+      const rowOf = item => h('div', {
+        key: item.id,
+        className: 'cwkb-row',
+        'data-selected': selected.includes(item.id) ? 'true' : 'false',
+      },
+      h('input', {
+        type: 'checkbox',
+        className: 'cwkb-check',
+        checked: selected.includes(item.id),
+        'aria-label': item.title || item.fileName || '',
+        onClick: event => event.stopPropagation(),
+        onChange: () => toggleSelected(item.id),
+      }),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-row-open',
+        'aria-selected': detail?.document?.id === item.id ? 'true' : 'false',
+        onClick: () => open(item),
+      },
+      h(FileIcon, { fileType: item.fileType }),
+      h('span', { className: 'cwkb-row-main' },
+        h('span', { className: 'cwkb-row-title' }, item.title || item.fileName || '—'),
+        h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTime(item.updatedAt)}`),
+        h('span', { className: 'cwkb-row-tags' },
+          (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
+          item.folderPath ? h('span', { className: 'cwkb-chip' }, item.folderPath) : null,
+        ),
+      ),
+      ),
+      h(StatusBadge, { status: item.parseStatus, t }),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-row-more',
+        'aria-label': t('docs.more'),
+        onClick: event => {
+          event.stopPropagation()
+          setRowMenu(rowMenu === item.id ? '' : item.id)
+        },
+      }, '⋯'),
+      rowMenu === item.id ? rowMenuOf(item) : null,
+      )
+    
+      /** One document of the card view. */
+      const cardOf = item => h('div', {
+        key: item.id,
+        className: 'cwkb-card',
+        'data-selected': selected.includes(item.id) ? 'true' : 'false',
+      },
+      h('div', { className: 'cwkb-card-head' },
+        h(FileIcon, { fileType: item.fileType }),
+        h(StatusBadge, { status: item.parseStatus, t }),
+      ),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-card-title',
+        onClick: () => open(item),
+      }, item.title || item.fileName || '—'),
+      h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTime(item.updatedAt)}`),
+      h('div', { className: 'cwkb-row-tags' },
+        (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
+      ),
+      )
+    
+      return h('div', { className: 'cwkb-panel-body' },
+        h('div', { className: 'cwkb-list-pane' },
+          h('div', { className: 'cwkb-list-head' },
+            h('span', null, t('common.total', { count: total })),
+            h('span', { className: 'cwkb-panel-spacer' }),
+            h('div', { className: 'cwkb-add' },
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-primary',
+                disabled: uploading !== null,
+                onClick: () => setMenuOpen(value => !value),
+              }, `+ ${t('docs.add')}`),
+              menuOpen
+                ? h('div', { className: 'cwkb-add-menu' },
+                  h('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setMenuOpen(false)
+                      fileInput.current?.click()
+                    },
+                  }, t('docs.addFile')),
+                  h('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setMenuOpen(false)
+                      folderInput.current?.click()
+                    },
+                  }, t('docs.addFolder')),
+                  h('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setMenuOpen(false)
+                      setModal('url')
+                    },
+                  }, t('docs.addUrl')),
+                  h('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setMenuOpen(false)
+                      setModal('manual')
+                    },
+                  }, t('docs.addManual')),
+                )
+                : null,
+            ),
+          ),
+          filterBar,
+          selected.length > 0
+            ? h('div', { className: 'cwkb-bulk' },
+              h('span', null, t('docs.selected', { count: selected.length })),
+              h('span', { className: 'cwkb-panel-spacer' }),
+              h(MenuButton, {
+                label: t('docs.bulk.reparse'),
+                onClick: () => reparse(selected),
+              }),
+              h(MenuButton, {
+                label: t('docs.bulk.move'),
+                onClick: () => {
+                  setTargets(selected)
+                  setMoveValue('')
+                  setModal('move')
+                },
+              }),
+              h(MenuButton, {
+                label: t('docs.bulk.tag'),
+                onClick: () => {
+                  setTargets(selected)
+                  setTagChoice([])
+                  setModal('tags')
+                },
+              }),
+              h(MenuButton, {
+                label: t('docs.bulk.delete'),
+                tone: 'danger',
+                onClick: () => {
+                  setTargets(selected)
+                  setModal('delete')
+                },
+              }),
+              h(MenuButton, {
+                label: t('docs.bulk.clear'),
+                onClick: () => setSelected([]),
+              }),
+            )
+            : null,
+          h('div', { className: 'cwkb-list-scroll' },
+            error ? h(Notice, { kind: 'error' }, error) : null,
+            uploading ? h(Notice, null, t('docs.uploading', { current: uploading.current, total: uploading.total, name: uploading.name })) : null,
+            uploadNote && uploadErrors.length === 0 ? h(Notice, null, uploadNote) : null,
+            uploadErrors.map((message, index) => h(Notice, { key: `upload-error-${index}`, kind: 'error' }, message)),
+            !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
+            !error && !loading && list.length === 0
+              ? h(Notice, null, filtersActive ? t('docs.emptyFilter') : t('docs.empty'))
+              : null,
+            view === 'grid'
+              ? h('div', { className: 'cwkb-doc-grid' }, list.map(cardOf))
+              : list.map(rowOf),
+          ),
+          total > list.length
+            ? h('div', { className: 'cwkb-pager' },
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button',
+                disabled: page <= 1,
+                onClick: () => setPage(current => Math.max(1, current - 1)),
+              }, t('common.prev')),
+              h('span', null, `${page} / ${Math.max(1, Math.ceil(total / 50))}`),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button',
+                disabled: page * 50 >= total,
+                onClick: () => setPage(current => current + 1),
+              }, t('common.next')),
+            )
+            : null,
+        ),
+        h('div', { className: 'cwkb-detail-pane' },
+          detailError ? h(Notice, { kind: 'error' }, detailError) : null,
+          detailLoading ? h('div', { className: 'cwkb-center' }, t('common.loading')) : null,
+          !detailLoading && !detail
+            ? h('div', { className: 'cwkb-center' }, t('docs.noSelection'))
+            : null,
+          detail && !detailLoading
+            ? h('div', { className: 'cwkb-detail-scroll' },
+              h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
+                h(FileIcon, { fileType: detail.document.fileType }),
+                h('div', { style: { minWidth: 0 } },
+                  h('h3', { className: 'cwkb-detail-title' }, detail.document.title || detail.document.fileName),
+                ),
+                h('div', { className: 'cwkb-detail-actions' },
+                  detail.document.filePath
+                    ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, t('common.download'))
+                    : null,
+                ),
+              ),
+              previewPane === null
+                ? null
+                : h('section', { className: 'cwkb-section' },
+                  h('h4', { className: 'cwkb-section-title' }, t('docs.preview')),
+                  previewPane,
+                ),
+              h('section', { className: 'cwkb-section' },
+                h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
+                h('div', { className: 'cwkb-meta-grid' },
+                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
+                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
+                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.status')), h('span', { className: 'cwkb-meta-value' }, statusLabel(detail.document.parseStatus))),
+                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.updated')), h('span', { className: 'cwkb-meta-value' }, formatTime(detail.document.updatedAt))),
+                  detail.document.folderPath
+                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.folder')), h('span', { className: 'cwkb-meta-value' }, detail.document.folderPath))
+                    : null,
+                  detail.document.source
+                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.source')), h('span', { className: 'cwkb-meta-value' }, detail.document.source))
+                    : null,
+                  detail.profile?.docType
+                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, '类型'), h('span', { className: 'cwkb-meta-value' }, detail.profile.docType))
+                    : null,
+                ),
+                detail.document.errorMessage
+                  ? h(Notice, { kind: 'error' }, detail.document.errorMessage)
+                  : null,
+                (detail.document.tags ?? []).length > 0
+                  ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
+                    detail.document.tags.map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)))
+                  : null,
+                detail.profile?.topics?.length
+                  ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
+                    detail.profile.topics.map(topic => h('span', { key: topic, className: 'cwkb-chip' }, topic)))
+                  : null,
+              ),
+              detail.document.description
+                ? h('section', { className: 'cwkb-section' },
+                  h('h4', { className: 'cwkb-section-title' }, t('docs.summary')),
+                  h('p', { className: 'cwkb-summary-text' }, detail.document.description),
+                )
+                : null,
+              h('section', { className: 'cwkb-section' },
+                h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
+                (detail.chunks ?? []).length === 0
+                  ? h(Notice, null, t('common.empty'))
+                  : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
+              ),
+            )
+            : null,
+        ),
+        h('input', {
+          ref: fileInput,
+          type: 'file',
+          multiple: true,
+          className: 'cwkb-hidden-input',
+          onChange: event => onFilesPicked(event, false),
+        }),
+        h('input', {
+          ref: folderInput,
+          type: 'file',
+          multiple: true,
+          webkitdirectory: '',
+          className: 'cwkb-hidden-input',
+          onChange: event => onFilesPicked(event, true),
+        }),
+        modal === 'url'
+          ? h(PanelModal, {
+            title: t('docs.urlTitle'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: importUrl }, t('common.confirm')),
+            ),
+          },
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.urlLabel')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: urlValue,
+              placeholder: t('docs.urlPlaceholder'),
+              onChange: event => setUrlValue(event.target.value),
+            }),
+          ),
+          h('p', { className: 'cwkb-hint' }, t('docs.urlHint')),
+          )
+          : null,
+        modal === 'manual'
+          ? h(PanelModal, {
+            title: t('docs.manualTitle'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => createManual('draft') }, t('docs.manualDraft')),
+              h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: () => createManual('publish') }, t('docs.manualPublish')),
+            ),
+          },
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.manualName')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: manualTitle,
+              onChange: event => setManualTitle(event.target.value),
+            }),
+          ),
+          h('textarea', {
+            className: 'cwkb-textarea',
+            rows: 12,
+            value: manualContent,
+            placeholder: t('docs.manualPlaceholder'),
+            onChange: event => setManualContent(event.target.value),
+          }),
+          )
+          : null,
+        modal === 'rename'
+          ? h(PanelModal, {
+            title: t('docs.renameTitle'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: renameDocument }, t('common.confirm')),
+            ),
+          },
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.renameTitle')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: renameValue,
+              onChange: event => setRenameValue(event.target.value),
+            }),
+          ),
+          )
+          : null,
+        modal === 'move'
+          ? h(PanelModal, {
+            title: t('docs.moveTitle'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-primary',
+                onClick: () => moveDocuments(targets, moveValue.trim()),
+              }, t('common.confirm')),
+            ),
+          },
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.folderPath')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: moveValue,
+              placeholder: t('docs.folderPath'),
+              onChange: event => setMoveValue(event.target.value),
+            }),
+          ),
+          h('p', { className: 'cwkb-hint' }, t('docs.folderHint')),
+          folders.length > 0
+            ? h('div', { className: 'cwkb-chip-row' },
+              folders.map(folder => h('button', {
+                key: folder.path,
+                type: 'button',
+                className: 'cwkb-chip cwkb-chip-button',
+                onClick: () => setMoveValue(folder.path),
+              }, folder.name)))
+            : null,
+          )
+          : null,
+        modal === 'tags'
+          ? h(PanelModal, {
+            title: t('docs.tagsTitle'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-primary',
+                onClick: () => applyTags(targets, tagChoice),
+              }, t('common.confirm')),
+            ),
+          },
+          tags.length === 0
+            ? h(Notice, null, t('docs.noTags'))
+            : h('div', { className: 'cwkb-tag-list' },
+              tags.map(tag => h('label', { key: tag.id, className: 'cwkb-tag-item' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: tagChoice.includes(tag.id),
+                  onChange: () => setTagChoice(current => current.includes(tag.id)
+                    ? current.filter(id => id !== tag.id)
+                    : current.concat(tag.id)),
+                }),
+                h('span', null, tag.name),
+                h('span', { className: 'cwkb-panel-spacer' }),
+                h('span', { className: 'cwkb-row-meta' }, `${tag.knowledgeCount}`),
+              ))),
+          h('div', { className: 'cwkb-field-row' },
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: newTagName,
+              placeholder: t('docs.tagName'),
+              onChange: event => setNewTagName(event.target.value),
+            }),
+            h('button', { type: 'button', className: 'cwkb-panel-button', onClick: createTag }, t('docs.tagNew')),
+          ),
+          )
+          : null,
+        modal === 'delete'
+          ? h(PanelModal, {
+            title: t('docs.delete'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-danger',
+                onClick: deleteDocuments,
+              }, t('common.confirm')),
+            ),
+          },
+          h('p', null, t('docs.batchDeleteConfirm', { count: targets.length })),
+          )
+          : null,
+      )
     }
     
     /* ---- 20-panel.js ---- */
@@ -903,31 +2219,55 @@ window.__ModuleLoader__.load({
      * knowledge base, the way the WeKnora knowledge base page works.
      */
     function KnowledgeBaseGrid(props) {
-      const { bases, keyword, onOpen, t } = props
+      const { bases, keyword, onOpen, onAction, onCreate, t } = props
       const needle = (keyword ?? '').trim().toLowerCase()
       const list = (bases ?? []).filter(base => needle === ''
         || `${base?.name ?? ''} ${base?.description ?? ''}`.toLowerCase().includes(needle))
-      if (list.length === 0)
-        return h('div', { className: 'cwkb-center' }, t('kb.empty'))
-      return h('div', { className: 'cwkb-kb-grid' },
-        list.map(base => h('button', {
-          key: base.id,
-          type: 'button',
-          className: 'cwkb-kb-card',
-          title: t('kb.open'),
-          onClick: () => onOpen(base.id),
-        },
-          h('div', { className: 'cwkb-kb-card-head' },
-            h(FolderIcon, null),
-            h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
+      return h('div', { className: 'cwkb-kb-wrap' },
+        h('div', { className: 'cwkb-kb-toolbar' },
+          h('span', null, t('common.total', { count: list.length })),
+          h('span', { className: 'cwkb-panel-spacer' }),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-primary',
+            onClick: onCreate,
+          }, `+ ${t('kb.new')}`),
+        ),
+        list.length === 0
+          ? h('div', { className: 'cwkb-center' }, t('kb.empty'))
+          : h('div', { className: 'cwkb-kb-grid' },
+            list.map(base => h('div', {
+              key: base.id,
+              className: 'cwkb-kb-card',
+            },
+              h('button', {
+                type: 'button',
+                className: 'cwkb-kb-card-open',
+                title: t('kb.open'),
+                onClick: () => onOpen(base.id),
+              },
+                h('div', { className: 'cwkb-kb-card-head' },
+                  h(FolderIcon, null),
+                  h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
+                ),
+                h('div', { className: 'cwkb-kb-desc' }, base.description || t('kb.noDescription')),
+                h('div', { className: 'cwkb-kb-meta' },
+                  h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
+                  h('span', { className: 'cwkb-panel-spacer' }),
+                  h(CapabilityBadges, { base, t }),
+                ),
+              ),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-row-more',
+                'aria-label': t('kb.manage'),
+                onClick: event => {
+                  event.stopPropagation()
+                  onAction?.(base)
+                },
+              }, '⋯'),
+            )),
           ),
-          h('div', { className: 'cwkb-kb-desc' }, base.description || t('kb.noDescription')),
-          h('div', { className: 'cwkb-kb-meta' },
-            h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
-            h('span', { className: 'cwkb-panel-spacer' }),
-            h(CapabilityBadges, { base, t }),
-          ),
-        )),
       )
     }
     
@@ -939,6 +2279,7 @@ window.__ModuleLoader__.load({
         ['wiki', t('tab.wiki')],
         ['graph', t('tab.graph')],
         ['gallery', t('tab.gallery')],
+        ['search', t('tab.search')],
       ]
       return h('div', { className: 'cwkb-tabs', role: 'tablist' },
         tabs.map(([id, label]) => h('button', {
@@ -1014,473 +2355,6 @@ window.__ModuleLoader__.load({
       )
     }
     
-    /** The documents tab: the knowledge base's files, and a preview of one of them. */
-    function DocsTab(props) {
-      const { base, t } = props
-      const keyword = String(props.search ?? '').trim()
-      const [documents, setDocuments] = useState(null)
-      const [total, setTotal] = useState(0)
-      const [page, setPage] = useState(1)
-      const [loading, setLoading] = useState(false)
-      const [error, setError] = useState('')
-      const [detail, setDetail] = useState(null)
-      const [detailLoading, setDetailLoading] = useState(false)
-      const [detailError, setDetailError] = useState('')
-      const [preview, setPreview] = useState(null)
-      /** The object URL of the previewed file, so it can be released again. */
-      const previewUrl = useRef('')
-      /** The "add document" menu and the dialog it opens. */
-      const [menuOpen, setMenuOpen] = useState(false)
-      const [modal, setModal] = useState('')
-      /** The upload progress and the messages it leaves behind. */
-      const [uploading, setUploading] = useState(null)
-      const [uploadErrors, setUploadErrors] = useState([])
-      const [uploadNote, setUploadNote] = useState('')
-      /** The text of the two dialogs. */
-      const [urlValue, setUrlValue] = useState('')
-      const [urlTitle, setUrlTitle] = useState('')
-      const [manualTitle, setManualTitle] = useState('')
-      const [manualContent, setManualContent] = useState('')
-      /** The hidden file pickers: one for files, one for a folder. */
-      const fileInput = useRef(null)
-      const folderInput = useRef(null)
-      /** Bumped after an upload so the list reloads. */
-      const [reload, setReload] = useState(0)
-    
-      useEffect(() => () => {
-        if (previewUrl.current)
-          URL.revokeObjectURL(previewUrl.current)
-      }, [])
-    
-      useEffect(() => {
-        if (!base?.id)
-          return undefined
-        let cancelled = false
-        setLoading(true)
-        bridgeRead('documents', { knowledgeBaseId: base.id, page, pageSize: 50, keyword: keyword === '' ? undefined : keyword })
-          .then(value => {
-            if (cancelled)
-              return
-            setDocuments(Array.isArray(value.documents) ? value.documents : [])
-            setTotal(typeof value.total === 'number' ? value.total : 0)
-            setError('')
-          })
-          .catch(failure => {
-            if (!cancelled)
-              setError(failure?.message ?? String(failure))
-          })
-          .finally(() => {
-            if (!cancelled)
-              setLoading(false)
-          })
-        return () => { cancelled = true }
-      }, [base?.id, page, keyword, reload])
-    
-      /**
-       * Send the picked files to the knowledge base, one after the other. The
-       * service ingests a document per request, so the files queue up instead of
-       * racing each other.
-       * @param {FileList} files - the files the user picked.
-       * @param {boolean} asFolder - whether the folder path is kept.
-       * @returns {Promise<void>} resolves when every file was sent.
-       */
-      const uploadFiles = async (files, asFolder) => {
-        const list = Array.from(files ?? [])
-        if (list.length === 0)
-          return
-        setUploadErrors([])
-        setUploadNote('')
-        const failures = []
-        let sent = 0
-        for (const file of list) {
-          if (file.size > 50 * 1024 * 1024) {
-            failures.push(t('docs.uploadFailed', { name: file.name, reason: t('docs.tooLarge') }))
-            continue
-          }
-          setUploading({ current: sent + 1, total: list.length, name: file.name })
-          try {
-            await bridgeUploadFile(file, {
-              knowledgeBaseId: base.id,
-              displayName: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
-            })
-            sent += 1
-          }
-          catch (failure) {
-            failures.push(t('docs.uploadFailed', { name: file.name, reason: failure?.message ?? String(failure) }))
-          }
-        }
-        setUploading(null)
-        setUploadErrors(failures)
-        if (sent > 0) {
-          setUploadNote(t('docs.uploaded', { count: sent }))
-          setReload(value => value + 1)
-        }
-      }
-    
-      /**
-       * Hand the files of a picker to the upload queue and reset the picker, so
-       * the same file can be picked again later.
-       * @param {object} event - the change event of the file input.
-       * @param {boolean} asFolder - whether the folder path is kept.
-       */
-      const onFilesPicked = (event, asFolder) => {
-        const files = event.target.files
-        event.target.value = ''
-        uploadFiles(files, asFolder)
-      }
-    
-      /** Import a web page as a document of the knowledge base. */
-      const importUrl = () => {
-        const url = urlValue.trim()
-        if (url === '')
-          return
-        setUploadErrors([])
-        bridgeRead('upload-url', { knowledgeBaseId: base.id, url, title: urlTitle.trim() === '' ? undefined : urlTitle.trim() })
-          .then(() => {
-            setModal('')
-            setUrlValue('')
-            setUrlTitle('')
-            setUploadNote(t('docs.uploaded', { count: 1 }))
-            setReload(value => value + 1)
-          })
-          .catch(failure => setUploadErrors([failure?.message ?? String(failure)]))
-      }
-    
-      /**
-       * Create a document from the Markdown typed in the dialog.
-       * @param {string} status - `draft` keeps it out of the index.
-       */
-      const createManual = (status) => {
-        const title = manualTitle.trim()
-        if (title === '' || manualContent.trim() === '') {
-          setUploadErrors([t('docs.manualEmpty')])
-          return
-        }
-        setUploadErrors([])
-        bridgeRead('manual-document', { knowledgeBaseId: base.id, title, content: manualContent, status })
-          .then(() => {
-            setModal('')
-            setManualTitle('')
-            setManualContent('')
-            setUploadNote(t('docs.uploaded', { count: 1 }))
-            setReload(value => value + 1)
-          })
-          .catch(failure => setUploadErrors([failure?.message ?? String(failure)]))
-      }
-    
-      /** Close the "add document" menu when the click lands outside of it. */
-      useEffect(() => {
-        if (!menuOpen)
-          return undefined
-        const close = () => setMenuOpen(false)
-        document.addEventListener('mousedown', close)
-        return () => document.removeEventListener('mousedown', close)
-      }, [menuOpen])
-    
-      /**
-       * Fetch the original file and show what the browser can render of it.
-       * Images are shown as images, PDFs in the built-in reader, Word documents
-       * through the vendored renderer and plain text as text. The remaining
-       * Office formats have no browser renderer, so the parsed content the
-       * service stored takes their place.
-       * @param {object} document_ - the document row that was clicked.
-       */
-      const loadPreview = (document_) => {
-        const path = document_.filePath
-        const kind = fileKind(document_.fileType)
-        const extension = fileExtension(document_.fileType)
-        const renderable = kind === 'image' || kind === 'pdf' || kind === 'text' || extension === 'docx'
-        if (!path || !renderable) {
-          setPreview({ kind: 'none' })
-          return
-        }
-        setPreview({ kind: 'loading' })
-        bridgeBlob(path)
-          .then(async file => {
-            if (previewUrl.current)
-              URL.revokeObjectURL(previewUrl.current)
-            previewUrl.current = file.url
-            if (kind === 'text') {
-              const text = await file.blob.text()
-              setPreview({ kind: 'text', text })
-              return
-            }
-            if (extension === 'docx') {
-              setPreview({ kind: 'docx', blob: file.blob })
-              return
-            }
-            setPreview({ kind, url: file.url })
-          })
-          .catch(failure => setPreview({ kind: 'error', error: failure?.message ?? String(failure) }))
-      }
-    
-      const open = (document_) => {
-        setDetailLoading(true)
-        setDetailError('')
-        setDetail(null)
-        setPreview(null)
-        bridgeRead('document', { knowledgeId: document_.id })
-          .then(value => {
-            setDetail(value)
-            setDetailLoading(false)
-          })
-          .catch(failure => {
-            setDetailError(failure?.message ?? String(failure))
-            setDetailLoading(false)
-          })
-        loadPreview(document_)
-      }
-    
-      const download = () => {
-        const path = detail?.document?.filePath
-        if (!path)
-          return
-        bridgeBlob(path)
-          .then(file => {
-            const anchor = document.createElement('a')
-            anchor.href = file.url
-            anchor.download = detail.document.fileName || detail.document.title || 'document'
-            anchor.click()
-            setTimeout(() => URL.revokeObjectURL(file.url), 30000)
-          })
-          .catch(failure => setDetailError(failure?.message ?? String(failure)))
-      }
-    
-      /** The preview block of the detail pane. */
-      const previewPane = preview === null
-        ? null
-        : preview.kind === 'loading'
-          ? h('div', { className: 'cwkb-center' }, t('common.loading'))
-          : preview.kind === 'error'
-            ? h(Notice, { kind: 'error' }, preview.error)
-            : preview.kind === 'image'
-              ? h('img', { className: 'cwkb-preview-image', src: preview.url, alt: detail?.document?.title ?? '' })
-              : preview.kind === 'pdf'
-                ? h('iframe', {
-                  className: 'cwkb-preview-frame',
-                  src: preview.url,
-                  title: detail?.document?.fileName ?? t('docs.preview'),
-                })
-                : preview.kind === 'docx'
-                  ? h(DocxPreview, { blob: preview.blob, t })
-                  : preview.kind === 'text'
-                    ? h('pre', { className: 'cwkb-preview-text' }, preview.text)
-                    : h(Notice, null, t('docs.noNativePreview'))
-    
-      const list = documents ?? []
-      return h('div', { className: 'cwkb-panel-body' },
-        h('div', { className: 'cwkb-list-pane' },
-          h('div', { className: 'cwkb-list-head' },
-            h('span', null, t('common.total', { count: total })),
-            h('span', { className: 'cwkb-panel-spacer' }),
-            h('div', { className: 'cwkb-add' },
-              h('button', {
-                type: 'button',
-                className: 'cwkb-panel-button cwkb-panel-button-primary',
-                disabled: uploading !== null,
-                onClick: () => setMenuOpen(value => !value),
-              }, `+ ${t('docs.add')}`),
-              menuOpen
-                ? h('div', { className: 'cwkb-add-menu' },
-                  h('button', {
-                    type: 'button',
-                    onClick: () => {
-                      setMenuOpen(false)
-                      fileInput.current?.click()
-                    },
-                  }, t('docs.addFile')),
-                  h('button', {
-                    type: 'button',
-                    onClick: () => {
-                      setMenuOpen(false)
-                      folderInput.current?.click()
-                    },
-                  }, t('docs.addFolder')),
-                  h('button', {
-                    type: 'button',
-                    onClick: () => {
-                      setMenuOpen(false)
-                      setModal('url')
-                    },
-                  }, t('docs.addUrl')),
-                  h('button', {
-                    type: 'button',
-                    onClick: () => {
-                      setMenuOpen(false)
-                      setModal('manual')
-                    },
-                  }, t('docs.addManual')),
-                )
-                : null,
-            ),
-          ),
-          h('div', { className: 'cwkb-list-scroll' },
-            error ? h(Notice, { kind: 'error' }, error) : null,
-            uploading ? h(Notice, null, t('docs.uploading', { current: uploading.current, total: uploading.total, name: uploading.name })) : null,
-            uploadNote && uploadErrors.length === 0 ? h(Notice, null, uploadNote) : null,
-            uploadErrors.map((message, index) => h(Notice, { key: `upload-error-${index}`, kind: 'error' }, message)),
-            !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
-            !error && !loading && list.length === 0 ? h(Notice, null, t('docs.empty')) : null,
-            list.map(item => h('button', {
-              key: item.id,
-              type: 'button',
-              className: 'cwkb-row',
-              'aria-selected': detail?.document?.id === item.id ? 'true' : 'false',
-              onClick: () => open(item),
-            },
-            h(FileIcon, { fileType: item.fileType }),
-            h('span', { className: 'cwkb-row-main' },
-              h('span', { className: 'cwkb-row-title' }, item.title || item.fileName || '—'),
-              h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${statusLabel(item.parseStatus)} · ${formatTime(item.updatedAt)}`),
-            ),
-            )),
-          ),
-          total > list.length
-            ? h('div', { className: 'cwkb-pager' },
-              h('button', {
-                type: 'button',
-                className: 'cwkb-panel-button',
-                disabled: page <= 1,
-                onClick: () => setPage(current => Math.max(1, current - 1)),
-              }, t('common.prev')),
-              h('span', null, `${page} / ${Math.max(1, Math.ceil(total / 50))}`),
-              h('button', {
-                type: 'button',
-                className: 'cwkb-panel-button',
-                disabled: page * 50 >= total,
-                onClick: () => setPage(current => current + 1),
-              }, t('common.next')),
-            )
-            : null,
-        ),
-        h('div', { className: 'cwkb-detail-pane' },
-          detailError ? h(Notice, { kind: 'error' }, detailError) : null,
-          detailLoading ? h('div', { className: 'cwkb-center' }, t('common.loading')) : null,
-          !detailLoading && !detail
-            ? h('div', { className: 'cwkb-center' }, t('docs.noSelection'))
-            : null,
-          detail && !detailLoading
-            ? h('div', { className: 'cwkb-detail-scroll' },
-              h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
-                h(FileIcon, { fileType: detail.document.fileType }),
-                h('div', { style: { minWidth: 0 } },
-                  h('h3', { className: 'cwkb-detail-title' }, detail.document.title || detail.document.fileName),
-                ),
-                h('div', { className: 'cwkb-detail-actions' },
-                  detail.document.filePath
-                    ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, t('common.download'))
-                    : null,
-                ),
-              ),
-              previewPane === null
-                ? null
-                : h('section', { className: 'cwkb-section' },
-                  h('h4', { className: 'cwkb-section-title' }, t('docs.preview')),
-                  previewPane,
-                ),
-              h('section', { className: 'cwkb-section' },
-                h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
-                h('div', { className: 'cwkb-meta-grid' },
-                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
-                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
-                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.status')), h('span', { className: 'cwkb-meta-value' }, statusLabel(detail.document.parseStatus))),
-                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.updated')), h('span', { className: 'cwkb-meta-value' }, formatTime(detail.document.updatedAt))),
-                  detail.document.folderPath
-                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.folder')), h('span', { className: 'cwkb-meta-value' }, detail.document.folderPath))
-                    : null,
-                  detail.profile?.docType
-                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, '类型'), h('span', { className: 'cwkb-meta-value' }, detail.profile.docType))
-                    : null,
-                ),
-                detail.profile?.topics?.length
-                  ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
-                    detail.profile.topics.map(topic => h('span', { key: topic, className: 'cwkb-chip' }, topic)))
-                  : null,
-              ),
-              detail.document.description
-                ? h('section', { className: 'cwkb-section' },
-                  h('h4', { className: 'cwkb-section-title' }, t('docs.summary')),
-                  h('p', { className: 'cwkb-summary-text' }, detail.document.description),
-                )
-                : null,
-              h('section', { className: 'cwkb-section' },
-                h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
-                (detail.chunks ?? []).length === 0
-                  ? h(Notice, null, t('common.empty'))
-                  : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
-              ),
-            )
-            : null,
-        ),
-        h('input', {
-          ref: fileInput,
-          type: 'file',
-          multiple: true,
-          className: 'cwkb-hidden-input',
-          onChange: event => onFilesPicked(event, false),
-        }),
-        h('input', {
-          ref: folderInput,
-          type: 'file',
-          multiple: true,
-          webkitdirectory: '',
-          className: 'cwkb-hidden-input',
-          onChange: event => onFilesPicked(event, true),
-        }),
-        modal === 'url'
-          ? h(PanelModal, {
-            title: t('docs.urlTitle'),
-            onClose: () => setModal(''),
-            t,
-            footer: h('div', { className: 'cwkb-modal-actions' },
-              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
-              h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: importUrl }, t('common.confirm')),
-            ),
-          },
-          h('label', { className: 'cwkb-field' },
-            h('span', { className: 'cwkb-field-label' }, t('docs.urlLabel')),
-            h('input', {
-              className: 'cwkb-input',
-              type: 'text',
-              value: urlValue,
-              placeholder: t('docs.urlPlaceholder'),
-              onChange: event => setUrlValue(event.target.value),
-            }),
-          ),
-          h('p', { className: 'cwkb-hint' }, t('docs.urlHint')),
-          )
-          : null,
-        modal === 'manual'
-          ? h(PanelModal, {
-            title: t('docs.manualTitle'),
-            onClose: () => setModal(''),
-            t,
-            footer: h('div', { className: 'cwkb-modal-actions' },
-              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
-              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => createManual('draft') }, t('docs.manualDraft')),
-              h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: () => createManual('publish') }, t('docs.manualPublish')),
-            ),
-          },
-          h('label', { className: 'cwkb-field' },
-            h('span', { className: 'cwkb-field-label' }, t('docs.manualName')),
-            h('input', {
-              className: 'cwkb-input',
-              type: 'text',
-              value: manualTitle,
-              onChange: event => setManualTitle(event.target.value),
-            }),
-          ),
-          h('textarea', {
-            className: 'cwkb-textarea',
-            rows: 12,
-            value: manualContent,
-            placeholder: t('docs.manualPlaceholder'),
-            onChange: event => setManualContent(event.target.value),
-          }),
-          )
-          : null,
-      )
-    }
     
     /** The wiki tab: the generated pages of a knowledge base and their index. */
     function WikiTab(props) {
@@ -2280,6 +3154,13 @@ window.__ModuleLoader__.load({
       const [revision, setRevision] = useState(0)
       /** The wiki page another tab asked for, for instance by clicking a node. */
       const [wikiSlug, setWikiSlug] = useState('')
+      /** The knowledge base operation the user opened. */
+      const [kbAction, setKbAction] = useState('')
+      const [kbTarget, setKbTarget] = useState(null)
+      const [kbNotice, setKbNotice] = useState('')
+      const [kbError, setKbError] = useState('')
+      /** The document another tab asked the documents tab to open. */
+      const [focusId, setFocusId] = useState('')
     
       // A language switch must repaint the panel's copy.
       useEffect(() => {
@@ -2351,12 +3232,27 @@ window.__ModuleLoader__.load({
         error
           ? h(Notice, { kind: 'error' }, `${t('error.title')}: ${error}`)
           : null,
+        kbNotice ? h(Notice, null, kbNotice) : null,
+        kbError ? h(Notice, { kind: 'error' }, kbError) : null,
         bases === null
           ? h('div', { className: 'cwkb-center' }, t('common.loading'))
           : base === null
-            ? h(KnowledgeBaseGrid, { bases: bases ?? [], keyword: search, onOpen: openBase, t })
+            ? h(KnowledgeBaseGrid, {
+              bases: bases ?? [],
+              keyword: search,
+              onOpen: openBase,
+              onCreate: () => {
+                setKbTarget(null)
+                setKbAction('create')
+              },
+              onAction: target => {
+                setKbTarget(target)
+                setKbAction('manage')
+              },
+              t,
+            })
             : tab === 'docs'
-              ? h(DocsTab, { base, search, t })
+              ? h(DocsTab, { base, search, focusId, t })
               : tab === 'wiki'
                 ? h(WikiTab, { base, search, openSlug: wikiSlug, t })
                 : tab === 'graph'
@@ -2368,7 +3264,304 @@ window.__ModuleLoader__.load({
                       setTab('wiki')
                     },
                   })
-                  : h(GalleryTab, { base, t }),
+                  : tab === 'search'
+                    ? h(SearchTab, {
+                      base,
+                      t,
+                      onSelectDocument: id => {
+                        setFocusId(id)
+                        setTab('docs')
+                      },
+                    })
+                    : h(GalleryTab, { base, t }),
+        kbAction === 'create'
+          ? h(KnowledgeBaseDialog, {
+            mode: 'create',
+            onClose: () => setKbAction(''),
+            onDone: message => {
+              setKbAction('')
+              setKbNotice(message)
+              setRevision(current => current + 1)
+            },
+            onError: setKbError,
+            t,
+          })
+          : null,
+        kbAction === 'manage'
+          ? h(KnowledgeBaseDialog, {
+            mode: 'manage',
+            base: kbTarget,
+            onClose: () => setKbAction(''),
+            onDone: (message, refresh) => {
+              setKbAction('')
+              setKbNotice(message)
+              if (refresh !== false)
+                setRevision(current => current + 1)
+            },
+            onError: setKbError,
+            t,
+          })
+          : null,
+      )
+    }
+    
+    /* ---- 25-kb.js ---- */
+    /**
+     * The knowledge base operations and the retrieval tab.
+     *
+     * The dialog creates, renames, copies, rebuilds and deletes knowledge bases;
+     * the search tab runs the hybrid retrieval of the service inside one
+     * knowledge base and shows the chunks it found.
+     */
+    
+    /**
+     * The dialog that creates a knowledge base and the one that manages an
+     * existing one.
+     * @param {object} props - the dialog's own props.
+     * @returns {object} the rendered dialog.
+     */
+    function KnowledgeBaseDialog(props) {
+      const { mode, base, onClose, onDone, onError, t } = props
+      const [name, setName] = useState(base?.name ?? '')
+      const [description, setDescription] = useState(base?.description ?? '')
+      const [busy, setBusy] = useState(false)
+      const [confirmDelete, setConfirmDelete] = useState(false)
+    
+      /**
+       * Run one knowledge base operation and report the outcome.
+       * @param {string} endpoint - the bridge endpoint.
+       * @param {object} body - the request payload.
+       * @param {string} note - the message shown when it worked.
+       */
+      const run = (endpoint, body, note) => {
+        setBusy(true)
+        onError?.('')
+        bridgeRead(endpoint, body)
+          .then(() => {
+            setBusy(false)
+            onDone?.(note)
+          })
+          .catch(failure => {
+            setBusy(false)
+            onError?.(failure?.message ?? String(failure))
+          })
+      }
+    
+      const create = () => {
+        const title = name.trim()
+        if (title === '') {
+          onError?.(t('kb.emptyName'))
+          return
+        }
+        run('knowledge-base-create', {
+          name: title,
+          description: description.trim() === '' ? undefined : description.trim(),
+        }, t('kb.created'))
+      }
+    
+      const save = () => {
+        const title = name.trim()
+        if (title === '') {
+          onError?.(t('kb.emptyName'))
+          return
+        }
+        run('knowledge-base-update', {
+          knowledgeBaseId: base.id,
+          name: title,
+          description: description.trim(),
+        }, t('kb.updated'))
+      }
+    
+      if (mode === 'create')
+        return h(PanelModal, {
+          title: t('kb.newTitle'),
+          onClose,
+          t,
+          footer: h('div', { className: 'cwkb-modal-actions' },
+            h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.close')),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button cwkb-panel-button-primary',
+              disabled: busy,
+              onClick: create,
+            }, t('kb.new')),
+          ),
+        },
+        h('label', { className: 'cwkb-field' },
+          h('span', { className: 'cwkb-field-label' }, t('kb.name')),
+          h('input', {
+            className: 'cwkb-input',
+            type: 'text',
+            value: name,
+            onChange: event => setName(event.target.value),
+          }),
+        ),
+        h('label', { className: 'cwkb-field' },
+          h('span', { className: 'cwkb-field-label' }, t('kb.description')),
+          h('textarea', {
+            className: 'cwkb-textarea',
+            rows: 4,
+            value: description,
+            onChange: event => setDescription(event.target.value),
+          }),
+        ),
+        )
+    
+      return h(PanelModal, {
+        title: t('kb.editTitle'),
+        onClose,
+        t,
+        footer: h('div', { className: 'cwkb-modal-actions' },
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.close')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-primary',
+            disabled: busy,
+            onClick: save,
+          }, t('common.confirm')),
+        ),
+      },
+      h('label', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('kb.name')),
+        h('input', {
+          className: 'cwkb-input',
+          type: 'text',
+          value: name,
+          onChange: event => setName(event.target.value),
+        }),
+      ),
+      h('label', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('kb.description')),
+        h('textarea', {
+          className: 'cwkb-textarea',
+          rows: 3,
+          value: description,
+          onChange: event => setDescription(event.target.value),
+        }),
+      ),
+      h('div', { className: 'cwkb-kb-ops' },
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          disabled: busy,
+          onClick: () => run('knowledge-base-duplicate', { knowledgeBaseId: base.id }, t('kb.duplicated')),
+        }, t('kb.duplicate')),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          disabled: busy,
+          onClick: () => run('knowledge-base-rebuild', { knowledgeBaseId: base.id }, t('kb.rebuildDone')),
+        }, t('kb.rebuild')),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          disabled: busy,
+          onClick: () => run('knowledge-base-profile', { knowledgeBaseId: base.id }, t('kb.profileDone')),
+        }, t('kb.profile')),
+        confirmDelete
+          ? h('span', { className: 'cwkb-inline-confirm' },
+            h('span', null, t('kb.deleteConfirm', { name: base.name || base.id })),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button cwkb-panel-button-danger',
+              disabled: busy,
+              onClick: () => run('knowledge-base-delete', { knowledgeBaseId: base.id }, t('kb.deleted')),
+            }, t('common.confirm')),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              onClick: () => setConfirmDelete(false),
+            }, t('common.close')),
+          )
+          : h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-danger',
+            disabled: busy,
+            onClick: () => setConfirmDelete(true),
+          }, t('kb.delete')),
+      ),
+      )
+    }
+    
+    /**
+     * The retrieval tab: a hybrid search inside one knowledge base.
+     * @param {object} props - the tab's own props.
+     * @returns {object} the rendered tab.
+     */
+    function SearchTab(props) {
+      const { base, t } = props
+      const [query, setQuery] = useState('')
+      const [hits, setHits] = useState(null)
+      const [total, setTotal] = useState(0)
+      const [loading, setLoading] = useState(false)
+      const [error, setError] = useState('')
+    
+      /** Run the search and show the chunks the service found. */
+      const run = () => {
+        const text = query.trim()
+        if (text === '')
+          return
+        setLoading(true)
+        setError('')
+        bridgeRead('hybrid-search', { knowledgeBaseId: base.id, query: text, topK: 20 })
+          .then(value => {
+            setHits(Array.isArray(value.hits) ? value.hits : [])
+            setTotal(typeof value.total === 'number' ? value.total : 0)
+            setLoading(false)
+          })
+          .catch(failure => {
+            setError(failure?.message ?? String(failure))
+            setHits([])
+            setLoading(false)
+          })
+      }
+    
+      return h('div', { className: 'cwkb-panel-body cwkb-panel-body-single' },
+        h('div', { className: 'cwkb-search-bar' },
+          h('input', {
+            className: 'cwkb-panel-search cwkb-panel-search-wide',
+            type: 'search',
+            value: query,
+            placeholder: t('search.placeholder'),
+            'aria-label': t('search.placeholder'),
+            onChange: event => setQuery(event.target.value),
+            onKeyDown: event => {
+              if (event.key === 'Enter')
+                run()
+            },
+          }),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-primary',
+            disabled: loading,
+            onClick: run,
+          }, t('search.run')),
+        ),
+        h('p', { className: 'cwkb-hint' }, t('search.hint')),
+        error ? h(Notice, { kind: 'error' }, error) : null,
+        loading ? h(Notice, null, t('common.loading')) : null,
+        hits !== null && !loading && hits.length === 0
+          ? h(Notice, null, t('search.empty'))
+          : null,
+        hits !== null && hits.length > 0
+          ? h('div', { className: 'cwkb-hit-list' },
+            h('div', { className: 'cwkb-hit-count' }, t('search.hits', { count: hits.length })),
+            hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
+              h('div', { className: 'cwkb-hit-head' },
+                h('span', { className: 'cwkb-hit-title' }, hit.title || hit.knowledgeId || '—'),
+                h('span', { className: 'cwkb-panel-spacer' }),
+                h('span', { className: 'cwkb-badge', 'data-tone': hit.matchType === 1 ? 'warning' : 'info' },
+                  hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
+                h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+              ),
+              h('pre', { className: 'cwkb-hit-content' }, hit.content || ''),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button',
+                onClick: () => props.onSelectDocument?.(hit.knowledgeId),
+              }, t('docs.preview')),
+            )))
+          : null,
       )
     }
     

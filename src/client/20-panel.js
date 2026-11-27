@@ -150,31 +150,55 @@ function CapabilityBadges(props) {
  * knowledge base, the way the WeKnora knowledge base page works.
  */
 function KnowledgeBaseGrid(props) {
-  const { bases, keyword, onOpen, t } = props
+  const { bases, keyword, onOpen, onAction, onCreate, t } = props
   const needle = (keyword ?? '').trim().toLowerCase()
   const list = (bases ?? []).filter(base => needle === ''
     || `${base?.name ?? ''} ${base?.description ?? ''}`.toLowerCase().includes(needle))
-  if (list.length === 0)
-    return h('div', { className: 'cwkb-center' }, t('kb.empty'))
-  return h('div', { className: 'cwkb-kb-grid' },
-    list.map(base => h('button', {
-      key: base.id,
-      type: 'button',
-      className: 'cwkb-kb-card',
-      title: t('kb.open'),
-      onClick: () => onOpen(base.id),
-    },
-      h('div', { className: 'cwkb-kb-card-head' },
-        h(FolderIcon, null),
-        h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
+  return h('div', { className: 'cwkb-kb-wrap' },
+    h('div', { className: 'cwkb-kb-toolbar' },
+      h('span', null, t('common.total', { count: list.length })),
+      h('span', { className: 'cwkb-panel-spacer' }),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button cwkb-panel-button-primary',
+        onClick: onCreate,
+      }, `+ ${t('kb.new')}`),
+    ),
+    list.length === 0
+      ? h('div', { className: 'cwkb-center' }, t('kb.empty'))
+      : h('div', { className: 'cwkb-kb-grid' },
+        list.map(base => h('div', {
+          key: base.id,
+          className: 'cwkb-kb-card',
+        },
+          h('button', {
+            type: 'button',
+            className: 'cwkb-kb-card-open',
+            title: t('kb.open'),
+            onClick: () => onOpen(base.id),
+          },
+            h('div', { className: 'cwkb-kb-card-head' },
+              h(FolderIcon, null),
+              h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
+            ),
+            h('div', { className: 'cwkb-kb-desc' }, base.description || t('kb.noDescription')),
+            h('div', { className: 'cwkb-kb-meta' },
+              h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
+              h('span', { className: 'cwkb-panel-spacer' }),
+              h(CapabilityBadges, { base, t }),
+            ),
+          ),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-row-more',
+            'aria-label': t('kb.manage'),
+            onClick: event => {
+              event.stopPropagation()
+              onAction?.(base)
+            },
+          }, '⋯'),
+        )),
       ),
-      h('div', { className: 'cwkb-kb-desc' }, base.description || t('kb.noDescription')),
-      h('div', { className: 'cwkb-kb-meta' },
-        h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
-        h('span', { className: 'cwkb-panel-spacer' }),
-        h(CapabilityBadges, { base, t }),
-      ),
-    )),
   )
 }
 
@@ -186,6 +210,7 @@ function PanelTabs(props) {
     ['wiki', t('tab.wiki')],
     ['graph', t('tab.graph')],
     ['gallery', t('tab.gallery')],
+    ['search', t('tab.search')],
   ]
   return h('div', { className: 'cwkb-tabs', role: 'tablist' },
     tabs.map(([id, label]) => h('button', {
@@ -261,473 +286,6 @@ function DocxPreview(props) {
   )
 }
 
-/** The documents tab: the knowledge base's files, and a preview of one of them. */
-function DocsTab(props) {
-  const { base, t } = props
-  const keyword = String(props.search ?? '').trim()
-  const [documents, setDocuments] = useState(null)
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [detail, setDetail] = useState(null)
-  const [detailLoading, setDetailLoading] = useState(false)
-  const [detailError, setDetailError] = useState('')
-  const [preview, setPreview] = useState(null)
-  /** The object URL of the previewed file, so it can be released again. */
-  const previewUrl = useRef('')
-  /** The "add document" menu and the dialog it opens. */
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [modal, setModal] = useState('')
-  /** The upload progress and the messages it leaves behind. */
-  const [uploading, setUploading] = useState(null)
-  const [uploadErrors, setUploadErrors] = useState([])
-  const [uploadNote, setUploadNote] = useState('')
-  /** The text of the two dialogs. */
-  const [urlValue, setUrlValue] = useState('')
-  const [urlTitle, setUrlTitle] = useState('')
-  const [manualTitle, setManualTitle] = useState('')
-  const [manualContent, setManualContent] = useState('')
-  /** The hidden file pickers: one for files, one for a folder. */
-  const fileInput = useRef(null)
-  const folderInput = useRef(null)
-  /** Bumped after an upload so the list reloads. */
-  const [reload, setReload] = useState(0)
-
-  useEffect(() => () => {
-    if (previewUrl.current)
-      URL.revokeObjectURL(previewUrl.current)
-  }, [])
-
-  useEffect(() => {
-    if (!base?.id)
-      return undefined
-    let cancelled = false
-    setLoading(true)
-    bridgeRead('documents', { knowledgeBaseId: base.id, page, pageSize: 50, keyword: keyword === '' ? undefined : keyword })
-      .then(value => {
-        if (cancelled)
-          return
-        setDocuments(Array.isArray(value.documents) ? value.documents : [])
-        setTotal(typeof value.total === 'number' ? value.total : 0)
-        setError('')
-      })
-      .catch(failure => {
-        if (!cancelled)
-          setError(failure?.message ?? String(failure))
-      })
-      .finally(() => {
-        if (!cancelled)
-          setLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [base?.id, page, keyword, reload])
-
-  /**
-   * Send the picked files to the knowledge base, one after the other. The
-   * service ingests a document per request, so the files queue up instead of
-   * racing each other.
-   * @param {FileList} files - the files the user picked.
-   * @param {boolean} asFolder - whether the folder path is kept.
-   * @returns {Promise<void>} resolves when every file was sent.
-   */
-  const uploadFiles = async (files, asFolder) => {
-    const list = Array.from(files ?? [])
-    if (list.length === 0)
-      return
-    setUploadErrors([])
-    setUploadNote('')
-    const failures = []
-    let sent = 0
-    for (const file of list) {
-      if (file.size > 50 * 1024 * 1024) {
-        failures.push(t('docs.uploadFailed', { name: file.name, reason: t('docs.tooLarge') }))
-        continue
-      }
-      setUploading({ current: sent + 1, total: list.length, name: file.name })
-      try {
-        await bridgeUploadFile(file, {
-          knowledgeBaseId: base.id,
-          displayName: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
-        })
-        sent += 1
-      }
-      catch (failure) {
-        failures.push(t('docs.uploadFailed', { name: file.name, reason: failure?.message ?? String(failure) }))
-      }
-    }
-    setUploading(null)
-    setUploadErrors(failures)
-    if (sent > 0) {
-      setUploadNote(t('docs.uploaded', { count: sent }))
-      setReload(value => value + 1)
-    }
-  }
-
-  /**
-   * Hand the files of a picker to the upload queue and reset the picker, so
-   * the same file can be picked again later.
-   * @param {object} event - the change event of the file input.
-   * @param {boolean} asFolder - whether the folder path is kept.
-   */
-  const onFilesPicked = (event, asFolder) => {
-    const files = event.target.files
-    event.target.value = ''
-    uploadFiles(files, asFolder)
-  }
-
-  /** Import a web page as a document of the knowledge base. */
-  const importUrl = () => {
-    const url = urlValue.trim()
-    if (url === '')
-      return
-    setUploadErrors([])
-    bridgeRead('upload-url', { knowledgeBaseId: base.id, url, title: urlTitle.trim() === '' ? undefined : urlTitle.trim() })
-      .then(() => {
-        setModal('')
-        setUrlValue('')
-        setUrlTitle('')
-        setUploadNote(t('docs.uploaded', { count: 1 }))
-        setReload(value => value + 1)
-      })
-      .catch(failure => setUploadErrors([failure?.message ?? String(failure)]))
-  }
-
-  /**
-   * Create a document from the Markdown typed in the dialog.
-   * @param {string} status - `draft` keeps it out of the index.
-   */
-  const createManual = (status) => {
-    const title = manualTitle.trim()
-    if (title === '' || manualContent.trim() === '') {
-      setUploadErrors([t('docs.manualEmpty')])
-      return
-    }
-    setUploadErrors([])
-    bridgeRead('manual-document', { knowledgeBaseId: base.id, title, content: manualContent, status })
-      .then(() => {
-        setModal('')
-        setManualTitle('')
-        setManualContent('')
-        setUploadNote(t('docs.uploaded', { count: 1 }))
-        setReload(value => value + 1)
-      })
-      .catch(failure => setUploadErrors([failure?.message ?? String(failure)]))
-  }
-
-  /** Close the "add document" menu when the click lands outside of it. */
-  useEffect(() => {
-    if (!menuOpen)
-      return undefined
-    const close = () => setMenuOpen(false)
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [menuOpen])
-
-  /**
-   * Fetch the original file and show what the browser can render of it.
-   * Images are shown as images, PDFs in the built-in reader, Word documents
-   * through the vendored renderer and plain text as text. The remaining
-   * Office formats have no browser renderer, so the parsed content the
-   * service stored takes their place.
-   * @param {object} document_ - the document row that was clicked.
-   */
-  const loadPreview = (document_) => {
-    const path = document_.filePath
-    const kind = fileKind(document_.fileType)
-    const extension = fileExtension(document_.fileType)
-    const renderable = kind === 'image' || kind === 'pdf' || kind === 'text' || extension === 'docx'
-    if (!path || !renderable) {
-      setPreview({ kind: 'none' })
-      return
-    }
-    setPreview({ kind: 'loading' })
-    bridgeBlob(path)
-      .then(async file => {
-        if (previewUrl.current)
-          URL.revokeObjectURL(previewUrl.current)
-        previewUrl.current = file.url
-        if (kind === 'text') {
-          const text = await file.blob.text()
-          setPreview({ kind: 'text', text })
-          return
-        }
-        if (extension === 'docx') {
-          setPreview({ kind: 'docx', blob: file.blob })
-          return
-        }
-        setPreview({ kind, url: file.url })
-      })
-      .catch(failure => setPreview({ kind: 'error', error: failure?.message ?? String(failure) }))
-  }
-
-  const open = (document_) => {
-    setDetailLoading(true)
-    setDetailError('')
-    setDetail(null)
-    setPreview(null)
-    bridgeRead('document', { knowledgeId: document_.id })
-      .then(value => {
-        setDetail(value)
-        setDetailLoading(false)
-      })
-      .catch(failure => {
-        setDetailError(failure?.message ?? String(failure))
-        setDetailLoading(false)
-      })
-    loadPreview(document_)
-  }
-
-  const download = () => {
-    const path = detail?.document?.filePath
-    if (!path)
-      return
-    bridgeBlob(path)
-      .then(file => {
-        const anchor = document.createElement('a')
-        anchor.href = file.url
-        anchor.download = detail.document.fileName || detail.document.title || 'document'
-        anchor.click()
-        setTimeout(() => URL.revokeObjectURL(file.url), 30000)
-      })
-      .catch(failure => setDetailError(failure?.message ?? String(failure)))
-  }
-
-  /** The preview block of the detail pane. */
-  const previewPane = preview === null
-    ? null
-    : preview.kind === 'loading'
-      ? h('div', { className: 'cwkb-center' }, t('common.loading'))
-      : preview.kind === 'error'
-        ? h(Notice, { kind: 'error' }, preview.error)
-        : preview.kind === 'image'
-          ? h('img', { className: 'cwkb-preview-image', src: preview.url, alt: detail?.document?.title ?? '' })
-          : preview.kind === 'pdf'
-            ? h('iframe', {
-              className: 'cwkb-preview-frame',
-              src: preview.url,
-              title: detail?.document?.fileName ?? t('docs.preview'),
-            })
-            : preview.kind === 'docx'
-              ? h(DocxPreview, { blob: preview.blob, t })
-              : preview.kind === 'text'
-                ? h('pre', { className: 'cwkb-preview-text' }, preview.text)
-                : h(Notice, null, t('docs.noNativePreview'))
-
-  const list = documents ?? []
-  return h('div', { className: 'cwkb-panel-body' },
-    h('div', { className: 'cwkb-list-pane' },
-      h('div', { className: 'cwkb-list-head' },
-        h('span', null, t('common.total', { count: total })),
-        h('span', { className: 'cwkb-panel-spacer' }),
-        h('div', { className: 'cwkb-add' },
-          h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button cwkb-panel-button-primary',
-            disabled: uploading !== null,
-            onClick: () => setMenuOpen(value => !value),
-          }, `+ ${t('docs.add')}`),
-          menuOpen
-            ? h('div', { className: 'cwkb-add-menu' },
-              h('button', {
-                type: 'button',
-                onClick: () => {
-                  setMenuOpen(false)
-                  fileInput.current?.click()
-                },
-              }, t('docs.addFile')),
-              h('button', {
-                type: 'button',
-                onClick: () => {
-                  setMenuOpen(false)
-                  folderInput.current?.click()
-                },
-              }, t('docs.addFolder')),
-              h('button', {
-                type: 'button',
-                onClick: () => {
-                  setMenuOpen(false)
-                  setModal('url')
-                },
-              }, t('docs.addUrl')),
-              h('button', {
-                type: 'button',
-                onClick: () => {
-                  setMenuOpen(false)
-                  setModal('manual')
-                },
-              }, t('docs.addManual')),
-            )
-            : null,
-        ),
-      ),
-      h('div', { className: 'cwkb-list-scroll' },
-        error ? h(Notice, { kind: 'error' }, error) : null,
-        uploading ? h(Notice, null, t('docs.uploading', { current: uploading.current, total: uploading.total, name: uploading.name })) : null,
-        uploadNote && uploadErrors.length === 0 ? h(Notice, null, uploadNote) : null,
-        uploadErrors.map((message, index) => h(Notice, { key: `upload-error-${index}`, kind: 'error' }, message)),
-        !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
-        !error && !loading && list.length === 0 ? h(Notice, null, t('docs.empty')) : null,
-        list.map(item => h('button', {
-          key: item.id,
-          type: 'button',
-          className: 'cwkb-row',
-          'aria-selected': detail?.document?.id === item.id ? 'true' : 'false',
-          onClick: () => open(item),
-        },
-        h(FileIcon, { fileType: item.fileType }),
-        h('span', { className: 'cwkb-row-main' },
-          h('span', { className: 'cwkb-row-title' }, item.title || item.fileName || '—'),
-          h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${statusLabel(item.parseStatus)} · ${formatTime(item.updatedAt)}`),
-        ),
-        )),
-      ),
-      total > list.length
-        ? h('div', { className: 'cwkb-pager' },
-          h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button',
-            disabled: page <= 1,
-            onClick: () => setPage(current => Math.max(1, current - 1)),
-          }, t('common.prev')),
-          h('span', null, `${page} / ${Math.max(1, Math.ceil(total / 50))}`),
-          h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button',
-            disabled: page * 50 >= total,
-            onClick: () => setPage(current => current + 1),
-          }, t('common.next')),
-        )
-        : null,
-    ),
-    h('div', { className: 'cwkb-detail-pane' },
-      detailError ? h(Notice, { kind: 'error' }, detailError) : null,
-      detailLoading ? h('div', { className: 'cwkb-center' }, t('common.loading')) : null,
-      !detailLoading && !detail
-        ? h('div', { className: 'cwkb-center' }, t('docs.noSelection'))
-        : null,
-      detail && !detailLoading
-        ? h('div', { className: 'cwkb-detail-scroll' },
-          h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
-            h(FileIcon, { fileType: detail.document.fileType }),
-            h('div', { style: { minWidth: 0 } },
-              h('h3', { className: 'cwkb-detail-title' }, detail.document.title || detail.document.fileName),
-            ),
-            h('div', { className: 'cwkb-detail-actions' },
-              detail.document.filePath
-                ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, t('common.download'))
-                : null,
-            ),
-          ),
-          previewPane === null
-            ? null
-            : h('section', { className: 'cwkb-section' },
-              h('h4', { className: 'cwkb-section-title' }, t('docs.preview')),
-              previewPane,
-            ),
-          h('section', { className: 'cwkb-section' },
-            h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
-            h('div', { className: 'cwkb-meta-grid' },
-              h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
-              h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
-              h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.status')), h('span', { className: 'cwkb-meta-value' }, statusLabel(detail.document.parseStatus))),
-              h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.updated')), h('span', { className: 'cwkb-meta-value' }, formatTime(detail.document.updatedAt))),
-              detail.document.folderPath
-                ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.folder')), h('span', { className: 'cwkb-meta-value' }, detail.document.folderPath))
-                : null,
-              detail.profile?.docType
-                ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, '类型'), h('span', { className: 'cwkb-meta-value' }, detail.profile.docType))
-                : null,
-            ),
-            detail.profile?.topics?.length
-              ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
-                detail.profile.topics.map(topic => h('span', { key: topic, className: 'cwkb-chip' }, topic)))
-              : null,
-          ),
-          detail.document.description
-            ? h('section', { className: 'cwkb-section' },
-              h('h4', { className: 'cwkb-section-title' }, t('docs.summary')),
-              h('p', { className: 'cwkb-summary-text' }, detail.document.description),
-            )
-            : null,
-          h('section', { className: 'cwkb-section' },
-            h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
-            (detail.chunks ?? []).length === 0
-              ? h(Notice, null, t('common.empty'))
-              : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
-          ),
-        )
-        : null,
-    ),
-    h('input', {
-      ref: fileInput,
-      type: 'file',
-      multiple: true,
-      className: 'cwkb-hidden-input',
-      onChange: event => onFilesPicked(event, false),
-    }),
-    h('input', {
-      ref: folderInput,
-      type: 'file',
-      multiple: true,
-      webkitdirectory: '',
-      className: 'cwkb-hidden-input',
-      onChange: event => onFilesPicked(event, true),
-    }),
-    modal === 'url'
-      ? h(PanelModal, {
-        title: t('docs.urlTitle'),
-        onClose: () => setModal(''),
-        t,
-        footer: h('div', { className: 'cwkb-modal-actions' },
-          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
-          h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: importUrl }, t('common.confirm')),
-        ),
-      },
-      h('label', { className: 'cwkb-field' },
-        h('span', { className: 'cwkb-field-label' }, t('docs.urlLabel')),
-        h('input', {
-          className: 'cwkb-input',
-          type: 'text',
-          value: urlValue,
-          placeholder: t('docs.urlPlaceholder'),
-          onChange: event => setUrlValue(event.target.value),
-        }),
-      ),
-      h('p', { className: 'cwkb-hint' }, t('docs.urlHint')),
-      )
-      : null,
-    modal === 'manual'
-      ? h(PanelModal, {
-        title: t('docs.manualTitle'),
-        onClose: () => setModal(''),
-        t,
-        footer: h('div', { className: 'cwkb-modal-actions' },
-          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
-          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => createManual('draft') }, t('docs.manualDraft')),
-          h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: () => createManual('publish') }, t('docs.manualPublish')),
-        ),
-      },
-      h('label', { className: 'cwkb-field' },
-        h('span', { className: 'cwkb-field-label' }, t('docs.manualName')),
-        h('input', {
-          className: 'cwkb-input',
-          type: 'text',
-          value: manualTitle,
-          onChange: event => setManualTitle(event.target.value),
-        }),
-      ),
-      h('textarea', {
-        className: 'cwkb-textarea',
-        rows: 12,
-        value: manualContent,
-        placeholder: t('docs.manualPlaceholder'),
-        onChange: event => setManualContent(event.target.value),
-      }),
-      )
-      : null,
-  )
-}
 
 /** The wiki tab: the generated pages of a knowledge base and their index. */
 function WikiTab(props) {
@@ -1527,6 +1085,13 @@ function KnowledgePanelPage(props) {
   const [revision, setRevision] = useState(0)
   /** The wiki page another tab asked for, for instance by clicking a node. */
   const [wikiSlug, setWikiSlug] = useState('')
+  /** The knowledge base operation the user opened. */
+  const [kbAction, setKbAction] = useState('')
+  const [kbTarget, setKbTarget] = useState(null)
+  const [kbNotice, setKbNotice] = useState('')
+  const [kbError, setKbError] = useState('')
+  /** The document another tab asked the documents tab to open. */
+  const [focusId, setFocusId] = useState('')
 
   // A language switch must repaint the panel's copy.
   useEffect(() => {
@@ -1598,12 +1163,27 @@ function KnowledgePanelPage(props) {
     error
       ? h(Notice, { kind: 'error' }, `${t('error.title')}: ${error}`)
       : null,
+    kbNotice ? h(Notice, null, kbNotice) : null,
+    kbError ? h(Notice, { kind: 'error' }, kbError) : null,
     bases === null
       ? h('div', { className: 'cwkb-center' }, t('common.loading'))
       : base === null
-        ? h(KnowledgeBaseGrid, { bases: bases ?? [], keyword: search, onOpen: openBase, t })
+        ? h(KnowledgeBaseGrid, {
+          bases: bases ?? [],
+          keyword: search,
+          onOpen: openBase,
+          onCreate: () => {
+            setKbTarget(null)
+            setKbAction('create')
+          },
+          onAction: target => {
+            setKbTarget(target)
+            setKbAction('manage')
+          },
+          t,
+        })
         : tab === 'docs'
-          ? h(DocsTab, { base, search, t })
+          ? h(DocsTab, { base, search, focusId, t })
           : tab === 'wiki'
             ? h(WikiTab, { base, search, openSlug: wikiSlug, t })
             : tab === 'graph'
@@ -1615,6 +1195,43 @@ function KnowledgePanelPage(props) {
                   setTab('wiki')
                 },
               })
-              : h(GalleryTab, { base, t }),
+              : tab === 'search'
+                ? h(SearchTab, {
+                  base,
+                  t,
+                  onSelectDocument: id => {
+                    setFocusId(id)
+                    setTab('docs')
+                  },
+                })
+                : h(GalleryTab, { base, t }),
+    kbAction === 'create'
+      ? h(KnowledgeBaseDialog, {
+        mode: 'create',
+        onClose: () => setKbAction(''),
+        onDone: message => {
+          setKbAction('')
+          setKbNotice(message)
+          setRevision(current => current + 1)
+        },
+        onError: setKbError,
+        t,
+      })
+      : null,
+    kbAction === 'manage'
+      ? h(KnowledgeBaseDialog, {
+        mode: 'manage',
+        base: kbTarget,
+        onClose: () => setKbAction(''),
+        onDone: (message, refresh) => {
+          setKbAction('')
+          setKbNotice(message)
+          if (refresh !== false)
+            setRevision(current => current + 1)
+        },
+        onError: setKbError,
+        t,
+      })
+      : null,
   )
 }
