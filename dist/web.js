@@ -138,8 +138,19 @@ window.__ModuleLoader__.load({
         'tab.gallery': '画廊',
         'header.base': '知识库',
         'header.search': '搜索文件名',
+        'header.searchBases': '搜索知识库',
         'header.refresh': '刷新',
         'header.settings': '插件配置',
+        'kb.back': '知识库列表',
+        'kb.empty': '还没有可见的知识库',
+        'kb.noDescription': '暂无描述',
+        'kb.documents': '{count} 个文档',
+        'kb.open': '打开',
+        'kb.cap.wiki': 'Wiki',
+        'kb.cap.graph': '图谱',
+        'kb.cap.vector': '向量检索',
+        'kb.cap.keyword': '关键词检索',
+        'kb.cap.faq': '问答',
         'common.loading': '加载中…',
         'common.retry': '重试',
         'common.empty': '暂无内容',
@@ -206,8 +217,19 @@ window.__ModuleLoader__.load({
         'tab.gallery': 'Gallery',
         'header.base': 'Knowledge base',
         'header.search': 'Search file names',
+        'header.searchBases': 'Search knowledge bases',
         'header.refresh': 'Refresh',
         'header.settings': 'Plugin settings',
+        'kb.back': 'Knowledge bases',
+        'kb.empty': 'No knowledge base is visible yet',
+        'kb.noDescription': 'No description',
+        'kb.documents': '{count} documents',
+        'kb.open': 'Open',
+        'kb.cap.wiki': 'Wiki',
+        'kb.cap.graph': 'Graph',
+        'kb.cap.vector': 'Vector search',
+        'kb.cap.keyword': 'Keyword search',
+        'kb.cap.faq': 'Q&A',
         'common.loading': 'Loading…',
         'common.retry': 'Retry',
         'common.empty': 'Nothing here yet',
@@ -524,6 +546,18 @@ window.__ModuleLoader__.load({
     .cwkb-panel-button:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); color: var(--dsw-alias-label-primary); }
     .cwkb-panel-button:disabled { opacity: .5; cursor: not-allowed; }
     .cwkb-panel-button-primary { background: var(--dsw-alias-brand-primary); border-color: transparent; color: #fff; }
+    .cwkb-kb-grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 16px; align-content: start; }
+    .cwkb-kb-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; text-align: left; border-radius: 10px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }
+    .cwkb-kb-card:hover { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-layer-2); }
+    .cwkb-kb-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cwkb-kb-icon { flex: none; color: var(--dsw-alias-brand-primary); }
+    .cwkb-kb-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cwkb-kb-desc { font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 18px; }
+    .cwkb-kb-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .cwkb-kb-count { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+    .cwkb-kb-badge { font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 4px; border: .5px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); }
+    .cwkb-kb-badge[data-key="wiki"] { color: var(--dsw-alias-brand-primary); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, transparent); }
+    .cwkb-kb-badge[data-key="graph"] { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 40%, transparent); }
     .cwkb-tabs { display: flex; align-items: stretch; gap: 2px; padding: 0 16px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
     .cwkb-tab { position: relative; height: 38px; padding: 0 14px; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; cursor: pointer; }
     .cwkb-tab:hover { color: var(--dsw-alias-label-primary); }
@@ -669,15 +703,25 @@ window.__ModuleLoader__.load({
     
     /** The panel's toolbar row: the knowledge base picker, the search and the actions. */
     function PanelHeader(props) {
-      const { bases, baseId, onBaseChange, search, onSearch, onRefresh, loading, t } = props
+      const { bases, base, baseId, onBaseChange, onBack, search, onSearch, onRefresh, loading, t } = props
       return h('div', { className: 'cwkb-panel-header' },
-        h('h2', { className: 'cwkb-panel-title' }, t('panel.label')),
-        h('select', {
-          className: 'cwkb-panel-select',
-          value: baseId,
-          'aria-label': t('header.base'),
-          onChange: event => onBaseChange(event.target.value),
-        }, bases.map(base => h('option', { key: base.id, value: base.id }, base.name || base.id))),
+        base
+          ? h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            title: t('kb.back'),
+            onClick: onBack,
+          }, `‹ ${t('kb.back')}`)
+          : null,
+        h('h2', { className: 'cwkb-panel-title' }, base ? (base.name || base.id) : t('panel.label')),
+        base
+          ? h('select', {
+            className: 'cwkb-panel-select',
+            value: baseId,
+            'aria-label': t('header.base'),
+            onChange: event => onBaseChange(event.target.value),
+          }, bases.map(candidate => h('option', { key: candidate.id, value: candidate.id }, candidate.name || candidate.id)))
+          : null,
         h('input', {
           className: 'cwkb-panel-search',
           type: 'search',
@@ -693,6 +737,73 @@ window.__ModuleLoader__.load({
           disabled: loading,
           onClick: onRefresh,
         }, t('header.refresh')),
+      )
+    }
+    
+    /** The folder glyph of a knowledge base card. */
+    function FolderIcon(props) {
+      return h('svg', {
+        className: 'cwkb-kb-icon',
+        viewBox: '0 0 24 24',
+        width: props?.size ?? 22,
+        height: props?.size ?? 22,
+        'aria-hidden': 'true',
+      }, h('path', {
+        d: 'M3 6.8A1.8 1.8 0 0 1 4.8 5h3.9c.5 0 1 .2 1.3.6l1.1 1.1c.3.4.8.6 1.3.6h6.8A1.8 1.8 0 0 1 21 9.1v8.1a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 17.2V6.8Z',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: '1.4',
+        strokeLinejoin: 'round',
+      }))
+    }
+    
+    /** The capability badges of one knowledge base. */
+    function CapabilityBadges(props) {
+      const { base, t } = props
+      const capabilities = base?.capabilities ?? {}
+      const order = [
+        ['wiki', 'kb.cap.wiki'],
+        ['graph', 'kb.cap.graph'],
+        ['vector', 'kb.cap.vector'],
+        ['keyword', 'kb.cap.keyword'],
+        ['faq', 'kb.cap.faq'],
+      ]
+      return order
+        .filter(([key]) => capabilities[key] === true)
+        .map(([key, label]) => h('span', { key, className: 'cwkb-kb-badge', 'data-key': key }, t(label)))
+    }
+    
+    /**
+     * The first screen of the panel: the knowledge bases themselves, shown as
+     * folders. Opening one enters the documents, wiki, graph and gallery of that
+     * knowledge base, the way the WeKnora knowledge base page works.
+     */
+    function KnowledgeBaseGrid(props) {
+      const { bases, keyword, onOpen, t } = props
+      const needle = (keyword ?? '').trim().toLowerCase()
+      const list = (bases ?? []).filter(base => needle === ''
+        || `${base?.name ?? ''} ${base?.description ?? ''}`.toLowerCase().includes(needle))
+      if (list.length === 0)
+        return h('div', { className: 'cwkb-center' }, t('kb.empty'))
+      return h('div', { className: 'cwkb-kb-grid' },
+        list.map(base => h('button', {
+          key: base.id,
+          type: 'button',
+          className: 'cwkb-kb-card',
+          title: t('kb.open'),
+          onClick: () => onOpen(base.id),
+        },
+          h('div', { className: 'cwkb-kb-card-head' },
+            h(FolderIcon, null),
+            h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
+          ),
+          h('div', { className: 'cwkb-kb-desc' }, base.description || t('kb.noDescription')),
+          h('div', { className: 'cwkb-kb-meta' },
+            h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
+            h('span', { className: 'cwkb-panel-spacer' }),
+            h(CapabilityBadges, { base, t }),
+          ),
+        )),
       )
     }
     
@@ -1838,7 +1949,7 @@ window.__ModuleLoader__.load({
               return
             const list = Array.isArray(value.knowledgeBases) ? value.knowledgeBases : []
             setBases(list)
-            setBaseId(current => (current !== '' && list.some(base => base.id === current) ? current : (list[0]?.id ?? '')))
+            setBaseId(current => (current !== '' && list.some(base => base.id === current) ? current : ''))
             setError('')
           })
           .catch(failure => {
@@ -1855,13 +1966,27 @@ window.__ModuleLoader__.load({
       }, [revision])
     
       const base = (bases ?? []).find(candidate => candidate.id === baseId) ?? null
-      const searchPlaceholder = tab === 'wiki' ? t('wiki.search') : t('header.search')
+      const searchPlaceholder = base
+        ? (tab === 'wiki' ? t('wiki.search') : t('header.search'))
+        : t('header.searchBases')
+      /** Entering a knowledge base clears the search, which meant something else. */
+      const openBase = (id) => {
+        setBaseId(id)
+        setSearch('')
+      }
+      /** Leaving a knowledge base returns to the folder list. */
+      const closeBase = () => {
+        setBaseId('')
+        setSearch('')
+      }
     
       return h('div', { className: 'cwkb-panel' },
         h(PanelHeader, {
           bases: bases ?? [],
+          base,
           baseId,
-          onBaseChange: setBaseId,
+          onBaseChange: openBase,
+          onBack: closeBase,
           search,
           onSearch: setSearch,
           onRefresh: () => setRevision(current => current + 1),
@@ -1869,14 +1994,14 @@ window.__ModuleLoader__.load({
           searchPlaceholder,
           t,
         }),
-        h(PanelTabs, { tab, onTab: setTab, t }),
+        base === null ? null : h(PanelTabs, { tab, onTab: setTab, t }),
         error
           ? h(Notice, { kind: 'error' }, `${t('error.title')}: ${error}`)
           : null,
         bases === null
           ? h('div', { className: 'cwkb-center' }, t('common.loading'))
           : base === null
-            ? h('div', { className: 'cwkb-center' }, t('common.empty'))
+            ? h(KnowledgeBaseGrid, { bases: bases ?? [], keyword: search, onOpen: openBase, t })
             : tab === 'docs'
               ? h(DocsTab, { base, search, t })
               : tab === 'wiki'

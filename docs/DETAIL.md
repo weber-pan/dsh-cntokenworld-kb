@@ -1,6 +1,8 @@
 # Knowledge base
 
-The **Knowledge base** entry in the left sidebar. Clicking it opens a full panel on the right, shaped like the WeKnora knowledge base workbench:
+The **Knowledge base** entry in the left sidebar. Clicking it opens a full panel on the right, shaped like the WeKnora knowledge base workbench.
+
+**The first screen is the list of knowledge base folders**: every knowledge base is a card with its name, description, document count and the badges of the capabilities it enables; clicking a card enters that knowledge base. Inside a knowledge base the header shows its name, a back button (`‹ Knowledge bases`) and a drop-down that switches between knowledge bases.
 
 | Tab | Contents |
 | --- | --- |
@@ -9,7 +11,7 @@ The **Knowledge base** entry in the left sidebar. Clicking it opens a full panel
 | Graph | The wiki link graph (a d3-force simulation: nodes can be dragged, the view zooms and pans, and clicking a node opens the matching wiki page) and the entity relation graph |
 | Gallery | The image assets of the knowledge base, with keyword filtering and a lightbox preview |
 
-The panel header switches knowledge bases, searches files and refreshes.
+The panel header searches and refreshes; while the folder list is shown the search box filters the knowledge bases by name.
 
 ## File preview
 
