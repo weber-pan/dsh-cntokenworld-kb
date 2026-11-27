@@ -17,7 +17,7 @@ const PANEL_CSS = `
   --cwkb-accent-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
   --cwkb-accent-line: color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);
   --cwkb-surface: var(--dsw-alias-card-fill);
-  --cwkb-inset: var(--dsw-alias-bg-skeleton, var(--dsw-alias-bg-layer-1));
+  --cwkb-inset: var(--dsw-alias-card-fill);
   --cwkb-field: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
   --cwkb-graph-edge: rgba(140, 150, 170, .26);
   --cwkb-graph-edge-active: rgba(47, 111, 237, .75);

@@ -966,7 +966,7 @@ window.__ModuleLoader__.load({
       --cwkb-accent-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
       --cwkb-accent-line: color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);
       --cwkb-surface: var(--dsw-alias-card-fill);
-      --cwkb-inset: var(--dsw-alias-bg-skeleton, var(--dsw-alias-bg-layer-1));
+      --cwkb-inset: var(--dsw-alias-card-fill);
       --cwkb-field: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
       --cwkb-graph-edge: rgba(140, 150, 170, .26);
       --cwkb-graph-edge-active: rgba(47, 111, 237, .75);
@@ -4010,9 +4010,9 @@ window.__ModuleLoader__.load({
     .cwkb-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 32px; cursor: pointer; }
     .cwkb-switch-row span { color: var(--dsw-alias-label-primary); font-size: 13px; }
     .cwkb-switch { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: var(--dsw-alias-border-l2); position: relative; cursor: pointer; transition: background .15s ease; flex: none; margin: 0; }
-    .cwkb-switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-label-on-color); top: 2px; left: 2px; transition: transform .15s ease; box-shadow: var(--dsw-elevation-soft); }
+    .cwkb-switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-bg-layer-1); top: 2px; left: 2px; transition: transform .15s ease, background .15s ease; box-shadow: var(--dsw-elevation-soft); }
     .cwkb-switch:checked { background: var(--dsw-alias-state-business-primary); }
-    .cwkb-switch:checked::after { transform: translateX(16px); }
+    .cwkb-switch:checked::after { transform: translateX(16px); background: var(--dsw-alias-label-on-color); }
     .cwkb-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 0; }
     .cwkb-btn { height: 32px; padding: 0 14px; border: .5px solid transparent; border-radius: var(--dsw-radius-sm); font: inherit; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
     .cwkb-btn:disabled { cursor: not-allowed; opacity: .55; }
