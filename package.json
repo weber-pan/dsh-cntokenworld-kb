@@ -1,9 +1,9 @@
 {
   "name": "dsh-cntokenworld-kb",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
-  "description": "CntokenWorld knowledge base tools for DeepSeek Harness: a sidebar knowledge base panel with documents (click to preview), wiki, an animated graph and gallery, plus semantic search, document reading and cited answers.",
+  "description": "CntokenWorld knowledge base tools for DeepSeek Harness: a sidebar knowledge base panel with documents (click to preview, upload documents, import pages and edit Markdown), wiki, an animated graph and gallery, plus semantic search, document reading and cited answers.",
   "main": "./dist/index.js",
   "exports": {
     ".": "./dist/index.js",

@@ -46,6 +46,7 @@ const DICT = {
     'common.copy': '复制链接',
     'common.copied': '已复制',
     'common.unknown': '未知',
+    'common.confirm': '确定',
     'docs.hint': '点击文件可预览原文件内容',
     'docs.summary': '摘要',
     'docs.preview': '文件预览',
@@ -61,6 +62,26 @@ const DICT = {
     'docs.segments': '共 {count} 个分段',
     'docs.empty': '这个知识库里还没有文件',
     'docs.noSelection': '在左侧选择一个文件查看详情',
+    'docs.add': '添加文档',
+    'docs.addFile': '上传文档',
+    'docs.addFolder': '上传文件夹',
+    'docs.addUrl': '导入网页',
+    'docs.addManual': '在线编辑',
+    'docs.uploading': '正在上传 {current}/{total}：{name}',
+    'docs.uploaded': '已上传 {count} 个文件',
+    'docs.uploadFailed': '上传失败：{name} — {reason}',
+    'docs.tooLarge': '文件超过 50 MB，无法上传',
+    'docs.urlTitle': '导入网页',
+    'docs.urlLabel': '网页地址',
+    'docs.urlPlaceholder': '请输入网页 URL，例如：https://example.com',
+    'docs.urlHint': '服务端会抓取该网页并解析其中的文本内容',
+    'docs.manualTitle': '在线编辑 Markdown 知识',
+    'docs.manualName': '标题',
+    'docs.manualPlaceholder': '支持 Markdown 语法，可使用 # 标题、列表、代码块等',
+    'docs.manualDraft': '存为草稿',
+    'docs.manualPublish': '发布入库',
+    'docs.manualEmpty': '请先输入标题和内容',
+    'docs.inProgress': '正在上传…',
     'wiki.search': '搜索 Wiki 页面',
     'wiki.all': '全部',
     'wiki.index': '索引',
@@ -125,6 +146,7 @@ const DICT = {
     'common.copy': 'Copy link',
     'common.copied': 'Copied',
     'common.unknown': 'Unknown',
+    'common.confirm': 'Confirm',
     'docs.hint': 'Click a file to preview it',
     'docs.summary': 'Summary',
     'docs.preview': 'File preview',
@@ -140,6 +162,26 @@ const DICT = {
     'docs.segments': '{count} segments',
     'docs.empty': 'This knowledge base has no files yet',
     'docs.noSelection': 'Pick a file on the left to see its details',
+    'docs.add': 'Add document',
+    'docs.addFile': 'Upload a file',
+    'docs.addFolder': 'Upload a folder',
+    'docs.addUrl': 'Import a web page',
+    'docs.addManual': 'Write online',
+    'docs.uploading': 'Uploading {current}/{total}: {name}',
+    'docs.uploaded': '{count} file(s) uploaded',
+    'docs.uploadFailed': 'Upload failed: {name} — {reason}',
+    'docs.tooLarge': 'The file is larger than 50 MB and cannot be uploaded',
+    'docs.urlTitle': 'Import a web page',
+    'docs.urlLabel': 'Page address',
+    'docs.urlPlaceholder': 'Enter the page URL, for example https://example.com',
+    'docs.urlHint': 'The service fetches the page and parses its text',
+    'docs.manualTitle': 'Write a Markdown document',
+    'docs.manualName': 'Title',
+    'docs.manualPlaceholder': 'Markdown is supported: # headings, lists, code blocks',
+    'docs.manualDraft': 'Save as draft',
+    'docs.manualPublish': 'Publish',
+    'docs.manualEmpty': 'Enter a title and some content first',
+    'docs.inProgress': 'Uploading…',
     'wiki.search': 'Search wiki pages',
     'wiki.all': 'All',
     'wiki.index': 'Index',
@@ -229,6 +271,46 @@ async function bridgeBlob(path) {
   }
   const blob = await response.blob()
   return { url: URL.createObjectURL(blob), contentType, blob }
+}
+
+/**
+ * Send one file to the host bridge. The bytes travel as the raw request body
+ * and the name as a header, so the host can forward them to the service
+ * without a multipart parser in the browser.
+ * @param {File} file - the file the user picked.
+ * @param {object} options - the upload options.
+ * @param {string} options.knowledgeBaseId - the target knowledge base.
+ * @param {string} [options.displayName] - the folder-relative path.
+ * @returns {Promise<object>} the created document.
+ */
+async function bridgeUploadFile(file, options) {
+  const headers = {
+    'content-type': file.type || 'application/octet-stream',
+    'x-cwkb-kb': encodeURIComponent(options.knowledgeBaseId),
+    'x-cwkb-name': encodeURIComponent(file.name),
+    'x-cwkb-type': encodeURIComponent(file.type || 'application/octet-stream'),
+  }
+  if (typeof options.displayName === 'string' && options.displayName !== '')
+    headers['x-cwkb-display'] = encodeURIComponent(options.displayName)
+  const response = await fetch(new URL(`${BRIDGE_PATH}/upload-file`, document.baseURI).toString(), {
+    method: 'POST',
+    headers,
+    body: file,
+    signal: AbortSignal.timeout(300000),
+  })
+  const text = await response.text()
+  let payload
+  try {
+    payload = JSON.parse(text)
+  }
+  catch {
+    throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}）`)
+  }
+  if (!response.ok)
+    throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}）`)
+  if (payload?.ok === false)
+    throw new Error(payload?.error ?? '宿主桥接请求失败')
+  return payload?.value ?? {}
 }
 
 /** Format a byte count the way the file list shows it. */

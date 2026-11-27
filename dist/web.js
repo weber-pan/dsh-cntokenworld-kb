@@ -162,6 +162,7 @@ window.__ModuleLoader__.load({
         'common.copy': '复制链接',
         'common.copied': '已复制',
         'common.unknown': '未知',
+        'common.confirm': '确定',
         'docs.hint': '点击文件可预览原文件内容',
         'docs.summary': '摘要',
         'docs.preview': '文件预览',
@@ -177,6 +178,26 @@ window.__ModuleLoader__.load({
         'docs.segments': '共 {count} 个分段',
         'docs.empty': '这个知识库里还没有文件',
         'docs.noSelection': '在左侧选择一个文件查看详情',
+        'docs.add': '添加文档',
+        'docs.addFile': '上传文档',
+        'docs.addFolder': '上传文件夹',
+        'docs.addUrl': '导入网页',
+        'docs.addManual': '在线编辑',
+        'docs.uploading': '正在上传 {current}/{total}：{name}',
+        'docs.uploaded': '已上传 {count} 个文件',
+        'docs.uploadFailed': '上传失败：{name} — {reason}',
+        'docs.tooLarge': '文件超过 50 MB，无法上传',
+        'docs.urlTitle': '导入网页',
+        'docs.urlLabel': '网页地址',
+        'docs.urlPlaceholder': '请输入网页 URL，例如：https://example.com',
+        'docs.urlHint': '服务端会抓取该网页并解析其中的文本内容',
+        'docs.manualTitle': '在线编辑 Markdown 知识',
+        'docs.manualName': '标题',
+        'docs.manualPlaceholder': '支持 Markdown 语法，可使用 # 标题、列表、代码块等',
+        'docs.manualDraft': '存为草稿',
+        'docs.manualPublish': '发布入库',
+        'docs.manualEmpty': '请先输入标题和内容',
+        'docs.inProgress': '正在上传…',
         'wiki.search': '搜索 Wiki 页面',
         'wiki.all': '全部',
         'wiki.index': '索引',
@@ -241,6 +262,7 @@ window.__ModuleLoader__.load({
         'common.copy': 'Copy link',
         'common.copied': 'Copied',
         'common.unknown': 'Unknown',
+        'common.confirm': 'Confirm',
         'docs.hint': 'Click a file to preview it',
         'docs.summary': 'Summary',
         'docs.preview': 'File preview',
@@ -256,6 +278,26 @@ window.__ModuleLoader__.load({
         'docs.segments': '{count} segments',
         'docs.empty': 'This knowledge base has no files yet',
         'docs.noSelection': 'Pick a file on the left to see its details',
+        'docs.add': 'Add document',
+        'docs.addFile': 'Upload a file',
+        'docs.addFolder': 'Upload a folder',
+        'docs.addUrl': 'Import a web page',
+        'docs.addManual': 'Write online',
+        'docs.uploading': 'Uploading {current}/{total}: {name}',
+        'docs.uploaded': '{count} file(s) uploaded',
+        'docs.uploadFailed': 'Upload failed: {name} — {reason}',
+        'docs.tooLarge': 'The file is larger than 50 MB and cannot be uploaded',
+        'docs.urlTitle': 'Import a web page',
+        'docs.urlLabel': 'Page address',
+        'docs.urlPlaceholder': 'Enter the page URL, for example https://example.com',
+        'docs.urlHint': 'The service fetches the page and parses its text',
+        'docs.manualTitle': 'Write a Markdown document',
+        'docs.manualName': 'Title',
+        'docs.manualPlaceholder': 'Markdown is supported: # headings, lists, code blocks',
+        'docs.manualDraft': 'Save as draft',
+        'docs.manualPublish': 'Publish',
+        'docs.manualEmpty': 'Enter a title and some content first',
+        'docs.inProgress': 'Uploading…',
         'wiki.search': 'Search wiki pages',
         'wiki.all': 'All',
         'wiki.index': 'Index',
@@ -345,6 +387,46 @@ window.__ModuleLoader__.load({
       }
       const blob = await response.blob()
       return { url: URL.createObjectURL(blob), contentType, blob }
+    }
+    
+    /**
+     * Send one file to the host bridge. The bytes travel as the raw request body
+     * and the name as a header, so the host can forward them to the service
+     * without a multipart parser in the browser.
+     * @param {File} file - the file the user picked.
+     * @param {object} options - the upload options.
+     * @param {string} options.knowledgeBaseId - the target knowledge base.
+     * @param {string} [options.displayName] - the folder-relative path.
+     * @returns {Promise<object>} the created document.
+     */
+    async function bridgeUploadFile(file, options) {
+      const headers = {
+        'content-type': file.type || 'application/octet-stream',
+        'x-cwkb-kb': encodeURIComponent(options.knowledgeBaseId),
+        'x-cwkb-name': encodeURIComponent(file.name),
+        'x-cwkb-type': encodeURIComponent(file.type || 'application/octet-stream'),
+      }
+      if (typeof options.displayName === 'string' && options.displayName !== '')
+        headers['x-cwkb-display'] = encodeURIComponent(options.displayName)
+      const response = await fetch(new URL(`${BRIDGE_PATH}/upload-file`, document.baseURI).toString(), {
+        method: 'POST',
+        headers,
+        body: file,
+        signal: AbortSignal.timeout(300000),
+      })
+      const text = await response.text()
+      let payload
+      try {
+        payload = JSON.parse(text)
+      }
+      catch {
+        throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}）`)
+      }
+      if (!response.ok)
+        throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}）`)
+      if (payload?.ok === false)
+        throw new Error(payload?.error ?? '宿主桥接请求失败')
+      return payload?.value ?? {}
     }
     
     /** Format a byte count the way the file list shows it. */
@@ -633,6 +715,23 @@ window.__ModuleLoader__.load({
     .cwkb-lightbox-image { max-width: 100%; max-height: 68vh; object-fit: contain; border-radius: 8px; background: #000; }
     .cwkb-lightbox-bar { display: flex; align-items: center; gap: 12px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
     .cwkb-lightbox-close { margin-left: auto; }
+    .cwkb-hidden-input { display: none; }
+    .cwkb-add { position: relative; }
+    .cwkb-add-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 168px; display: flex; flex-direction: column; padding: 4px; border-radius: 8px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-overlay); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+    .cwkb-add-menu button { padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .cwkb-add-menu button:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent); }
+    .cwkb-modal-mask { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, .45); }
+    .cwkb-modal { width: min(92vw, 620px); max-height: 86vh; display: flex; flex-direction: column; border-radius: 12px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); box-shadow: 0 16px 48px rgba(0, 0, 0, .28); }
+    .cwkb-modal-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
+    .cwkb-modal-title { margin: 0; font-size: 14px; font-weight: 600; flex: 1 1 auto; }
+    .cwkb-modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .cwkb-modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: .5px solid var(--dsw-alias-border-l2); }
+    .cwkb-field { display: flex; flex-direction: column; gap: 6px; }
+    .cwkb-field-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+    .cwkb-input, .cwkb-textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: .5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
+    .cwkb-input:focus, .cwkb-textarea:focus { border-color: var(--dsw-alias-brand-primary); }
+    .cwkb-textarea { min-height: 220px; resize: vertical; line-height: 1.6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .cwkb-hint { margin: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.6; }
     @media (max-width: 900px) { .cwkb-panel-body { flex-direction: column; } .cwkb-list-pane { width: 100%; max-height: 42%; border-right: 0; border-bottom: .5px solid var(--dsw-alias-border-l2); } }
     `
     
@@ -699,6 +798,30 @@ window.__ModuleLoader__.load({
     /** A short notice used for empty and error states. */
     function Notice(props) {
       return h('div', { className: 'cwkb-notice', 'data-kind': props?.kind ?? 'info' }, props?.children)
+    }
+    
+    /**
+     * The small dialog the panel uses for the two text-driven imports: a web
+     * address and a Markdown document typed in place.
+     * @param {object} props - the component's properties.
+     * @returns {object} the React element of the dialog.
+     */
+    function PanelModal(props) {
+      const { title, onClose, children, footer } = props
+      return h('div', { className: 'cwkb-modal-mask', onClick: onClose },
+        h('div', { className: 'cwkb-modal', onClick: event => event.stopPropagation() },
+          h('div', { className: 'cwkb-modal-head' },
+            h('h3', { className: 'cwkb-modal-title' }, title),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              title: props.t?.('common.close'),
+              onClick: onClose,
+            }, '×'),
+          ),
+          h('div', { className: 'cwkb-modal-body' }, children),
+          footer ? h('div', { className: 'cwkb-modal-foot' }, footer) : null,
+        ))
     }
     
     /** The panel's toolbar row: the knowledge base picker, the search and the actions. */
@@ -905,6 +1028,23 @@ window.__ModuleLoader__.load({
       const [preview, setPreview] = useState(null)
       /** The object URL of the previewed file, so it can be released again. */
       const previewUrl = useRef('')
+      /** The "add document" menu and the dialog it opens. */
+      const [menuOpen, setMenuOpen] = useState(false)
+      const [modal, setModal] = useState('')
+      /** The upload progress and the messages it leaves behind. */
+      const [uploading, setUploading] = useState(null)
+      const [uploadErrors, setUploadErrors] = useState([])
+      const [uploadNote, setUploadNote] = useState('')
+      /** The text of the two dialogs. */
+      const [urlValue, setUrlValue] = useState('')
+      const [urlTitle, setUrlTitle] = useState('')
+      const [manualTitle, setManualTitle] = useState('')
+      const [manualContent, setManualContent] = useState('')
+      /** The hidden file pickers: one for files, one for a folder. */
+      const fileInput = useRef(null)
+      const folderInput = useRef(null)
+      /** Bumped after an upload so the list reloads. */
+      const [reload, setReload] = useState(0)
     
       useEffect(() => () => {
         if (previewUrl.current)
@@ -933,7 +1073,108 @@ window.__ModuleLoader__.load({
               setLoading(false)
           })
         return () => { cancelled = true }
-      }, [base?.id, page, keyword])
+      }, [base?.id, page, keyword, reload])
+    
+      /**
+       * Send the picked files to the knowledge base, one after the other. The
+       * service ingests a document per request, so the files queue up instead of
+       * racing each other.
+       * @param {FileList} files - the files the user picked.
+       * @param {boolean} asFolder - whether the folder path is kept.
+       * @returns {Promise<void>} resolves when every file was sent.
+       */
+      const uploadFiles = async (files, asFolder) => {
+        const list = Array.from(files ?? [])
+        if (list.length === 0)
+          return
+        setUploadErrors([])
+        setUploadNote('')
+        const failures = []
+        let sent = 0
+        for (const file of list) {
+          if (file.size > 50 * 1024 * 1024) {
+            failures.push(t('docs.uploadFailed', { name: file.name, reason: t('docs.tooLarge') }))
+            continue
+          }
+          setUploading({ current: sent + 1, total: list.length, name: file.name })
+          try {
+            await bridgeUploadFile(file, {
+              knowledgeBaseId: base.id,
+              displayName: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
+            })
+            sent += 1
+          }
+          catch (failure) {
+            failures.push(t('docs.uploadFailed', { name: file.name, reason: failure?.message ?? String(failure) }))
+          }
+        }
+        setUploading(null)
+        setUploadErrors(failures)
+        if (sent > 0) {
+          setUploadNote(t('docs.uploaded', { count: sent }))
+          setReload(value => value + 1)
+        }
+      }
+    
+      /**
+       * Hand the files of a picker to the upload queue and reset the picker, so
+       * the same file can be picked again later.
+       * @param {object} event - the change event of the file input.
+       * @param {boolean} asFolder - whether the folder path is kept.
+       */
+      const onFilesPicked = (event, asFolder) => {
+        const files = event.target.files
+        event.target.value = ''
+        uploadFiles(files, asFolder)
+      }
+    
+      /** Import a web page as a document of the knowledge base. */
+      const importUrl = () => {
+        const url = urlValue.trim()
+        if (url === '')
+          return
+        setUploadErrors([])
+        bridgeRead('upload-url', { knowledgeBaseId: base.id, url, title: urlTitle.trim() === '' ? undefined : urlTitle.trim() })
+          .then(() => {
+            setModal('')
+            setUrlValue('')
+            setUrlTitle('')
+            setUploadNote(t('docs.uploaded', { count: 1 }))
+            setReload(value => value + 1)
+          })
+          .catch(failure => setUploadErrors([failure?.message ?? String(failure)]))
+      }
+    
+      /**
+       * Create a document from the Markdown typed in the dialog.
+       * @param {string} status - `draft` keeps it out of the index.
+       */
+      const createManual = (status) => {
+        const title = manualTitle.trim()
+        if (title === '' || manualContent.trim() === '') {
+          setUploadErrors([t('docs.manualEmpty')])
+          return
+        }
+        setUploadErrors([])
+        bridgeRead('manual-document', { knowledgeBaseId: base.id, title, content: manualContent, status })
+          .then(() => {
+            setModal('')
+            setManualTitle('')
+            setManualContent('')
+            setUploadNote(t('docs.uploaded', { count: 1 }))
+            setReload(value => value + 1)
+          })
+          .catch(failure => setUploadErrors([failure?.message ?? String(failure)]))
+      }
+    
+      /** Close the "add document" menu when the click lands outside of it. */
+      useEffect(() => {
+        if (!menuOpen)
+          return undefined
+        const close = () => setMenuOpen(false)
+        document.addEventListener('mousedown', close)
+        return () => document.removeEventListener('mousedown', close)
+      }, [menuOpen])
     
       /**
        * Fetch the original file and show what the browser can render of it.
@@ -1030,9 +1271,53 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cwkb-list-pane' },
           h('div', { className: 'cwkb-list-head' },
             h('span', null, t('common.total', { count: total })),
+            h('span', { className: 'cwkb-panel-spacer' }),
+            h('div', { className: 'cwkb-add' },
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-primary',
+                disabled: uploading !== null,
+                onClick: () => setMenuOpen(value => !value),
+              }, `+ ${t('docs.add')}`),
+              menuOpen
+                ? h('div', { className: 'cwkb-add-menu' },
+                  h('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setMenuOpen(false)
+                      fileInput.current?.click()
+                    },
+                  }, t('docs.addFile')),
+                  h('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setMenuOpen(false)
+                      folderInput.current?.click()
+                    },
+                  }, t('docs.addFolder')),
+                  h('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setMenuOpen(false)
+                      setModal('url')
+                    },
+                  }, t('docs.addUrl')),
+                  h('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setMenuOpen(false)
+                      setModal('manual')
+                    },
+                  }, t('docs.addManual')),
+                )
+                : null,
+            ),
           ),
           h('div', { className: 'cwkb-list-scroll' },
             error ? h(Notice, { kind: 'error' }, error) : null,
+            uploading ? h(Notice, null, t('docs.uploading', { current: uploading.current, total: uploading.total, name: uploading.name })) : null,
+            uploadNote && uploadErrors.length === 0 ? h(Notice, null, uploadNote) : null,
+            uploadErrors.map((message, index) => h(Notice, { key: `upload-error-${index}`, kind: 'error' }, message)),
             !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
             !error && !loading && list.length === 0 ? h(Notice, null, t('docs.empty')) : null,
             list.map(item => h('button', {
@@ -1126,6 +1411,65 @@ window.__ModuleLoader__.load({
             )
             : null,
         ),
+        h('input', {
+          ref: fileInput,
+          type: 'file',
+          multiple: true,
+          className: 'cwkb-hidden-input',
+          onChange: event => onFilesPicked(event, false),
+        }),
+        h('input', {
+          ref: folderInput,
+          type: 'file',
+          multiple: true,
+          webkitdirectory: '',
+          className: 'cwkb-hidden-input',
+          onChange: event => onFilesPicked(event, true),
+        }),
+        modal === 'url'
+          ? h(PanelModal, { title: t('docs.urlTitle'), onClose: () => setModal(''), t },
+            h('label', { className: 'cwkb-field' },
+              h('span', { className: 'cwkb-field-label' }, t('docs.urlLabel')),
+              h('input', {
+                className: 'cwkb-input',
+                type: 'text',
+                value: urlValue,
+                placeholder: t('docs.urlPlaceholder'),
+                onChange: event => setUrlValue(event.target.value),
+              }),
+            ),
+            h('p', { className: 'cwkb-hint' }, t('docs.urlHint')),
+            h('div', { className: 'cwkb-modal-foot' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: importUrl }, t('common.confirm')),
+            ),
+          )
+          : null,
+        modal === 'manual'
+          ? h(PanelModal, { title: t('docs.manualTitle'), onClose: () => setModal(''), t },
+            h('label', { className: 'cwkb-field' },
+              h('span', { className: 'cwkb-field-label' }, t('docs.manualName')),
+              h('input', {
+                className: 'cwkb-input',
+                type: 'text',
+                value: manualTitle,
+                onChange: event => setManualTitle(event.target.value),
+              }),
+            ),
+            h('textarea', {
+              className: 'cwkb-textarea',
+              rows: 12,
+              value: manualContent,
+              placeholder: t('docs.manualPlaceholder'),
+              onChange: event => setManualContent(event.target.value),
+            }),
+            h('div', { className: 'cwkb-modal-foot' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => createManual('draft') }, t('docs.manualDraft')),
+              h('button', { type: 'button', className: 'cwkb-panel-button cwkb-panel-button-primary', onClick: () => createManual('publish') }, t('docs.manualPublish')),
+            ),
+          )
+          : null,
       )
     }
     

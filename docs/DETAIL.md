@@ -13,6 +13,21 @@ The **Knowledge base** entry in the left sidebar. Clicking it opens a full panel
 
 The panel header searches and refreshes; while the folder list is shown the search box filters the knowledge bases by name.
 
+## Adding documents
+
+The **+ Add document** menu in the header of the Documents tab offers four ways to write into the knowledge base; all of them go through the host bridge into the ingest endpoints of the service:
+
+| Entry | What it does |
+| --- | --- |
+| Upload documents | Picks one or more local files and uploads them one after another (the service ingests a single document per request, so the files queue up instead of racing each other); a file above 50 MB is refused with a message |
+| Upload folder | Picks a directory, uploads every file inside it and keeps the directory structure as the folder path |
+| Import web page | Takes a URL, lets the service fetch the page and extract its text (the service applies an SSRF allow list, so hostnames it cannot resolve are rejected and the error is shown as it arrives) |
+| Edit online | Writes a Markdown title and body right in the panel, either as a draft or published into the index |
+
+The document list refreshes itself after a successful upload and the number of uploaded files is reported at the top; a file that fails is listed with its reason and does not stop the others.
+
+The browser never talks to the service directly: the file bytes go to the host bridge (`/api/dsh-cntokenworld-kb/upload-file`), and the host forwards them with the saved credential to `POST /knowledge-bases/:id/knowledge/file` (multipart). The web page import and the online editor use `…/knowledge/url` and `…/knowledge/manual`. The key stays in the host.
+
 ## File preview
 
 Clicking a file in the document list renders the **original file** on the right, not just the parsed text:

@@ -40,8 +40,17 @@ function deadline(signal, timeoutMs) {
     const timeout = AbortSignal.timeout(ms);
     return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
-export class CntokenWorldClient {
-    config;
+/**
+ * The deadline of an upload. A 50 MB file on a slow link needs more than the
+ * 30 s the read paths use, so uploads get their own, longer budget.
+ * @param {number} requestTimeoutMs - the configured request timeout.
+ * @returns {number} the upload timeout in milliseconds.
+ */
+function uploadTimeoutMs(requestTimeoutMs) {
+    const configured = typeof requestTimeoutMs === 'number' && Number.isFinite(requestTimeoutMs) && requestTimeoutMs > 0 ? requestTimeoutMs : 30_000;
+    return Math.max(configured, 180_000);
+}
+export class CntokenWorldClient {    config;
     constructor(config) {
         this.config = config;
     }
@@ -230,6 +239,97 @@ export class CntokenWorldClient {
                 query: input.query,
                 ...input.maxNodes === undefined ? {} : { max_nodes: input.maxNodes },
                 ...input.maxRelations === undefined ? {} : { max_relations: input.maxRelations },
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * Upload one file into a knowledge base. The service expects a multipart
+     * body, so the bytes travel as a Blob and the boundary is left to fetch.
+     * The display name is optional: a folder upload sends the relative path
+     * so the document keeps its place in the tree.
+     * @param {object} input - the upload request.
+     * @param {string} input.knowledgeBaseId - the target knowledge base.
+     * @param {string} input.fileName - the name shown for the document.
+     * @param {Uint8Array} input.bytes - the file content.
+     * @param {string} [input.contentType] - the browser's mime type.
+     * @param {string} [input.displayName] - the folder-relative path.
+     * @param {AbortSignal} [signal] - the caller's cancellation.
+     * @returns {Promise<object>} the created document.
+     */
+    async uploadDocument(input, signal) {
+        this.requireApiKey();
+        const url = this.url(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/knowledge/file`);
+        const form = new FormData();
+        const bytes = input.bytes instanceof Uint8Array ? input.bytes : new Uint8Array(input.bytes ?? []);
+        form.append('file', new Blob([bytes], { type: input.contentType || 'application/octet-stream' }), input.fileName || 'document');
+        if (typeof input.displayName === 'string' && input.displayName !== '')
+            form.append('fileName', input.displayName);
+        let response;
+        try {
+            response = await fetch(url, {
+                method: 'POST',
+                // No content-type here: fetch has to add the multipart boundary.
+                headers: {
+                    'Accept': 'application/json',
+                    'X-API-Key': this.config.apiKey,
+                    ...this.config.tenantId === undefined ? {} : { 'X-Tenant-ID': this.config.tenantId },
+                },
+                body: form,
+                signal: deadline(signal, uploadTimeoutMs(this.config.requestTimeoutMs)),
+            });
+        }
+        catch (cause) {
+            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/file failed: ${describeTransportFailure(cause, signal)}`);
+        }
+        const text = await response.text();
+        if (!response.ok) {
+            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/file failed with HTTP ${response.status}: ${reasonOf(text)}`, response.status);
+        }
+        try {
+            const envelope = JSON.parse(text);
+            return envelope.data ?? envelope;
+        }
+        catch {
+            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/file returned a non-JSON body: ${snippet(text)}`, response.status);
+        }
+    }
+    /**
+     * Import a public web page as a document of a knowledge base.
+     * @param {object} input - the import request.
+     * @param {string} input.knowledgeBaseId - the target knowledge base.
+     * @param {string} input.url - the page to fetch.
+     * @param {string} [input.title] - the document title.
+     * @param {AbortSignal} [signal] - the caller's cancellation.
+     * @returns {Promise<object>} the created document.
+     */
+    async importUrl(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/knowledge/url`, {
+            method: 'POST',
+            body: {
+                url: input.url,
+                ...input.title === undefined || input.title === '' ? {} : { title: input.title },
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * Create a document from Markdown typed in the panel.
+     * @param {object} input - the document request.
+     * @param {string} input.knowledgeBaseId - the target knowledge base.
+     * @param {string} input.title - the document title.
+     * @param {string} input.content - the Markdown body.
+     * @param {string} [input.status] - `draft` keeps it out of the index.
+     * @param {AbortSignal} [signal] - the caller's cancellation.
+     * @returns {Promise<object>} the created document.
+     */
+    async createManualDocument(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/knowledge/manual`, {
+            method: 'POST',
+            body: {
+                title: input.title,
+                content: input.content,
+                status: input.status === 'draft' ? 'draft' : 'publish',
             },
         }, signal);
         return envelope.data ?? {};

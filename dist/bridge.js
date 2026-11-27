@@ -9,6 +9,11 @@
  */
 const BRIDGE_PREFIX = '/api/dsh-cntokenworld-kb';
 const MAX_JSON_BODY_BYTES = 64 * 1024;
+/**
+ * The largest upload the bridge forwards. The service stops at 50 MB, so the
+ * bridge refuses a little earlier and says so in words the panel can show.
+ */
+const MAX_UPLOAD_BYTES = 52 * 1024 * 1024;
 function parseAuthority(authority) {
     try {
         return new URL(`http://${authority}`);
@@ -85,6 +90,42 @@ async function readJsonBody(req) {
     }
     catch {
         return undefined;
+    }
+}
+/**
+ * Read the raw bytes of an upload. The browser sends the file as the body,
+ * so the bridge never has to parse a multipart stream itself.
+ * @param {object} req - the incoming request.
+ * @returns {Promise<{bytes: Uint8Array|null, tooLarge: boolean}>} the bytes.
+ */
+async function readBinaryBody(req) {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+        size += chunk.length;
+        if (size > MAX_UPLOAD_BYTES) {
+            return { bytes: null, tooLarge: true };
+        }
+        chunks.push(chunk);
+    }
+    return { bytes: Buffer.concat(chunks), tooLarge: false };
+}
+/**
+ * Read one bridge header, decoded from the URI encoding the browser used.
+ * @param {object} req - the incoming request.
+ * @param {string} name - the header name.
+ * @returns {string} the decoded value, or an empty string.
+ */
+function readHeader(req, name) {
+    const raw = req.headers[name];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof value !== 'string' || value === '')
+        return '';
+    try {
+        return decodeURIComponent(value);
+    }
+    catch {
+        return value;
     }
 }
 /**
@@ -444,6 +485,87 @@ export function makeBridgeRoutes(getClient, connection) {
                 return failure(error);
             }
         },
+        /**
+         * Upload one file into a knowledge base. The bytes arrive as the raw
+         * request body and the name as a header, so the service's multipart
+         * form is built here, on the side that holds the credential.
+         */
+        async uploadFile(request) {
+            const knowledgeBaseId = readHeader(request, 'x-cwkb-kb');
+            const fileName = readHeader(request, 'x-cwkb-name');
+            const contentType = readHeader(request, 'x-cwkb-type');
+            const displayName = readHeader(request, 'x-cwkb-display');
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (fileName === '')
+                return { ok: false, error: 'file name is required' };
+            const { bytes, tooLarge } = await readBinaryBody(request);
+            if (tooLarge)
+                return { ok: false, error: 'the file is larger than the 50 MB limit of the service' };
+            if (bytes === null || bytes.length === 0)
+                return { ok: false, error: 'the uploaded file is empty' };
+            try {
+                const client = getClient();
+                const document = await client.uploadDocument({
+                    knowledgeBaseId,
+                    fileName,
+                    bytes: new Uint8Array(bytes),
+                    contentType: contentType === '' ? 'application/octet-stream' : contentType,
+                    ...displayName === '' ? {} : { displayName },
+                });
+                return { ok: true, value: { document: toDocumentView(document) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Import a web page as a document of a knowledge base. */
+        async uploadUrl(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const url = optionalText(request?.url);
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (url === undefined)
+                return { ok: false, error: 'url is required' };
+            const title = optionalText(request?.title);
+            try {
+                const client = getClient();
+                const document = await client.importUrl({
+                    knowledgeBaseId,
+                    url,
+                    ...title === undefined ? {} : { title },
+                });
+                return { ok: true, value: { document: toDocumentView(document) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Create a document from Markdown typed in the panel. */
+        async manualDocument(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const title = optionalText(request?.title);
+            const content = typeof request?.content === 'string' ? request.content : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            if (title === undefined)
+                return { ok: false, error: 'title is required' };
+            if (content.trim() === '')
+                return { ok: false, error: 'content is required' };
+            try {
+                const client = getClient();
+                const document = await client.createManualDocument({
+                    knowledgeBaseId,
+                    title,
+                    content,
+                    status: request?.status === 'draft' ? 'draft' : 'publish',
+                });
+                return { ok: true, value: { document: toDocumentView(document) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
     };
     const guard = (req, res) => {
         const rejection = bridgeAuthRejection(req, connection());
@@ -500,6 +622,20 @@ export function makeBridgeRoutes(getClient, connection) {
         jsonRoute('wiki-search', handlers.wikiSearch),
         jsonRoute('gallery', handlers.gallery),
         jsonRoute('graph-search', handlers.graphSearch),
+        jsonRoute('upload-url', handlers.uploadUrl),
+        jsonRoute('manual-document', handlers.manualDocument),
+        {
+            // The bytes of one uploaded file. The browser sends the file as
+            // the raw request body and names it in a header, so no multipart
+            // parser is needed on this side.
+            kind: 'exact',
+            path: `${BRIDGE_PREFIX}/upload-file`,
+            handler: async (req, res) => {
+                if (!guard(req, res))
+                    return;
+                writeJson(res, 200, await handlers.uploadFile(req));
+            },
+        },
         {
             // The stored file behind a document or a gallery image. The
             // browser cannot authenticate against the service's file proxy,
