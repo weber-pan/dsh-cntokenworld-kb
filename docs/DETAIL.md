@@ -90,6 +90,23 @@ The graph runs a real **d3-force** simulation (velocity Verlet integration, repa
 
 The `d3-force`, `d3-quadtree`, `d3-dispatch` and `d3-timer` packages are vendored as UMD builds in `src/client/vendor/d3-force.js`, so no CDN is needed.
 
+## Dark mode
+
+Every colour of the panel and of the plugin settings page comes from the host design system's `--dsw-alias-*` semantic tokens, so both follow the host's light and dark themes:
+
+| Where | The token used |
+| --- | --- |
+| Primary button | `--dsw-alias-button-primary-fill` with `--dsw-alias-label-primary-foreground`, hovering on `--dsw-alias-button-primary-hover` |
+| Secondary and danger buttons | A `--dsw-alias-border-l3` outline, `--dsw-alias-state-error-primary` for danger, `--dsw-alias-interactive-bg-hover-danger` for its hover |
+| Accent (selection, links, icons) | `--dsw-alias-state-business-primary`, which the host swaps for a lighter blue in the dark theme |
+| Hover backgrounds | `--dsw-alias-interactive-bg-hover` and `-hover-solid` |
+| Cards and floating layers | `--dsw-alias-card-fill`, `--dsw-specific-menu` with `--dsw-elevation-prominent` |
+| Masks | `--dsw-alias-bg-mask-1` for the dialogs, `--dsw-alias-bg-mask-photo` for the lightbox |
+| Badges | `--dsw-alias-state-success-primary`, `--dsw-alias-state-warn-primary`, `--dsw-alias-state-error-primary` |
+| Focus ring and radii | `--dsw-focus-ring-width` with `--dsw-focus-ring-color`, `--dsw-radius-*` |
+
+The canvas of the graph cannot use CSS variables directly, so the colours are read from the canvas element while it paints (`--cwkb-graph-edge`, `--cwkb-graph-label` and friends). When the host switches its theme (`body[data-ds-dark-theme]`) the canvas repaints, so the labels and the links stay readable in the dark theme.
+
 ![在插件页面配置 CntokenWorld 知识库工具](preview.svg)
 
 > The panel runs in the browser, but it never holds the API key: the browser only asks the host (`/api/dsh-cntokenworld-kb/*`), and the host reads the knowledge base with the saved credential, so the key is never sent to the frontend.

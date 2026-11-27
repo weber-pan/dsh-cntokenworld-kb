@@ -90,6 +90,23 @@ Wiki 标签页不只是只读浏览，可以直接维护服务端生成的知识
 
 d3 的 `d3-force`、`d3-quadtree`、`d3-dispatch`、`d3-timer` 四个包以 UMD 形式内置在 `src/client/vendor/d3-force.js`，不依赖 CDN。
 
+## 深色模式
+
+面板与插件设置页的颜色全部来自宿主设计系统的 `--dsw-alias-*` 语义 token，因此跟随宿主的浅色 / 深色主题自动切换：
+
+| 位置 | 使用的 token |
+| --- | --- |
+| 主按钮 | `--dsw-alias-button-primary-fill` + `--dsw-alias-label-primary-foreground`，悬停 `--dsw-alias-button-primary-hover` |
+| 次按钮 / 危险按钮 | 描边 `--dsw-alias-border-l3`，危险色 `--dsw-alias-state-error-primary`，悬停 `--dsw-alias-interactive-bg-hover-danger` |
+| 强调色（选中、链接、图标） | `--dsw-alias-state-business-primary`（宿主深色下自动换成更亮的蓝） |
+| 悬停背景 | `--dsw-alias-interactive-bg-hover` / `-hover-solid` |
+| 卡片与浮层 | `--dsw-alias-card-fill`、`--dsw-specific-menu` + `--dsw-elevation-prominent` |
+| 遮罩 | `--dsw-alias-bg-mask-1`（弹窗）、`--dsw-alias-bg-mask-photo`（灯箱） |
+| 徽章 | 成功 `--dsw-alias-state-success-primary`、警告 `--dsw-alias-state-warn-primary`、错误 `--dsw-alias-state-error-primary` |
+| 焦点环与圆角 | `--dsw-focus-ring-width` + `--dsw-focus-ring-color`、`--dsw-radius-*` |
+
+图谱画布的颜色不能直接用 CSS 变量，所以画的时候从画布元素上读 `--cwkb-graph-edge`、`--cwkb-graph-label` 等自定义属性；宿主切换主题（`body[data-ds-dark-theme]`）时画布会重绘，深色下文字与连线依然清晰。
+
 ![在插件页面配置 CntokenWorld 知识库工具](preview.svg)
 
 > 面板本身在浏览器里运行，但它不持有 API Key：浏览器只向宿主发请求（`/api/dsh-cntokenworld-kb/*`），由宿主用已保存的凭据去读知识库，密钥不会下发到前端。

@@ -647,6 +647,12 @@ function drawGraph(canvas, state, view, hover) {
   context.translate(view.x, view.y)
   context.scale(view.scale, view.scale)
   context.lineWidth = 1 / view.scale
+  // The palette follows the host theme: the tokens are read from the canvas
+  // itself, so a light or dark host paints a readable graph.
+  const edgeColor = resolveCssColor(canvas, '--cwkb-graph-edge', 'rgba(140, 150, 170, .26)')
+  const edgeActiveColor = resolveCssColor(canvas, '--cwkb-graph-edge-active', 'rgba(47, 111, 237, .75)')
+  const accentColor = resolveCssColor(canvas, '--cwkb-graph-accent', 'rgba(47, 111, 237, .9)')
+  const labelColor = resolveCssColor(canvas, '--cwkb-graph-label', 'rgba(60, 68, 84, .85)')
   for (const link of simLinks) {
     const source = link.source
     const target = link.target
@@ -655,7 +661,7 @@ function drawGraph(canvas, state, view, hover) {
     const sourceSlug = source.slug ?? source
     const targetSlug = target.slug ?? target
     const lit = hover !== null && (sourceSlug === hover.slug || targetSlug === hover.slug)
-    context.strokeStyle = lit ? 'rgba(47, 111, 237, .75)' : 'rgba(140, 150, 170, .26)'
+    context.strokeStyle = lit ? edgeActiveColor : edgeColor
     context.beginPath()
     context.moveTo(source.x, source.y)
     context.lineTo(target.x, target.y)
@@ -667,13 +673,13 @@ function drawGraph(canvas, state, view, hover) {
     const lit = hover !== null && neighbours.has(node.slug)
     const radius = nodeRadius(node) * (lit ? 1.35 : 1)
     context.beginPath()
-    context.fillStyle = typeColor(node.page_type)
+    context.fillStyle = typeColorResolved(canvas, node.page_type)
     context.globalAlpha = hover === null || lit ? 1 : 0.35
     context.arc(node.x, node.y, radius, 0, Math.PI * 2)
     context.fill()
     context.globalAlpha = 1
     if (node.fx !== null && node.fx !== undefined) {
-      context.strokeStyle = 'rgba(47, 111, 237, .9)'
+      context.strokeStyle = accentColor
       context.lineWidth = 1.5 / view.scale
       context.beginPath()
       context.arc(node.x, node.y, radius + 2.5 / view.scale, 0, Math.PI * 2)
@@ -681,7 +687,7 @@ function drawGraph(canvas, state, view, hover) {
     }
   }
   const maxLinks = simNodes.reduce((max, node) => Math.max(max, Number(node.link_count ?? 0)), 1)
-  context.fillStyle = 'rgba(60, 68, 84, .85)'
+  context.fillStyle = labelColor
   context.font = `${11 / view.scale}px system-ui, -apple-system, sans-serif`
   context.textAlign = 'center'
   for (const node of simNodes) {
@@ -770,6 +776,19 @@ function GraphCanvas(props) {
     canvas.width = Math.floor(size.width * ratio)
     canvas.height = Math.floor(size.height * ratio)
   }, [size.width, size.height])
+
+  // The host switches its theme with an attribute on the body. The canvas
+  // colours are read while drawing, so the picture is repainted when the
+  // theme flips, otherwise a settled graph keeps the old palette.
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined')
+      return undefined
+    const observer = new MutationObserver(() => {
+      drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current)
+    })
+    observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] })
+    return () => observer.disconnect()
+  }, [])
 
   /** The node under the pointer, if any. */
   const nodeAt = (clientX, clientY) => {

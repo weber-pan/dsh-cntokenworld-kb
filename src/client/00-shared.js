@@ -695,20 +695,55 @@ function fileExtension(fileType) {
 /** The wiki page types the panel knows, in the order the filters show them. */
 const WIKI_TYPES = ['index', 'summary', 'entity', 'concept']
 
-/** The colour a wiki page type wears in the graph and in the filters. */
+/** The CSS custom property that carries a wiki page type's colour. */
+const WIKI_TYPE_COLORS = {
+  index: '--cwkb-type-index',
+  summary: '--cwkb-type-summary',
+  entity: '--cwkb-type-entity',
+  concept: '--cwkb-type-concept',
+  other: '--cwkb-type-other',
+}
+
+/**
+ * The colour a wiki page type wears in the graph and in the filters.
+ * It is a custom property reference, so the colour follows the host theme.
+ * @param {string} pageType - the wiki page type.
+ * @returns {string} a CSS colour value.
+ */
 function typeColor(pageType) {
-  switch (String(pageType ?? '')) {
-    case 'index':
-      return '#8b5cf6'
-    case 'summary':
-      return '#2f6fed'
-    case 'entity':
-      return '#22a06b'
-    case 'concept':
-      return '#e8833a'
-    default:
-      return '#8b93a7'
+  const name = WIKI_TYPE_COLORS[String(pageType ?? '')] ?? WIKI_TYPE_COLORS.other
+  return `var(${name})`
+}
+
+/**
+ * Resolve a CSS custom property to the concrete colour the browser paints.
+ * The canvas cannot read custom properties, so the graph asks for them here.
+ * @param {Element} element - the element whose computed style is read.
+ * @param {string} name - the custom property, with or without its dashes.
+ * @param {string} fallback - the colour used when the property is missing.
+ * @returns {string} the resolved colour.
+ */
+function resolveCssColor(element, name, fallback) {
+  if (!element || typeof window === 'undefined' || !window.getComputedStyle)
+    return fallback
+  try {
+    const value = window.getComputedStyle(element).getPropertyValue(name).trim()
+    return value || fallback
+  } catch {
+    return fallback
   }
+}
+
+/**
+ * The colour a wiki page type wears, resolved for the canvas.
+ * @param {Element} element - the element whose computed style is read.
+ * @param {string} pageType - the wiki page type.
+ * @returns {string} the resolved colour.
+ */
+function typeColorResolved(element, pageType) {
+  const name = WIKI_TYPE_COLORS[String(pageType ?? '')] ?? WIKI_TYPE_COLORS.other
+  const fallback = name === WIKI_TYPE_COLORS.other ? '#8b93a7' : '#2f6fed'
+  return resolveCssColor(element, name, fallback)
 }
 
 /**

@@ -64,6 +64,8 @@ dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
 
 渲染与动画依赖全部内置在 `src/client/vendor/`（`d3-force.js` = d3-force/quadtree/dispatch/timer；`docx-preview.js` = jszip + docx-preview），不依赖 CDN。
 
+**深色模式**：面板的颜色全部取自宿主的 `--dsw-alias-*` 语义 token（按钮用 `--dsw-alias-button-primary-fill` + `--dsw-alias-label-primary-foreground`，强调色用 `--dsw-alias-state-business-primary`，悬停用 `--dsw-alias-interactive-bg-hover`，遮罩用 `--dsw-alias-bg-mask-*`，浮层用 `--dsw-specific-menu` + `--dsw-elevation-prominent`），所以跟随宿主主题自动切换；图谱画布的颜色在绘制时从自定义属性读取，主题切换后重绘，文字与连线在深色下依然清晰。
+
 ## 工具
 
 | 工具 | 作用 |
