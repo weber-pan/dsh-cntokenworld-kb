@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "CntokenWorld 知识库",
-    "description": "把 DeepSeek Harness 连接到 CntokenWorld 知识库服务。模型会获得四个只读工具：list_knowledge_bases 列出凭据可见的知识库；search 做向量 + 关键词混合检索，返回带文档 ID 与分数的原文片段；read_document 按顺序重组某篇文档的片段并支持分页；ask 委派服务端 RAG 或 agent 流水线，返回带引用的答案。在插件管理器的插件页里配置服务地址、API Key、知识库范围、工具开关与参数上限，并在插件页展开知识库查看其中已有的文件。插件为只读：不会上传、修改或删除任何文档。API Key 需要服务端具备 retrieve 权限，ask 工具还需要 chat 权限。",
+    "description": "把 DeepSeek Harness 连接到 CntokenWorld 知识库服务。模型会获得四个只读工具：list_knowledge_bases 列出凭据可见的知识库；search 做向量 + 关键词混合检索，返回带文档 ID 与分数的原文片段；read_document 按顺序重组某篇文档的片段并支持分页；ask 委派服务端 RAG 或 agent 流水线，返回带引用的答案。侧边栏新增「知识库图表管理」入口，点击后在右侧展开完整面板：文档列表按后缀显示图标，点击即可预览原文、片段与摘要；Wiki 标签页浏览自动生成的知识库页面并支持全文搜索；图谱标签页绘制 Wiki 链接图谱与实体关系图；画廊标签页展示知识库中的图片资产。服务地址、API Key、知识库范围、工具开关与参数上限仍在插件管理器的插件页里配置。插件为只读：不会上传、修改或删除任何文档。API Key 需要服务端具备 retrieve 权限，ask 工具还需要 chat 权限。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

@@ -36,7 +36,8 @@ function reasonOf(body) {
  * the deadline alone.
  */
 function deadline(signal, timeoutMs) {
-    const timeout = AbortSignal.timeout(timeoutMs);
+    const ms = typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 30_000;
+    const timeout = AbortSignal.timeout(ms);
     return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 export class CntokenWorldClient {
@@ -122,7 +123,12 @@ export class CntokenWorldClient {
     async listKnowledge(input, signal) {
         const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/knowledge`, {
             method: 'GET',
-            query: { page: input.page, page_size: input.pageSize },
+            query: {
+                page: input.page,
+                page_size: input.pageSize,
+                ...input.keyword === undefined ? {} : { keyword: input.keyword },
+                ...input.folderPath === undefined ? {} : { folder_path: input.folderPath },
+            },
         }, signal);
         const documents = Array.isArray(envelope.data) ? envelope.data : [];
         return {
@@ -131,6 +137,136 @@ export class CntokenWorldClient {
             page: typeof envelope.page === 'number' ? envelope.page : input.page,
             pageSize: typeof envelope.page_size === 'number' ? envelope.page_size : input.pageSize,
         };
+    }
+    /**
+     * The wiki pages of a knowledge base, one page at a time. Wiki mode
+     * knowledge bases keep their articles beside the documents, so the panel
+     * lists them the same way it lists files.
+     */
+    async listWikiPages(input, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(input.knowledgeBaseId)}/wiki/pages`, {
+            method: 'GET',
+            query: {
+                page: input.page,
+                page_size: input.pageSize,
+                ...input.keyword === undefined ? {} : { keyword: input.keyword },
+            },
+        }, signal);
+        const pages = Array.isArray(envelope.pages) ? envelope.pages : [];
+        return {
+            pages,
+            total: typeof envelope.total === 'number' ? envelope.total : pages.length,
+            page: typeof envelope.page === 'number' ? envelope.page : input.page,
+            pageSize: typeof envelope.page_size === 'number' ? envelope.page_size : input.pageSize,
+        };
+    }
+    /** The wiki index page of a knowledge base: its introduction and its groups. */
+    async getWikiIndex(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/index`, { method: 'GET' }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** Wiki counters: page totals per type, link count, orphans, recent edits. */
+    async getWikiStats(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/stats`, { method: 'GET' }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** The wiki link graph: nodes per page with their link counts, plus the edges. */
+    async getWikiGraph(knowledgeBaseId, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/graph`, { method: 'GET' }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** One wiki page, addressed by its slug. */
+    async getWikiPage(knowledgeBaseId, slug, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/pages/${slug.split('/').map(encodeURIComponent).join('/')}`, { method: 'GET' }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** Full-text search inside the wiki of one knowledge base. */
+    async searchWiki(input, signal) {
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(input.knowledgeBaseId)}/wiki/search`, {
+            method: 'GET',
+            query: {
+                q: input.keyword,
+                page: input.page,
+                page_size: input.pageSize,
+            },
+        }, signal);
+        const pages = Array.isArray(envelope.pages) ? envelope.pages : [];
+        return {
+            pages,
+            total: typeof envelope.total === 'number' ? envelope.total : pages.length,
+            page: typeof envelope.page === 'number' ? envelope.page : input.page,
+            pageSize: typeof envelope.page_size === 'number' ? envelope.page_size : input.pageSize,
+        };
+    }
+    /**
+     * The image assets of a knowledge base: the gallery the panel shows.
+     * Knowledge bases without images answer with an empty list.
+     */
+    async listImages(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/images`, {
+            method: 'GET',
+            query: {
+                page: input.page,
+                page_size: input.pageSize,
+                ...input.keyword === undefined ? {} : { keyword: input.keyword },
+            },
+        }, signal);
+        const images = Array.isArray(envelope.data) ? envelope.data : [];
+        return {
+            images,
+            total: typeof envelope.total === 'number' ? envelope.total : images.length,
+            page: typeof envelope.page === 'number' ? envelope.page : input.page,
+            pageSize: typeof envelope.page_size === 'number' ? envelope.page_size : input.pageSize,
+        };
+    }
+    /**
+     * The entity graph of one knowledge base around a name. Knowledge bases
+     * without graph extraction answer 409, which the panel reports as such.
+     */
+    async graphSearch(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/graph-search`, {
+            method: 'POST',
+            body: {
+                query: input.query,
+                ...input.maxNodes === undefined ? {} : { max_nodes: input.maxNodes },
+                ...input.maxRelations === undefined ? {} : { max_relations: input.maxRelations },
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * Fetch one stored file through the service's file proxy. The proxy sits
+     * beside `/api/v1`, not inside it, so the path is resolved against the
+     * service root.
+     */
+    async fetchFile(filePath, signal) {
+        this.requireApiKey();
+        const url = new URL(`${this.rootUrl()}/files`);
+        url.searchParams.set('file_path', filePath);
+        let response;
+        try {
+            response = await fetch(url.toString(), {
+                method: 'GET',
+                headers: { 'X-API-Key': this.config.apiKey, ...this.config.tenantId === undefined ? {} : { 'X-Tenant-ID': this.config.tenantId } },
+                signal: deadline(signal, this.config.requestTimeoutMs),
+            });
+        }
+        catch (cause) {
+            throw new CntokenWorldApiError(`GET /files failed: ${describeTransportFailure(cause, signal)}`);
+        }
+        if (!response.ok) {
+            const text = await response.text();
+            throw new CntokenWorldApiError(`GET /files failed with HTTP ${response.status}: ${snippet(text)}`, response.status);
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        return {
+            bytes,
+            contentType: response.headers.get('content-type') ?? 'application/octet-stream',
+        };
+    }
+    /** The service root, without the `/api/v1` prefix the business routes carry. */
+    rootUrl() {
+        return this.config.baseUrl.replace(/\/+$/, '').replace(/\/api\/v\d+$/, '');
     }
     /**
      * Find documents by title or filename. Unlike `search` this spans every

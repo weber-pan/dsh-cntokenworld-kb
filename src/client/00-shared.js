@@ -1,0 +1,377 @@
+/**
+ * Shared constants, copy and helpers for the CntokenWorld KB browser half.
+ *
+ * The browser never holds the API key: every read goes through the host
+ * bridge, which authenticates with the saved credential on the host side.
+ */
+
+const NS = 'dsh-cntokenworld-kb'
+/** The panel id: the sidebar entry, the main panel key and the bridge prefix share it. */
+const PANEL_ID = 'cntokenworld-kb'
+const BRIDGE_PATH = 'api/dsh-cntokenworld-kb'
+/** The React hooks the panel uses, taken from the browser's React instance. */
+const { useEffect, useMemo, useRef, useState } = React
+
+/** Every visible string of the panel, in the two baseline languages. */
+const DICT = {
+  zh: {
+    'panel.label': '知识库图表管理',
+    'tab.docs': '文档',
+    'tab.wiki': 'Wiki',
+    'tab.graph': '图谱',
+    'tab.gallery': '画廊',
+    'header.base': '知识库',
+    'header.search': '搜索文件名',
+    'header.refresh': '刷新',
+    'header.settings': '插件配置',
+    'common.loading': '加载中…',
+    'common.retry': '重试',
+    'common.empty': '暂无内容',
+    'common.close': '关闭',
+    'common.total': '共 {count} 条',
+    'common.prev': '上一页',
+    'common.next': '下一页',
+    'common.download': '下载原文件',
+    'common.copy': '复制链接',
+    'common.copied': '已复制',
+    'common.unknown': '未知',
+    'docs.hint': '点击文件可预览解析后的内容',
+    'docs.summary': '摘要',
+    'docs.content': '解析内容',
+    'docs.info': '文件信息',
+    'docs.size': '大小',
+    'docs.type': '类型',
+    'docs.status': '解析状态',
+    'docs.updated': '更新时间',
+    'docs.created': '创建时间',
+    'docs.folder': '目录',
+    'docs.segments': '共 {count} 个分段',
+    'docs.empty': '这个知识库里还没有文件',
+    'docs.noSelection': '在左侧选择一个文件查看详情',
+    'wiki.search': '搜索 Wiki 页面',
+    'wiki.all': '全部',
+    'wiki.index': '索引',
+    'wiki.summary': '摘要',
+    'wiki.entity': '实体',
+    'wiki.concept': '概念',
+    'wiki.pages': '页面',
+    'wiki.links': '链接',
+    'wiki.orphans': '孤立页面',
+    'wiki.empty': '这个知识库里还没有 Wiki 页面',
+    'wiki.noSelection': '在左侧选择一个页面查看内容',
+    'wiki.backToIndex': '返回索引',
+    'graph.hint': '拖动空白处平移，滚轮缩放，点击节点打开页面',
+    'graph.search': '搜索实体名称',
+    'graph.entityGraph': '加载实体图谱',
+    'graph.disabled': '该知识库没有开启知识图谱',
+    'graph.empty': '这个知识库里没有可展示的图谱数据',
+    'graph.nodes': '{count} 个节点',
+    'graph.edges': '{count} 条关系',
+    'graph.legend.index': '索引',
+    'graph.legend.summary': '摘要',
+    'graph.legend.entity': '实体',
+    'graph.legend.concept': '概念',
+    'gallery.hint': '知识库中的图片资产',
+    'gallery.empty': '这个知识库里还没有图片',
+    'gallery.ocr': 'OCR 文本',
+    'gallery.source': '来源文档',
+    'gallery.loading': '正在加载图片…',
+    'error.title': '出错了',
+    'error.hint': '请在插件配置里检查服务地址与 API Key',
+  },
+  en: {
+    'panel.label': 'Knowledge base and graph',
+    'tab.docs': 'Documents',
+    'tab.wiki': 'Wiki',
+    'tab.graph': 'Graph',
+    'tab.gallery': 'Gallery',
+    'header.base': 'Knowledge base',
+    'header.search': 'Search file names',
+    'header.refresh': 'Refresh',
+    'header.settings': 'Plugin settings',
+    'common.loading': 'Loading…',
+    'common.retry': 'Retry',
+    'common.empty': 'Nothing here yet',
+    'common.close': 'Close',
+    'common.total': '{count} items',
+    'common.prev': 'Previous',
+    'common.next': 'Next',
+    'common.download': 'Download the original file',
+    'common.copy': 'Copy link',
+    'common.copied': 'Copied',
+    'common.unknown': 'Unknown',
+    'docs.hint': 'Click a file to preview its parsed content',
+    'docs.summary': 'Summary',
+    'docs.content': 'Parsed content',
+    'docs.info': 'File info',
+    'docs.size': 'Size',
+    'docs.type': 'Type',
+    'docs.status': 'Parse status',
+    'docs.updated': 'Updated',
+    'docs.created': 'Created',
+    'docs.folder': 'Folder',
+    'docs.segments': '{count} segments',
+    'docs.empty': 'This knowledge base has no files yet',
+    'docs.noSelection': 'Pick a file on the left to see its details',
+    'wiki.search': 'Search wiki pages',
+    'wiki.all': 'All',
+    'wiki.index': 'Index',
+    'wiki.summary': 'Summary',
+    'wiki.entity': 'Entity',
+    'wiki.concept': 'Concept',
+    'wiki.pages': 'Pages',
+    'wiki.links': 'Links',
+    'wiki.orphans': 'Orphan pages',
+    'wiki.empty': 'This knowledge base has no wiki pages yet',
+    'wiki.noSelection': 'Pick a page on the left to read it',
+    'wiki.backToIndex': 'Back to the index',
+    'graph.hint': 'Drag to pan, scroll to zoom, click a node to open its page',
+    'graph.search': 'Search an entity name',
+    'graph.entityGraph': 'Load the entity graph',
+    'graph.disabled': 'This knowledge base has no knowledge graph',
+    'graph.empty': 'This knowledge base has no graph data to show',
+    'graph.nodes': '{count} nodes',
+    'graph.edges': '{count} relations',
+    'graph.legend.index': 'Index',
+    'graph.legend.summary': 'Summary',
+    'graph.legend.entity': 'Entity',
+    'graph.legend.concept': 'Concept',
+    'gallery.hint': 'Image assets of the knowledge base',
+    'gallery.empty': 'This knowledge base has no images yet',
+    'gallery.ocr': 'OCR text',
+    'gallery.source': 'Source document',
+    'gallery.loading': 'Loading images…',
+    'error.title': 'Something went wrong',
+    'error.hint': 'Check the service address and API key in the plugin settings',
+  },
+}
+
+/**
+ * Ask the host for knowledge base data. The API key never reaches the
+ * browser: the host performs the request with the saved credential.
+ * @param {string} endpoint - the bridge endpoint, without the prefix.
+ * @param {object} body - the request payload.
+ * @returns {Promise<object>} the endpoint's value.
+ */
+async function bridgeRead(endpoint, body) {
+  const response = await fetch(new URL(`${BRIDGE_PATH}/${endpoint}`, document.baseURI).toString(), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+    signal: AbortSignal.timeout(30000),
+  })
+  const text = await response.text()
+  let payload
+  try {
+    payload = JSON.parse(text)
+  }
+  catch {
+    throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}）`)
+  }
+  if (!response.ok)
+    throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}）`)
+  if (payload?.ok === false)
+    throw new Error(payload?.error ?? '宿主桥接请求失败')
+  return payload?.value ?? {}
+}
+
+/**
+ * Read one stored file through the host bridge.
+ * @param {string} path - the storage handle, such as `resource://…`.
+ * @returns {Promise<{url: string, contentType: string}>} an object URL for the bytes.
+ */
+async function bridgeBlob(path) {
+  const response = await fetch(new URL(`${BRIDGE_PATH}/file`, document.baseURI).toString(), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ path }),
+    signal: AbortSignal.timeout(60000),
+  })
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!response.ok || contentType.includes('application/json')) {
+    const text = await response.text()
+    let message = `宿主桥接读取文件失败（HTTP ${response.status}）`
+    try {
+      message = JSON.parse(text)?.error ?? message
+    }
+    catch {
+      // Keep the generic message: the body was not the bridge's envelope.
+    }
+    throw new Error(message)
+  }
+  const blob = await response.blob()
+  return { url: URL.createObjectURL(blob), contentType }
+}
+
+/** Format a byte count the way the file list shows it. */
+function formatSize(bytes) {
+  const value = Number(bytes)
+  if (!Number.isFinite(value) || value <= 0)
+    return '—'
+  const units = ['B', 'KB', 'MB', 'GB']
+  let size = value
+  let unit = 0
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024
+    unit += 1
+  }
+  return `${size >= 100 || unit === 0 ? Math.round(size) : size.toFixed(1)} ${units[unit]}`
+}
+
+/** Format a timestamp as a local date and time. */
+function formatTime(value) {
+  if (typeof value !== 'string' || value === '')
+    return '—'
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime()))
+    return value
+  const pad = number => String(number).padStart(2, '0')
+  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`
+}
+
+/** The human label of a document's parse status. */
+function statusLabel(status) {
+  const map = {
+    completed: '已解析',
+    parsing: '解析中',
+    failed: '失败',
+    pending: '待处理',
+    enabled: '已启用',
+    disabled: '已停用',
+  }
+  return map[status] ?? status ?? ''
+}
+
+/** The file-type badge of a document, grouped by the kind of file it is. */
+function fileKind(fileType) {
+  const type = String(fileType ?? '').toLowerCase()
+  if (type === 'pdf')
+    return 'pdf'
+  if (['doc', 'docx', 'rtf', 'odt', 'wps'].includes(type))
+    return 'doc'
+  if (['xls', 'xlsx', 'csv', 'ods', 'et'].includes(type))
+    return 'sheet'
+  if (['ppt', 'pptx', 'odp', 'dps'].includes(type))
+    return 'slides'
+  if (['md', 'txt', 'markdown', 'json', 'xml', 'yaml', 'yml', 'html', 'htm'].includes(type))
+    return 'text'
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'tiff'].includes(type))
+    return 'image'
+  if (['mp3', 'wav', 'm4a', 'flac', 'aac', 'ogg'].includes(type))
+    return 'audio'
+  if (['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(type))
+    return 'video'
+  return 'file'
+}
+
+/** The badge text of a document: its extension, or a short label for its kind. */
+function fileBadge(fileType) {
+  const type = String(fileType ?? '').toLowerCase()
+  if (type !== '')
+    return type.length > 4 ? type.slice(0, 4) : type
+  const kind = fileKind(type)
+  return { doc: 'DOC', pdf: 'PDF', sheet: 'XLS', slides: 'PPT', text: 'TXT', image: 'IMG', audio: 'AUD', video: 'VID' }[kind] ?? 'FILE'
+}
+
+/** The wiki page types the panel knows, in the order the filters show them. */
+const WIKI_TYPES = ['index', 'summary', 'entity', 'concept']
+
+/** The colour a wiki page type wears in the graph and in the filters. */
+function typeColor(pageType) {
+  switch (String(pageType ?? '')) {
+    case 'index':
+      return '#8b5cf6'
+    case 'summary':
+      return '#2f6fed'
+    case 'entity':
+      return '#22a06b'
+    case 'concept':
+      return '#e8833a'
+    default:
+      return '#8b93a7'
+  }
+}
+
+/**
+ * Render the markdown-ish wiki text as React nodes. The wiki stores a small
+ * dialect: headings, bold text, bullet lists and `[[slug|title]]` links.
+ * @param {string} content - the wiki page's markdown.
+ * @param {function} onLink - called with a slug when a wiki link is activated.
+ * @returns {Array} the rendered blocks.
+ */
+function renderWikiText(content, onLink) {
+  const lines = String(content ?? '').split('\n')
+  const blocks = []
+  let list = null
+  const flushList = () => {
+    if (list !== null) {
+      blocks.push(h('ul', { className: 'cwkb-wiki-list', key: `list-${blocks.length}` }, list))
+      list = null
+    }
+  }
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (trimmed === '') {
+      flushList()
+      continue
+    }
+    const heading = /^(#{1,4})\s+(.*)$/.exec(trimmed)
+    if (heading) {
+      flushList()
+      const level = heading[1].length
+      blocks.push(h(`h${Math.min(level + 2, 6)}`, { className: 'cwkb-wiki-heading', key: `h-${blocks.length}` }, renderWikiInline(heading[2], onLink)))
+      continue
+    }
+    const bullet = /^[-*+]\s+(.*)$/.exec(trimmed)
+    if (bullet) {
+      list ??= []
+      list.push(h('li', { key: `li-${list.length}` }, renderWikiInline(bullet[1], onLink)))
+      continue
+    }
+    const numbered = /^(\d+)[.)]\s+(.*)$/.exec(trimmed)
+    if (numbered) {
+      list ??= []
+      list.push(h('li', { key: `li-${list.length}` }, renderWikiInline(numbered[2], onLink)))
+      continue
+    }
+    flushList()
+    blocks.push(h('p', { className: 'cwkb-wiki-paragraph', key: `p-${blocks.length}` }, renderWikiInline(trimmed, onLink)))
+  }
+  flushList()
+  return blocks
+}
+
+/**
+ * Render the inline marks of one wiki line: bold text and wiki links.
+ * @param {string} text - the line's text.
+ * @param {function} onLink - called with a slug when a wiki link is activated.
+ * @returns {Array} the rendered inline nodes.
+ */
+function renderWikiInline(text, onLink) {
+  const nodes = []
+  const pattern = /(\*\*[^*]+\*\*)|(\[\[[^\]]+\]\])/g
+  let index = 0
+  let match = pattern.exec(text)
+  while (match !== null) {
+    if (match.index > index)
+      nodes.push(text.slice(index, match.index))
+    if (match[1] !== undefined) {
+      nodes.push(h('strong', { key: `b-${match.index}` }, match[1].slice(2, -2)))
+    }
+    else {
+      const inner = match[2].slice(2, -2)
+      const [slug, title] = inner.split('|')
+      nodes.push(h('button', {
+        key: `l-${match.index}`,
+        type: 'button',
+        className: 'cwkb-wiki-link',
+        onClick: () => onLink(slug.trim()),
+      }, (title ?? slug).trim()))
+    }
+    index = match.index + match[0].length
+    match = pattern.exec(text)
+  }
+  if (index < text.length)
+    nodes.push(text.slice(index))
+  return nodes
+}

@@ -38,12 +38,18 @@ dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
 
 保存后配置立即生效，插件会重新注册工具，无需重启 DSH。
 
-## 知识库面板
+## 知识库图表管理（侧边栏）
 
-插件页面的配置表单下方是「知识库」面板：
+插件在 DSH 侧边栏注册了一个 **「知识库图表管理」** 入口。点击后右侧展开完整面板，与 WeKnora 的知识库工作台一致：
 
-- 列出当前凭据可见的知识库；
-- 展开某个知识库可以看到其中的文件（文件名、类型、大小、解析状态、更新时间），并支持翻页。
+| 标签页 | 内容 |
+| --- | --- |
+| 文档 | 知识库里的原始文件，按后缀显示 DOCX / PDF / XLSX 等图标；点击可预览原文、片段与摘要，并可下载文件 |
+| Wiki | 自动生成的知识库页面，支持分类浏览、树状目录与全文搜索；点击页面可查看正文与内链 |
+| 图谱 | Wiki 链接图谱（力导向布局，可缩放拖拽）与实体关系图（按名称检索实体及关系） |
+| 画廊 | 知识库中的图片资产，支持关键字过滤与灯箱预览 |
+
+面板顶部可以切换知识库、搜索文件并刷新。
 
 面板本身在浏览器里运行，但它不持有 API Key：浏览器只向宿主发请求（`/api/dsh-cntokenworld-kb/*`），由宿主用已保存的凭据去读知识库，密钥不会下发到前端。
 
@@ -75,7 +81,10 @@ dsh-cntokenworld-kb/
 │   ├── bridge.js        # 宿主侧桥接路由（给浏览器面板取数）
 │   ├── tools.js         # 四个工具定义
 │   ├── render.js        # 工具输出渲染
-│   └── settings.js      # 客户端配置页 + 知识库面板（Plugin Manager）
+│   └── web.js           # 浏览器侧：侧边栏面板 + 插件页配置表单（由 scripts/build-client.mjs 生成）
+├── src/client/          # 浏览器侧源码（00-shared / 01-styles / 20-panel / 30-settings / 90-entry）
+├── scripts/
+│   └── build-client.mjs # 把 src/client/*.js 拼成 dist/web.js
 ├── locale/              # en.json / zh.json
 ├── docs/                # DETAIL.md / DETAIL.zh.md / preview.svg
 └── icon.svg

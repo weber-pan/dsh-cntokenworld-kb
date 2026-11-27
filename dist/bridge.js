@@ -126,11 +126,21 @@ function toKnowledgeBaseView(base) {
         name: String(base?.name ?? base?.title ?? ''),
         description: String(base?.description ?? ''),
         chunkCount: typeof base?.chunk_count === 'number' ? base.chunk_count : 0,
+        knowledgeCount: typeof base?.knowledge_count === 'number' ? base.knowledge_count : 0,
+        type: String(base?.type ?? 'document'),
+        capabilities: {
+            wiki: base?.capabilities?.wiki === true,
+            graph: base?.capabilities?.graph === true,
+            faq: base?.capabilities?.faq === true,
+            keyword: base?.capabilities?.keyword === true,
+            vector: base?.capabilities?.vector === true,
+        },
         createdAt: base?.created_at ?? null,
     };
 }
 /** Project a stored document onto the fields the panel shows. */
 function toDocumentView(document) {
+    const profile = document?.profile ?? {};
     return {
         id: String(document?.id ?? ''),
         title: String(document?.title ?? document?.file_name ?? ''),
@@ -140,8 +150,44 @@ function toDocumentView(document) {
         parseStatus: String(document?.parse_status ?? ''),
         summaryStatus: String(document?.summary_status ?? ''),
         enableStatus: String(document?.enable_status ?? ''),
+        description: String(document?.description ?? ''),
+        folderPath: String(document?.folder_path ?? ''),
+        filePath: String(document?.file_path ?? ''),
+        profile: {
+            gist: String(profile?.gist ?? ''),
+            docType: String(profile?.doc_type ?? ''),
+            topics: Array.isArray(profile?.topics) ? profile.topics.map(topic => String(topic)) : [],
+            typicalQuestion: String(profile?.typical_question ?? ''),
+        },
         createdAt: document?.created_at ?? null,
         updatedAt: document?.updated_at ?? null,
+    };
+}
+/** Project one wiki page onto the fields the panel shows. */
+function toWikiPageView(page) {
+    return {
+        id: String(page?.id ?? ''),
+        slug: String(page?.slug ?? ''),
+        title: String(page?.title ?? ''),
+        pageType: String(page?.page_type ?? ''),
+        status: String(page?.status ?? ''),
+        summary: String(page?.summary ?? ''),
+        content: String(page?.content ?? ''),
+        version: String(page?.version ?? ''),
+        updatedAt: page?.updated_at ?? null,
+    };
+}
+/** Project one gallery image onto the fields the panel shows. */
+function toImageView(image) {
+    return {
+        id: String(image?.id ?? image?.sha256 ?? ''),
+        knowledgeId: String(image?.knowledge_id ?? ''),
+        title: String(image?.title ?? image?.caption ?? ''),
+        caption: String(image?.caption ?? ''),
+        url: String(image?.url ?? ''),
+        originalUrl: String(image?.original_url ?? ''),
+        ocrText: String(image?.ocr_text ?? ''),
+        chunkId: String(image?.chunk_id ?? ''),
     };
 }
 function failure(error) {
@@ -157,6 +203,12 @@ function positiveInt(value, fallback) {
         return fallback;
     return Math.floor(parsed);
 }
+/** Read an optional trimmed string from a bridge request body. */
+function optionalText(value) {
+    return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+}
+/** Storage handles the bridge may read on the browser's behalf. */
+const STORAGE_PATH = /^(resource|local|minio|cos|oss|s3|file):\/\/[^\s]+$/;
 /**
  * Build the bridge routes. `getClient` returns a client built from the live
  * configuration, so a key saved in the plugin page takes effect immediately.
@@ -182,9 +234,10 @@ export function makeBridgeRoutes(getClient, connection) {
                 return { ok: false, error: 'knowledgeBaseId is required' };
             const page = positiveInt(request?.page, 1);
             const pageSize = Math.min(positiveInt(request?.pageSize, 20), 100);
+            const keyword = optionalText(request?.keyword);
             try {
                 const client = getClient();
-                const result = await client.listKnowledge({ knowledgeBaseId, page, pageSize });
+                const result = await client.listKnowledge({ knowledgeBaseId, page, pageSize, keyword });
                 return {
                     ok: true,
                     value: {
@@ -192,6 +245,198 @@ export function makeBridgeRoutes(getClient, connection) {
                         total: result.total,
                         page: result.page,
                         pageSize: result.pageSize,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * One document with its parsed content. The panel previews a file
+         * from the chunks the service stored for it, so the browser never
+         * needs the original file to show its text.
+         */
+        async document(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            try {
+                const client = getClient();
+                const document = await client.getDocument(knowledgeId);
+                const chunks = await client.listChunks({ knowledgeId, page: 1, pageSize: 100 });
+                return {
+                    ok: true,
+                    value: {
+                        document: toDocumentView(document),
+                        chunks: chunks.chunks.map(chunk => ({
+                            id: String(chunk?.id ?? ''),
+                            index: typeof chunk?.chunk_index === 'number' ? chunk.chunk_index : 0,
+                            content: String(chunk?.content ?? ''),
+                            type: String(chunk?.chunk_type ?? 'text'),
+                        })),
+                        chunkTotal: chunks.total,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        async wikiPages(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const page = positiveInt(request?.page, 1);
+            const pageSize = Math.min(positiveInt(request?.pageSize, 50), 100);
+            const keyword = optionalText(request?.keyword);
+            try {
+                const client = getClient();
+                const result = await client.listWikiPages({ knowledgeBaseId, page, pageSize, keyword });
+                return {
+                    ok: true,
+                    value: {
+                        pages: result.pages.map(toWikiPageView),
+                        total: result.total,
+                        page: result.page,
+                        pageSize: result.pageSize,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        async wikiIndex(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const index = await client.getWikiIndex(knowledgeBaseId);
+                return {
+                    ok: true,
+                    value: {
+                        intro: String(index?.intro ?? ''),
+                        version: typeof index?.version === 'number' ? index.version : 0,
+                        groups: Array.isArray(index?.groups) ? index.groups : [],
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        async wikiStats(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const stats = await client.getWikiStats(knowledgeBaseId);
+                return { ok: true, value: { stats: stats ?? {} } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        async wikiGraph(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const graph = await client.getWikiGraph(knowledgeBaseId);
+                return {
+                    ok: true,
+                    value: {
+                        nodes: Array.isArray(graph?.nodes) ? graph.nodes : [],
+                        edges: Array.isArray(graph?.edges) ? graph.edges : [],
+                        meta: graph?.meta ?? {},
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        async wikiPage(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const slug = typeof request?.slug === 'string' ? request.slug.trim() : '';
+            if (knowledgeBaseId === '' || slug === '')
+                return { ok: false, error: 'knowledgeBaseId and slug are required' };
+            try {
+                const client = getClient();
+                const page = await client.getWikiPage(knowledgeBaseId, slug);
+                return { ok: true, value: { page: toWikiPageView(page) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        async wikiSearch(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const keyword = optionalText(request?.keyword);
+            if (knowledgeBaseId === '' || keyword === undefined)
+                return { ok: false, error: 'knowledgeBaseId and keyword are required' };
+            const page = positiveInt(request?.page, 1);
+            const pageSize = Math.min(positiveInt(request?.pageSize, 50), 100);
+            try {
+                const client = getClient();
+                const result = await client.searchWiki({ knowledgeBaseId, keyword, page, pageSize });
+                return {
+                    ok: true,
+                    value: {
+                        pages: result.pages.map(toWikiPageView),
+                        total: result.total,
+                        page: result.page,
+                        pageSize: result.pageSize,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        async gallery(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const page = positiveInt(request?.page, 1);
+            const pageSize = Math.min(positiveInt(request?.pageSize, 40), 100);
+            const keyword = optionalText(request?.keyword);
+            try {
+                const client = getClient();
+                const result = await client.listImages({ knowledgeBaseId, page, pageSize, keyword });
+                return {
+                    ok: true,
+                    value: {
+                        images: result.images.map(toImageView),
+                        total: result.total,
+                        page: result.page,
+                        pageSize: result.pageSize,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        async graphSearch(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            const query = optionalText(request?.query);
+            if (knowledgeBaseId === '' || query === undefined)
+                return { ok: false, error: 'knowledgeBaseId and query are required' };
+            try {
+                const client = getClient();
+                const graph = await client.graphSearch({ knowledgeBaseId, query, maxNodes: 50 });
+                return {
+                    ok: true,
+                    value: {
+                        entities: Array.isArray(graph?.entities) ? graph.entities : [],
+                        relationships: Array.isArray(graph?.relationships) ? graph.relationships : [],
+                        sourceChunks: Array.isArray(graph?.source_chunks) ? graph.source_chunks : [],
+                        meta: graph?.meta ?? {},
                     },
                 };
             }
@@ -220,6 +465,21 @@ export function makeBridgeRoutes(getClient, connection) {
         }
         return true;
     };
+    /** One JSON route: the guard, the body, and the handler's answer. */
+    const jsonRoute = (name, handler) => ({
+        kind: 'exact',
+        path: `${BRIDGE_PREFIX}/${name}`,
+        handler: async (req, res) => {
+            if (!guard(req, res))
+                return;
+            const body = await readJsonBody(req);
+            if (body === undefined) {
+                writeJson(res, 400, { ok: false, error: 'malformed JSON body' });
+                return;
+            }
+            writeJson(res, 200, await handler(body));
+        },
+    });
     return [
         {
             kind: 'exact',
@@ -230,9 +490,22 @@ export function makeBridgeRoutes(getClient, connection) {
                 writeJson(res, 200, await handlers.knowledgeBases());
             },
         },
+        jsonRoute('documents', handlers.documents),
+        jsonRoute('document', handlers.document),
+        jsonRoute('wiki-pages', handlers.wikiPages),
+        jsonRoute('wiki-index', handlers.wikiIndex),
+        jsonRoute('wiki-stats', handlers.wikiStats),
+        jsonRoute('wiki-graph', handlers.wikiGraph),
+        jsonRoute('wiki-page', handlers.wikiPage),
+        jsonRoute('wiki-search', handlers.wikiSearch),
+        jsonRoute('gallery', handlers.gallery),
+        jsonRoute('graph-search', handlers.graphSearch),
         {
+            // The stored file behind a document or a gallery image. The
+            // browser cannot authenticate against the service's file proxy,
+            // so the host streams the bytes with the saved credential.
             kind: 'exact',
-            path: `${BRIDGE_PREFIX}/documents`,
+            path: `${BRIDGE_PREFIX}/file`,
             handler: async (req, res) => {
                 if (!guard(req, res))
                     return;
@@ -241,7 +514,25 @@ export function makeBridgeRoutes(getClient, connection) {
                     writeJson(res, 400, { ok: false, error: 'malformed JSON body' });
                     return;
                 }
-                writeJson(res, 200, await handlers.documents(body));
+                const filePath = typeof body?.path === 'string' ? body.path.trim() : '';
+                if (!STORAGE_PATH.test(filePath)) {
+                    writeJson(res, 400, { ok: false, error: 'unsupported storage path' });
+                    return;
+                }
+                try {
+                    const client = getClient();
+                    const file = await client.fetchFile(filePath);
+                    res.writeHead(200, {
+                        'content-type': file.contentType,
+                        'content-length': String(file.bytes.byteLength),
+                        'cache-control': 'private, no-store',
+                        'referrer-policy': 'no-referrer',
+                    });
+                    res.end(Buffer.from(file.bytes));
+                }
+                catch (error) {
+                    writeJson(res, 200, failure(error));
+                }
             },
         },
     ];
