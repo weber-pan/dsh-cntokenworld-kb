@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "CntokenWorld KB",
+    "description": "Lets the agent retrieve from your CntokenWorld knowledge bases: hybrid search, full-document reading, and cited answers.",
+    "detail": "docs/DETAIL.md"
+  }
+}
