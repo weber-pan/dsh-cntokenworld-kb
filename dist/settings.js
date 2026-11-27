@@ -55,6 +55,25 @@ window.__ModuleLoader__.load({
 .cwkb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-tertiary); flex: none; }
 .cwkb-dot[data-state="ok"] { background: var(--dsw-alias-state-success-primary); }
 .cwkb-dot[data-state="warn"] { background: var(--dsw-alias-state-warn-primary); }
+.cwkb-kb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cwkb-stack { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.cwkb-kb-body { padding: 0 0 12px; }
+.cwkb-kb-list { display: flex; flex-direction: column; }
+.cwkb-kb-item { border-bottom: .5px solid var(--dsw-alias-border-l2); }
+.cwkb-kb-item:last-child { border-bottom: 0; }
+.cwkb-kb-item-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 0; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cwkb-kb-item-head:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.cwkb-kb-item-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cwkb-kb-item-name { color: var(--dsw-alias-label-primary); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.cwkb-kb-item-meta { color: var(--dsw-alias-label-tertiary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cwkb-caret { color: var(--dsw-alias-label-tertiary); font-size: 11px; flex: none; }
+.cwkb-doc-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cwkb-doc-table th { text-align: left; font-weight: 500; color: var(--dsw-alias-label-tertiary); padding: 6px 8px 6px 0; border-bottom: .5px solid var(--dsw-alias-border-l2); white-space: nowrap; }
+.cwkb-doc-table td { padding: 7px 8px 7px 0; border-bottom: .5px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); vertical-align: top; }
+.cwkb-doc-table tr:last-child td { border-bottom: 0; }
+.cwkb-doc-title { color: var(--dsw-alias-label-primary); word-break: break-all; }
+.cwkb-doc-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cwkb-pager { display: flex; align-items: center; gap: 8px; padding-top: 10px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
 @media (max-width: 640px) { .cwkb-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } .cwkb-label { line-height: 20px; } }
 `
     if (typeof document !== 'undefined') {
@@ -493,6 +512,215 @@ window.__ModuleLoader__.load({
         ),
       )
     }
+    const BRIDGE_PATH = 'api/dsh-cntokenworld-kb'
+    function bridgeUrl(endpoint) {
+      return new URL(`${BRIDGE_PATH}/${endpoint}`, document.baseURI).toString()
+    }
+    /**
+     * Ask the host for knowledge base data. The API key never reaches the
+     * browser: the host performs the request with the saved credentials.
+     */
+    async function bridgeRead(endpoint, body) {
+      const response = await fetch(bridgeUrl(endpoint), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body ?? {}),
+        signal: AbortSignal.timeout(20000),
+      })
+      const text = await response.text()
+      let payload
+      try {
+        payload = JSON.parse(text)
+      }
+      catch {
+        throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}）`)
+      }
+      if (!response.ok)
+        throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}）`)
+      if (payload?.ok === false)
+        throw new Error(payload?.error ?? '宿主桥接请求失败')
+      return payload?.value ?? {}
+    }
+    function formatSize(bytes) {
+      const value = Number(bytes)
+      if (!Number.isFinite(value) || value <= 0)
+        return '—'
+      const units = ['B', 'KB', 'MB', 'GB']
+      let size = value
+      let unit = 0
+      while (size >= 1024 && unit < units.length - 1) {
+        size /= 1024
+        unit += 1
+      }
+      return `${size >= 100 || unit === 0 ? Math.round(size) : size.toFixed(1)} ${units[unit]}`
+    }
+    function formatTime(value) {
+      if (typeof value !== 'string' || value === '')
+        return '—'
+      const parsed = new Date(value)
+      if (Number.isNaN(parsed.getTime()))
+        return value
+      const pad = number => String(number).padStart(2, '0')
+      return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`
+    }
+    function statusLabel(status) {
+      const map = {
+        completed: '已解析',
+        parsing: '解析中',
+        failed: '失败',
+        pending: '待处理',
+        enabled: '已启用',
+        disabled: '已停用',
+      }
+      return map[status] ?? status ?? ''
+    }
+    /**
+     * Knowledge base browser for the plugin page. Each knowledge base expands
+     * to show the documents it holds, so the user can see what the agent will
+     * be able to retrieve before asking it anything.
+     */
+    function KnowledgePanel(props) {
+      const [bases, setBases] = React.useState(null)
+      const [error, setError] = React.useState('')
+      const [openId, setOpenId] = React.useState(null)
+      const [documents, setDocuments] = React.useState({})
+      const [loading, setLoading] = React.useState(false)
+      const loadBases = React.useCallback(async () => {
+        setLoading(true)
+        try {
+          const value = await bridgeRead('knowledge-bases', {})
+          setBases(Array.isArray(value.knowledgeBases) ? value.knowledgeBases : [])
+          setError('')
+        }
+        catch (failure) {
+          setError(failure?.message ?? String(failure))
+          setBases([])
+        }
+        finally {
+          setLoading(false)
+        }
+      }, [])
+      React.useEffect(() => {
+        loadBases()
+      }, [loadBases])
+      const loadDocuments = React.useCallback(async (knowledgeBaseId, page) => {
+        const key = `${knowledgeBaseId}:${page}`
+        setDocuments(current => ({ ...current, [key]: { ...current[key], loading: true } }))
+        try {
+          const value = await bridgeRead('documents', { knowledgeBaseId, page, pageSize: 20 })
+          setDocuments(current => ({
+            ...current,
+            [key]: { loading: false, documents: value.documents ?? [], total: value.total ?? 0, page: value.page ?? page, pageSize: value.pageSize ?? 20 },
+          }))
+        }
+        catch (failure) {
+          setDocuments(current => ({ ...current, [key]: { loading: false, error: failure?.message ?? String(failure), documents: [], total: 0, page, pageSize: 20 } }))
+        }
+      }, [])
+      const toggle = (base) => {
+        const next = openId === base.id ? null : base.id
+        setOpenId(next)
+        if (next !== null) {
+          const key = `${next}:1`
+          if (!documents[key])
+            loadDocuments(next, 1)
+        }
+      }
+      const list = bases ?? []
+      return h('div', { className: 'cwkb-page' },
+        h('div', { className: 'cwkb-card' },
+          h('div', { className: 'cwkb-card-head' },
+            h('div', { className: 'cwkb-kb-head' },
+              h('div', null,
+                h('h3', { className: 'cwkb-card-title' }, '知识库'),
+                h('p', { className: 'cwkb-card-desc' }, '展开知识库可以查看其中已有的文件。文件列表由宿主用已保存的 API Key 读取，密钥不会下发到浏览器。'),
+              ),
+              h(Button, { variant: 'ghost', disabled: loading, onClick: loadBases }, loading ? '刷新中…' : '刷新'),
+            ),
+          ),
+          h('div', { className: 'cwkb-form' },
+            error
+              ? h('div', { className: 'cwkb-alert', 'data-kind': 'error' }, error)
+              : null,
+            !error && list.length === 0 && !loading
+              ? h('div', { className: 'cwkb-alert' }, '当前凭据看不到任何知识库。请检查服务地址与 API Key，或在服务端创建知识库。')
+              : null,
+            !error && list.length === 0 && loading
+              ? h('div', { className: 'cwkb-alert' }, '正在读取知识库…')
+              : null,
+            h('div', { className: 'cwkb-kb-list' },
+              list.map(base => {
+                const page = openId === base.id ? 1 : null
+                const key = page === null ? null : `${base.id}:${page}`
+                const state = key ? documents[key] : null
+                return h('div', { className: 'cwkb-kb-item', key: base.id },
+                  h('button', {
+                    type: 'button',
+                    className: 'cwkb-kb-item-head',
+                    'aria-expanded': openId === base.id ? 'true' : 'false',
+                    onClick: () => toggle(base),
+                  },
+                    h('span', { className: 'cwkb-kb-item-main' },
+                      h('span', { className: 'cwkb-kb-item-name' },
+                        base.name || '(未命名知识库)',
+                        base.chunkCount > 0 ? h('span', { className: 'cwkb-chip' }, `${base.chunkCount} 个片段`) : null,
+                      ),
+                      h('span', { className: 'cwkb-kb-item-meta' }, base.id),
+                    ),
+                    h('span', { className: 'cwkb-caret' }, openId === base.id ? '收起 ▲' : '展开 ▼'),
+                  ),
+                  openId === base.id
+                    ? h('div', { className: 'cwkb-kb-body' },
+                      state?.loading && !state?.documents
+                        ? h('div', { className: 'cwkb-alert' }, '正在读取文件列表…')
+                        : null,
+                      state?.error
+                        ? h('div', { className: 'cwkb-alert', 'data-kind': 'error' }, state.error)
+                        : null,
+                      state && !state.error && state.documents
+                        ? (state.documents.length === 0
+                          ? h('div', { className: 'cwkb-alert' }, '这个知识库里还没有文件。')
+                          : h('table', { className: 'cwkb-doc-table' },
+                            h('thead', null,
+                              h('tr', null,
+                                h('th', null, '文件'),
+                                h('th', null, '类型'),
+                                h('th', { className: 'cwkb-doc-num' }, '大小'),
+                                h('th', null, '解析状态'),
+                                h('th', null, '更新时间'),
+                              ),
+                            ),
+                            h('tbody', null,
+                              state.documents.map(document => h('tr', { key: document.id },
+                                h('td', { className: 'cwkb-doc-title' }, document.title || document.fileName || '(未命名)'),
+                                h('td', null, (document.fileType || '—').toUpperCase()),
+                                h('td', { className: 'cwkb-doc-num' }, formatSize(document.fileSize)),
+                                h('td', null, statusLabel(document.parseStatus)),
+                                h('td', null, formatTime(document.updatedAt || document.createdAt)),
+                              )),
+                            ),
+                          ))
+                        : null,
+                      state?.total
+                        ? h('div', { className: 'cwkb-pager' },
+                          h('span', null, `共 ${state.total} 个文件`),
+                          state.page > 1
+                            ? h(Button, { variant: 'ghost', onClick: () => loadDocuments(base.id, state.page - 1) }, '上一页')
+                            : null,
+                          state.page * state.pageSize < state.total
+                            ? h(Button, { variant: 'ghost', onClick: () => loadDocuments(base.id, state.page + 1) }, '下一页')
+                            : null,
+                        )
+                        : null,
+                    )
+                    : null,
+                )
+              }),
+            ),
+          ),
+        ),
+      )
+    }
     function Summary(props) {
       const ctx = props.ctx
       const [state, setState] = React.useState(null)
@@ -530,12 +758,18 @@ window.__ModuleLoader__.load({
         key: ROW_KEY,
       }, (props) => (props?.view === 'summary'
         ? h(Summary, { ctx })
-        : h(SettingsPage, { ...props, ctx }))))
+        : h('div', { className: 'cwkb-stack' },
+          h(SettingsPage, { ...props, ctx }),
+          h(KnowledgePanel, { ctx }),
+        ))))
       ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
         name: 'plugins.bundle.config',
         key: NS,
-      }, (props) => h(SettingsPage, { ...props, ctx })))
+      }, (props) => h('div', { className: 'cwkb-stack' },
+        h(SettingsPage, { ...props, ctx }),
+        h(KnowledgePanel, { ctx }),
+      )))
     }
-    return { name: NS, inject: ['slots', 'configForms'], apply, SettingsPage }
+    return { name: NS, inject: ['slots', 'configForms'], apply, SettingsPage, KnowledgePanel }
   },
 })

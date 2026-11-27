@@ -32,10 +32,12 @@ function reasonOf(body) {
 /**
  * Combine the caller's cancellation with this call's deadline. The tool body
  * must abort when the harness aborts, and a hung backend must not hold a turn
- * open forever.
+ * open forever. Callers without a caller signal (the plugin page bridge) get
+ * the deadline alone.
  */
 function deadline(signal, timeoutMs) {
-    return AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
+    const timeout = AbortSignal.timeout(timeoutMs);
+    return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 export class CntokenWorldClient {
     config;
@@ -112,6 +114,23 @@ export class CntokenWorldClient {
             },
         }, signal);
         return Array.isArray(envelope.data) ? envelope.data : [];
+    }
+    /**
+     * One page of the documents stored in a knowledge base, newest first.
+     * The panel uses it to show what a knowledge base actually holds.
+     */
+    async listKnowledge(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/knowledge`, {
+            method: 'GET',
+            query: { page: input.page, page_size: input.pageSize },
+        }, signal);
+        const documents = Array.isArray(envelope.data) ? envelope.data : [];
+        return {
+            documents,
+            total: typeof envelope.total === 'number' ? envelope.total : documents.length,
+            page: typeof envelope.page === 'number' ? envelope.page : input.page,
+            pageSize: typeof envelope.page_size === 'number' ? envelope.page_size : input.pageSize,
+        };
     }
     /**
      * Find documents by title or filename. Unlike `search` this spans every
@@ -198,7 +217,7 @@ export class CntokenWorldClient {
 /** Turn an aborted or refused fetch into a message that names the real cause. */
 function describeTransportFailure(cause, callerSignal) {
     if (cause instanceof Error && cause.name === 'AbortError') {
-        return callerSignal.aborted ? 'the call was cancelled' : 'the request timed out';
+        return callerSignal?.aborted ? 'the call was cancelled' : 'the request timed out';
     }
     if (cause instanceof Error && cause.name === 'TimeoutError')
         return 'the request timed out';

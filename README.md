@@ -38,6 +38,15 @@ dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
 
 保存后配置立即生效，插件会重新注册工具，无需重启 DSH。
 
+## 知识库面板
+
+插件页面的配置表单下方是「知识库」面板：
+
+- 列出当前凭据可见的知识库；
+- 展开某个知识库可以看到其中的文件（文件名、类型、大小、解析状态、更新时间），并支持翻页。
+
+面板本身在浏览器里运行，但它不持有 API Key：浏览器只向宿主发请求（`/api/dsh-cntokenworld-kb/*`），由宿主用已保存的凭据去读知识库，密钥不会下发到前端。
+
 ## 工具
 
 | 工具 | 作用 |
@@ -59,13 +68,14 @@ dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
 dsh-cntokenworld-kb/
 ├── cordis.patch.yml     # 插件行（id 即设置命名空间）
 ├── dist/
-│   ├── index.js         # 宿主入口：注册工具 + 声明设置页
+│   ├── index.js         # 宿主入口：注册工具 + 声明设置页 + 挂载桥接路由
 │   ├── schema.js        # 设置页字段（schemastery，volatile）
 │   ├── config.js        # 默认值与校验
 │   ├── client.js        # 宿主侧 HTTP 客户端
+│   ├── bridge.js        # 宿主侧桥接路由（给浏览器面板取数）
 │   ├── tools.js         # 四个工具定义
 │   ├── render.js        # 工具输出渲染
-│   └── settings.js      # 客户端配置页（Plugin Manager）
+│   └── settings.js      # 客户端配置页 + 知识库面板（Plugin Manager）
 ├── locale/              # en.json / zh.json
 ├── docs/                # DETAIL.md / DETAIL.zh.md / preview.svg
 └── icon.svg

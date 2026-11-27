@@ -7,6 +7,7 @@ import { CntokenWorldClient } from "./client.js";
 import { resolveConfig } from "./config.js";
 import { createTools } from "./tools.js";
 import { Config } from "./schema.js";
+import { makeBridgeRoutes } from "./bridge.js";
 /** Cordis waits for the tool registry and the settings service before applying this plugin. */
 export const inject = ['tools', 'settings'];
 export const name = 'dsh-cntokenworld-kb';
@@ -71,5 +72,46 @@ export function apply(ctx, config) {
             if (String(ns) === NS)
                 register();
         });
+    });
+    // The knowledge base panel in the plugin page cannot hold the API key, so
+    // the host answers its requests itself. The routes are registered on the
+    // web server, guarded by the host connection and a same-origin fence.
+    ctx.inject(['webServer', 'settings'], (wctx) => {
+        let connectionContext = wctx;
+        ctx.inject(['connection.authentication'], (actx) => {
+            connectionContext = actx;
+            actx.effect(() => () => {
+                if (connectionContext === actx)
+                    connectionContext = wctx;
+            }, 'dsh-cntokenworld-kb: bridge auth context');
+        });
+        wctx.effect(() => {
+            const disposers = makeBridgeRoutes(
+                () => {
+                    const resolved = resolveConfig(config);
+                    return new CntokenWorldClient(resolved);
+                },
+                () => {
+                    try {
+                        return connectionContext.get('connection');
+                    }
+                    catch {
+                        return undefined;
+                    }
+                },
+            ).map(route => {
+                try {
+                    return wctx.get('webServer').register(route);
+                }
+                catch (error) {
+                    ctx.logger?.warn?.(`dsh-cntokenworld-kb: could not register bridge route ${route.path}: ${error?.message ?? error}`);
+                    return () => { };
+                }
+            });
+            return () => {
+                for (const dispose of disposers)
+                    dispose();
+            };
+        }, 'dsh-cntokenworld-kb: knowledge base bridge');
     });
 }
