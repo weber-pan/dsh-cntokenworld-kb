@@ -2,7 +2,26 @@
 
 本文件记录这个插件从本地仓库走到公开渠道的每一步。命令都在仓库根目录执行。
 
-## 0. 现状
+## 0. 一键脚本（推荐）
+
+两个脚本把「发布前检查 + 推送 + Release」和「npm 发布 + 校验」自动化了，可重复执行（幂等，已完成的步骤会跳过）：
+
+```bash
+GH_TOKEN=<有写权限的令牌> node scripts/publish-release.mjs   # GitHub：推 main、补 topic 与描述、打 tag v1.0.0、建 Release 并附上 .tgz
+node scripts/publish-npm.mjs                                  # npm：发布并校验 dist-tags.latest / dist.tarball / 包内容
+```
+
+- `publish-release.mjs` 从 `GH_TOKEN` 环境变量或 `~/.dsh/.gh-token` 读令牌；脚本会拒绝运行旧的只读令牌。
+- `publish-npm.mjs` 要求先 `npm login`（登录不写进仓库）。
+
+## 0.1 现状
+
+| 项目 | 状态 |
+| --- | --- |
+| 本地仓库 | GitLab `origin` 已推送至 `4ba482f`；GitHub 仓库已建好但还空着 |
+| GitHub 令牌 | ⚠️ 当前令牌只读（所有写操作 403），需要重新生成一个带写权限的令牌后跑 `scripts/publish-release.mjs` |
+| npm 登录 | ⚠️ 未登录（`npm whoami` → ENEEDAUTH），需要用户完成 `npm login` 后跑 `scripts/publish-npm.mjs` |
+| awesome 条目 | ✅ 已在本地用市场官方脚本验证通过（`validateEntries` 无问题、`generate-readme.mjs` 退出码 0），待 GitHub 可写后 fork 并提 PR |
 
 | 项目 | 值 |
 | --- | --- |
@@ -36,6 +55,14 @@ grep -rn "14\.177\.68\.14" . --exclude-dir=node_modules --exclude-dir=.git   # �
 
 ## 2. 推送到 GitHub
 
+首选一键脚本（见第 0 节），它会把推送、topic、描述、tag 和 Release 一次做完：
+
+```bash
+GH_TOKEN=<有写权限的令牌> node scripts/publish-release.mjs
+```
+
+手工等价步骤（脚本不可用时）：
+
 ```bash
 git remote add github https://github.com/weber-pan/dsh-cntokenworld-kb.git
 git push github main --tags
@@ -48,6 +75,8 @@ git push github main --tags
   `CntokenWorld knowledge base for DeepSeek Harness: documents, wiki, link graph and a retrieval tool set.`
 
 ## 3. 打正式版 Release
+
+脚本里已包含（`npm pack` 打包 → tag `v1.0.0` → GitHub Release 并附上 `dsh-cntokenworld-kb-1.0.0.tgz`）。手工等价步骤：
 
 ```bash
 npm run build
@@ -66,6 +95,12 @@ tarball: https://github.com/weber-pan/dsh-cntokenworld-kb/releases/download/v1.0
 
 ## 4. 发布到 npm
 
+首选一键脚本（见第 0 节）：
+
+```bash
+node scripts/publish-npm.mjs
+```
+
 登录（由本机用户执行，不要把 token 写进仓库或命令历史）：
 
 ```bash
@@ -73,13 +108,13 @@ npm whoami                     # 先确认当前身份
 npm adduser                    # 或 npm login --registry=https://registry.npmjs.org
 ```
 
-发布：
+发布（脚本内部会跑）：
 
 ```bash
 npm publish --registry=https://registry.npmjs.org
 ```
 
-发布后校验（npm 有时先返回一个占位版本，`dist-tags.latest` 可能不是刚才的版本）：
+发布后校验（npm 有时先返回一个占位版本，`dist-tags.latest` 可能不是刚才的版本；脚本会自动做这些检查）：
 
 ```bash
 npm view dsh-cntokenworld-kb dist-tags.latest --registry=https://registry.npmjs.org
