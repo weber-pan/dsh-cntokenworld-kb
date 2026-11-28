@@ -17,17 +17,17 @@ DeepSeek Harness 插件：把 CntokenWorld 知识库接进会话，提供检索�
 
 ## 安装
 
-从 npm 安装：
-
-```bash
-dsh plugin --profile desktop add dsh-cntokenworld-kb
-```
-
-或从 GitHub 克隆后按本地路径安装：
+从 GitHub 克隆后按本地路径安装：
 
 ```bash
 git clone https://github.com/weber-pan/dsh-cntokenworld-kb.git
 dsh plugin --profile desktop add /绝对路径/dsh-cntokenworld-kb
+```
+
+或等 npm 发布后直接安装：
+
+```bash
+dsh plugin --profile desktop add dsh-cntokenworld-kb
 ```
 
 插件需要一个可访问的 CntokenWorld 知识库服务。插件**不预置任何服务地址**，请在自己的设置里填。

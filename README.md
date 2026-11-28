@@ -28,17 +28,17 @@
 
 ## Install
 
-### From npm
-
-```bash
-dsh plugin --profile desktop add dsh-cntokenworld-kb
-```
-
 ### From GitHub
 
 ```bash
 git clone https://github.com/weber-pan/dsh-cntokenworld-kb.git
 dsh plugin --profile desktop add /absolute/path/dsh-cntokenworld-kb
+```
+
+### From npm (once published)
+
+```bash
+dsh plugin --profile desktop add dsh-cntokenworld-kb
 ```
 
 The plugin needs a running CntokenWorld knowledge base service. It ships without
