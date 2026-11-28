@@ -22,12 +22,12 @@ const DESCRIPTION =
   'CntokenWorld knowledge base for DeepSeek Harness: sidebar workbench for documents, wiki, link graph and gallery, plus read-only retrieval, read-document and cited Q&A tools. Service address and API key are configured in the plugin settings section.'
 
 const token = process.env.GH_TOKEN ?? fs.readFileSync(path.join(process.env.HOME ?? '~/home', '.dsh/.gh-token'), 'utf8').trim()
-if (!token || !(token.startsWith('github_pat_') || /^[0-9a-f]{40}$/.test(token))) {
+if (!token || !(token.startsWith('github_pat_') || token.startsWith('ghp_') || /^[0-9a-f]{40}$/.test(token))) {
   console.error('no usable GitHub token: set GH_TOKEN or fix ~/.dsh/.gh-token')
   process.exit(1)
 }
-if (token.startsWith('github_pat_11AS4YA5Y0mXM2oWZRtP8G')) {
-  console.error('refusing to run: ~/.dsh/.gh-token still holds the read-only token from earlier. Generate a writable one first.')
+if (token.startsWith('github_pat_11AS4YA5Y0mXM2oWZRtP8G') || token.startsWith('github_pat_11AS4YA5Y0AlZSG9oInWnl')) {
+  console.error('refusing to run: ~/.dsh/.gh-token still holds one of the earlier read-only tokens. Generate a writable one first.')
   process.exit(1)
 }
 
@@ -53,7 +53,9 @@ const die = (m) => {
 // 1) push main
 console.log('1) push main to GitHub')
 try {
-  execFileSync('git', ['push', 'github', 'main'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })
+  // Embed the token in the push URL so git never prompts and never falls
+  // back to a keychain entry that may hold an older read-only token.
+  execFileSync('git', ['-c', 'credential.helper=', 'push', `https://x-access-token:${token}@github.com/${REPO}.git`, 'main'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })
   ok('main pushed')
 } catch (e) {
   die(`push failed: ${String(e.stderr || e.message).slice(0, 200)} — the token likely lacks write permission`)
