@@ -1,0 +1,27 @@
+name: Publish
+
+# 触发方式：推 v* tag（对应 GitHub Release 的 tag），或手动触发。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # npm trusted publishing (OIDC) 必需
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false   # 发布构建不要用缓存
+      - run: npm ci
+      - run: npm run build
+      # 令牌方式发布走这一行；trusted publisher 若只允许 stage publish，则改成 npm stage publish
+      - run: npm publish --access public
