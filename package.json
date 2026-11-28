@@ -1,9 +1,30 @@
 {
   "name": "dsh-cntokenworld-kb",
-  "version": "0.1.2",
-  "private": true,
+  "version": "1.0.0",
   "type": "module",
   "description": "CntokenWorld knowledge base tools for DeepSeek Harness: a sidebar knowledge base panel with documents (click to preview, upload documents, import pages and edit Markdown), wiki, an animated graph and gallery, plus semantic search, document reading and cited answers.",
+  "license": "MIT",
+  "author": {
+    "name": "weber-pan"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/weber-pan/dsh-cntokenworld-kb.git"
+  },
+  "homepage": "https://github.com/weber-pan/dsh-cntokenworld-kb#readme",
+  "bugs": {
+    "url": "https://github.com/weber-pan/dsh-cntokenworld-kb/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "knowledge-base",
+    "rag",
+    "retrieval",
+    "cntokenworld",
+    "知识库"
+  ],
   "main": "./dist/index.js",
   "exports": {
     ".": "./dist/index.js",
@@ -19,14 +40,19 @@
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
+    "assets",
     "icon.svg",
-    "README.md"
+    "screenshots.json",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
   ],
   "engines": {
     "node": ">=20.11"
   },
   "scripts": {
-    "build": "node scripts/build-client.mjs && node --check dist/index.js && node --check dist/client.js && node --check dist/config.js && node --check dist/schema.js && node --check dist/tools.js && node --check dist/render.js && node --check dist/bridge.js && node --check dist/web.js"
+    "build": "node scripts/build-client.mjs && node --check dist/index.js && node --check dist/client.js && node --check dist/config.js && node --check dist/schema.js && node --check dist/tools.js && node --check dist/render.js && node --check dist/bridge.js && node --check dist/scope.js && node --check dist/web.js",
+    "prepublishOnly": "npm run build"
   },
   "dsh": {
     "bundle": {
@@ -44,17 +70,18 @@
       ]
     }
   },
-  "dependencies": {
+  "devDependencies": {
     "@deepseek-ai/schemastery": "^3.19.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-client-locale": "^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-layout": "^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": "^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-renderer": "^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-settings": "^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-sidebar": "^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-0",
+    "@deepseek-ai/cordis": ">=4.0.1 <5.0.0",
+    "@deepseek-ai/dsh-client-locale": ">=0.1.7-rc.1 <0.1.8-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-alpha.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.3.0-0",
+    "@deepseek-ai/dsh-client-ui-layout": ">=0.1.7-rc.1 <0.1.8-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-alpha.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.3.0-0",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": ">=0.1.7-rc.1 <0.1.8-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-alpha.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.3.0-0",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.1.7-rc.1 <0.1.8-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-alpha.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.3.0-0",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.1.7-rc.1 <0.1.8-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-alpha.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.3.0-0",
+    "@deepseek-ai/dsh-client-ui-sidebar": ">=0.1.7-rc.1 <0.1.8-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-alpha.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.3.0-0",
+    "@deepseek-ai/schemastery": ">=3.18.4 <4.0.0",
     "react": "^18.2.0"
   },
   "peerDependenciesMeta": {
@@ -77,6 +104,9 @@
       "optional": true
     },
     "@deepseek-ai/dsh-client-ui-sidebar": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
       "optional": true
     },
     "react": {

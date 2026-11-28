@@ -13,8 +13,13 @@
 import z from '@deepseek-ai/schemastery';
 
 export const Config = z.object({
-    /** Base address of the CntokenWorld knowledge base service. */
-    baseUrl: z.string().default('http://14.177.68.14/api/v1').volatile(),
+    /**
+     * Base address of the CntokenWorld knowledge base service.
+     *
+     * It ships empty: every deployment lives at its own address, so the user
+     * fills this in. An empty value is accepted and means "not configured yet".
+     */
+    baseUrl: z.string().default('').volatile(),
     /** API key issued by the CntokenWorld service. Leave empty to keep the stored key. */
     apiKey: z.string().required(false).role('secret').volatile(),
     /** Optional tenant id, sent as `X-Tenant-ID`. */

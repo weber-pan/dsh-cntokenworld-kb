@@ -1,6 +1,12 @@
 /** Plugin configuration: shape, defaults, and load-time validation. */
 const DEFAULTS = {
-    baseUrl: 'http://14.177.68.14/api/v1',
+    /**
+     * The service address is deployment specific, so the plugin ships without
+     * one: the user fills it in the settings form. An empty address is a legal
+     * state (the plugin loads, and every call reports that it is not
+     * configured yet) instead of a boot-time configuration error.
+     */
+    baseUrl: '',
     maxResults: 8,
     maxChunkChars: 1200,
     requestTimeoutMs: 30_000,
@@ -100,15 +106,17 @@ export function resolveConfig(raw) {
     }
     const baseUrlInput = optionalString(config.baseUrl, 'baseUrl', violations) ?? DEFAULTS.baseUrl;
     let baseUrl = DEFAULTS.baseUrl;
-    try {
-        const url = new URL(normalizeBaseUrl(baseUrlInput));
-        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-            violations.push(`baseUrl must use http or https, received ${url.protocol}`);
+    if (baseUrlInput !== '') {
+        try {
+            const url = new URL(normalizeBaseUrl(baseUrlInput));
+            if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+                violations.push(`baseUrl must use http or https, received ${url.protocol}`);
+            }
+            baseUrl = url.toString().replace(/\/+$/, '');
         }
-        baseUrl = url.toString().replace(/\/+$/, '');
-    }
-    catch {
-        violations.push(`baseUrl must be an absolute URL, received ${JSON.stringify(baseUrlInput)}`);
+        catch {
+            violations.push(`baseUrl must be an absolute URL, received ${JSON.stringify(baseUrlInput)}`);
+        }
     }
     const resourceUrls = config.resourceUrls ?? DEFAULTS.resourceUrls;
     if (resourceUrls !== 'handle' && resourceUrls !== 'public') {

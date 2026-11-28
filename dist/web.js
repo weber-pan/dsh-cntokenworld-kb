@@ -365,7 +365,7 @@ window.__ModuleLoader__.load({
         'settings.card.advanced': '高级',
         'settings.card.advancedDesc': '检索条数、片段长度与超时。',
         'settings.field.baseUrl': '服务地址',
-        'settings.field.baseUrlHint': '服务根地址，插件会自动补全 /api/v1。',
+        'settings.field.baseUrlHint': '服务根地址，插件会自动补全 /api/v1。必填，请填写你自己的知识库服务地址。',
         'settings.field.apiKey': 'API Key',
         'settings.field.apiKeySet': '已配置密钥。留空表示不修改，勾选右侧可清除。',
         'settings.field.apiKeyUnset': '尚未配置密钥。留空表示不修改。',
@@ -403,7 +403,7 @@ window.__ModuleLoader__.load({
         'settings.noChange': '没有需要保存的改动',
         'settings.conflict': '保存失败：配置已被其他窗口改动，请重试',
         'settings.saveFailed': '保存失败：{error}',
-        'settings.err.baseUrlEmpty': '服务地址不能为空',
+        'settings.err.baseUrlEmpty': '服务地址不能为空：请填写你的知识库服务地址（插件不预置默认地址）',
         'settings.err.baseUrlInvalid': '服务地址必须是以 http:// 或 https:// 开头的绝对地址',
         'settings.err.number': '{field} 必须是正整数',
         'settings.err.toolPrefix': '工具名前缀只能包含小写字母、数字和下划线，且以字母开头',
@@ -649,7 +649,7 @@ window.__ModuleLoader__.load({
         'settings.card.advanced': 'Advanced',
         'settings.card.advancedDesc': 'Result count, passage length and timeouts.',
         'settings.field.baseUrl': 'Service address',
-        'settings.field.baseUrlHint': 'The service root; the plugin appends /api/v1 itself.',
+        'settings.field.baseUrlHint': 'The service root; the plugin appends /api/v1 itself. Required, so fill in the address of your own knowledge base service.',
         'settings.field.apiKey': 'API Key',
         'settings.field.apiKeySet': 'A key is stored. Leave it empty to keep it, or tick the box to clear it.',
         'settings.field.apiKeyUnset': 'No key is stored yet. Leave it empty to keep it that way.',
@@ -687,7 +687,7 @@ window.__ModuleLoader__.load({
         'settings.noChange': 'There is nothing to save',
         'settings.conflict': 'Saving failed: the configuration changed in another window, please try again',
         'settings.saveFailed': 'Saving failed: {error}',
-        'settings.err.baseUrlEmpty': 'The service address cannot be empty',
+        'settings.err.baseUrlEmpty': 'The service address cannot be empty: fill in the address of your own knowledge base service, the plugin ships no default.',
         'settings.err.baseUrlInvalid': 'The service address must be an absolute http:// or https:// address',
         'settings.err.number': '{field} must be a positive integer',
         'settings.err.toolPrefix': 'The tool name prefix may only hold lower case letters, digits and underscores, and must start with a letter',
@@ -4270,7 +4270,9 @@ window.__ModuleLoader__.load({
       { path: 'tools.ask', key: 'settings.tool.ask', label: '带引用问答', hint: 'cntokenworld_kb_ask' },
     ]
     const SETTINGS_DEFAULTS = {
-      baseUrl: 'http://14.177.68.14/api/v1',
+      // The service address is deployment specific: the plugin ships without one
+      // and the user fills it in. The placeholder shows the shape, not a real host.
+      baseUrl: '',
       tenantId: '',
       knowledgeBaseIds: '',
       agentId: '',
@@ -4504,14 +4506,14 @@ window.__ModuleLoader__.load({
             h('p', { className: 'cwkb-card-desc' }, tx('settings.card.connectionDesc', 'CntokenWorld 知识库服务地址与凭据。凭据只写入本机配置，不会回显。')),
           ),
           h('div', { className: 'cwkb-form' },
-            h(SettingsRow, { id: 'cwkb-base-url', label: tx('settings.field.baseUrl', '服务地址'), hint: tx('settings.field.baseUrlHint', '服务根地址，插件会自动补全 /api/v1。') },
+            h(SettingsRow, { id: 'cwkb-base-url', label: tx('settings.field.baseUrl', '服务地址'), hint: tx('settings.field.baseUrlHint', '服务根地址，插件会自动补全 /api/v1。必填，请填写你自己的知识库服务地址。') },
               h('input', {
                 id: 'cwkb-base-url',
                 className: 'cwkb-input',
                 type: 'text',
                 value: draft.baseUrl,
                 disabled: !writable,
-                placeholder: SETTINGS_DEFAULTS.baseUrl,
+                placeholder: 'https://kb.example.com',
                 onChange: event => update('baseUrl', event.target.value),
               }),
             ),
@@ -5353,14 +5355,16 @@ window.__ModuleLoader__.load({
               return
             const list = Array.isArray(value?.knowledgeBases) ? value.knowledgeBases : []
             setBases(list)
+            // The list arriving ends the wait. The flag has to be cleared here
+            // rather than in a finally block: storing the list re-runs this
+            // effect, which tears the request down before a finally could run.
+            setLoading(false)
           })
           .catch(readError => {
-            if (live)
-              setError(String(readError?.message ?? readError))
-          })
-          .finally(() => {
-            if (live)
-              setLoading(false)
+            if (!live)
+              return
+            setError(String(readError?.message ?? readError))
+            setLoading(false)
           })
         return () => {
           live = false

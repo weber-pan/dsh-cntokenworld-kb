@@ -92,6 +92,19 @@ export class CntokenWorldClient {    config;
             throw new CntokenWorldApiError('No API key is configured for dsh-cntokenworld-kb. Open the plugin page in the Plugin Manager and save the API key in its settings form.', 401);
         return apiKey;
     }
+    /**
+     * Fail fast when the deployment address is still empty.
+     *
+     * The plugin ships without a service address, because every deployment
+     * lives somewhere else. Until the user fills it in, the calls cannot be
+     * built at all, so they report that instead of failing on an invalid URL.
+     */
+    requireBaseUrl() {
+        const baseUrl = this.config.baseUrl;
+        if (typeof baseUrl !== 'string' || baseUrl.trim() === '')
+            throw new CntokenWorldApiError('No service address is configured for dsh-cntokenworld-kb. Open the plugin page in the Plugin Manager and save the service address in its settings form.', 400);
+        return baseUrl;
+    }
     headers() {
         const headers = {
             'Content-Type': 'application/json',
@@ -104,7 +117,7 @@ export class CntokenWorldClient {    config;
         return headers;
     }
     url(path, query) {
-        const url = new URL(`${this.config.baseUrl}${path}`);
+        const url = new URL(`${this.requireBaseUrl()}${path}`);
         if (this.config.resourceUrls === 'public')
             url.searchParams.set('resource_urls', 'public');
         for (const [key, value] of Object.entries(query ?? {})) {
@@ -801,7 +814,7 @@ export class CntokenWorldClient {    config;
     }
     /** The service root, without the `/api/v1` prefix the business routes carry. */
     rootUrl() {
-        return this.config.baseUrl.replace(/\/+$/, '').replace(/\/api\/v\d+$/, '');
+        return this.requireBaseUrl().replace(/\/+$/, '').replace(/\/api\/v\d+$/, '');
     }
     /**
      * Find documents by title or filename. Unlike `search` this spans every

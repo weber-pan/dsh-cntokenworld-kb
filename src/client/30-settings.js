@@ -138,7 +138,9 @@ const TOOL_FIELDS = [
   { path: 'tools.ask', key: 'settings.tool.ask', label: '带引用问答', hint: 'cntokenworld_kb_ask' },
 ]
 const SETTINGS_DEFAULTS = {
-  baseUrl: 'http://14.177.68.14/api/v1',
+  // The service address is deployment specific: the plugin ships without one
+  // and the user fills it in. The placeholder shows the shape, not a real host.
+  baseUrl: '',
   tenantId: '',
   knowledgeBaseIds: '',
   agentId: '',
@@ -372,14 +374,14 @@ function SettingsPage(props) {
         h('p', { className: 'cwkb-card-desc' }, tx('settings.card.connectionDesc', 'CntokenWorld 知识库服务地址与凭据。凭据只写入本机配置，不会回显。')),
       ),
       h('div', { className: 'cwkb-form' },
-        h(SettingsRow, { id: 'cwkb-base-url', label: tx('settings.field.baseUrl', '服务地址'), hint: tx('settings.field.baseUrlHint', '服务根地址，插件会自动补全 /api/v1。') },
+        h(SettingsRow, { id: 'cwkb-base-url', label: tx('settings.field.baseUrl', '服务地址'), hint: tx('settings.field.baseUrlHint', '服务根地址，插件会自动补全 /api/v1。必填，请填写你自己的知识库服务地址。') },
           h('input', {
             id: 'cwkb-base-url',
             className: 'cwkb-input',
             type: 'text',
             value: draft.baseUrl,
             disabled: !writable,
-            placeholder: SETTINGS_DEFAULTS.baseUrl,
+            placeholder: 'https://kb.example.com',
             onChange: event => update('baseUrl', event.target.value),
           }),
         ),

@@ -139,14 +139,16 @@ function KnowledgeScopePicker(props) {
           return
         const list = Array.isArray(value?.knowledgeBases) ? value.knowledgeBases : []
         setBases(list)
+        // The list arriving ends the wait. The flag has to be cleared here
+        // rather than in a finally block: storing the list re-runs this
+        // effect, which tears the request down before a finally could run.
+        setLoading(false)
       })
       .catch(readError => {
-        if (live)
-          setError(String(readError?.message ?? readError))
-      })
-      .finally(() => {
-        if (live)
-          setLoading(false)
+        if (!live)
+          return
+        setError(String(readError?.message ?? readError))
+        setLoading(false)
       })
     return () => {
       live = false
