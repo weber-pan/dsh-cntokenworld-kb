@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const NAME = PKG.name
 const VERSION = PKG.version
-const REGISTRY = 'https://registry.npmmirror.com'
+const REGISTRY = process.env.NPM_REGISTRY ?? 'https://registry.npmjs.org'
 
 const ok = (m) => console.log(`  ✅ ${m}`)
 const fail = (m) => {
@@ -24,13 +24,20 @@ const fail = (m) => {
 }
 
 console.log(`1) npm publish ${NAME}@${VERSION}`)
+const publishArgs = ['publish', '--registry', REGISTRY, '--access', 'public']
+if (process.env.NPM_OTP) publishArgs.push('--otp', process.env.NPM_OTP)
 try {
-  execFileSync('npm', ['publish', '--registry', REGISTRY, '--access', 'public'], { cwd: ROOT, stdio: 'inherit' })
+  execFileSync('npm', publishArgs, { cwd: ROOT, stdio: 'inherit' })
   ok('published')
 } catch (e) {
-  fail(`publish failed: ${String(e.stderr || e.message).slice(0, 300)}`)
-  console.log(process.exitCode ? 'NPM PUBLISH INCOMPLETE (login first: npm login)' : 'NPM PUBLISH OK')
-  process.exit(process.exitCode)
+  const msg = String(e.stderr || e.message)
+  if (msg.includes('Two-factor authentication') || msg.includes('OTP') || msg.includes('2fa')) {
+    console.error(`  ❌ npm requires a one-time 2FA code. Re-run with: NPM_OTP=<6-digit code from your authenticator> node scripts/publish-npm.mjs`)
+  } else {
+    fail(`publish failed: ${msg.slice(0, 300)}`)
+  }
+  console.log('NPM PUBLISH INCOMPLETE')
+  process.exit(1)
 }
 
 console.log('2) verify registry')
