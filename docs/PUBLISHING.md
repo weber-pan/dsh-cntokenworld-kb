@@ -8,19 +8,19 @@
 
 ```bash
 GH_TOKEN=<有写权限的令牌> node scripts/publish-release.mjs   # GitHub：推 main、补 topic 与描述、打 tag v1.0.0、建 Release 并附上 .tgz
-node scripts/publish-npm.mjs                                  # npm：发布并校验 dist-tags.latest / dist.tarball / 包内容
+node scripts/publish-npm.mjs                                  # npm（可选）：发布并校验 dist-tags.latest / dist.tarball / 包内容
 ```
 
 - `publish-release.mjs` 从 `GH_TOKEN` 环境变量或 `~/.dsh/.gh-token` 读令牌；脚本会拒绝运行旧的只读令牌。
-- `publish-npm.mjs` 要求先 `npm login`（登录不写进仓库）。
+- `publish-npm.mjs` 要求先 `npm login`（登录不写进仓库）；**npm 是推荐项不是必需项**，被风控挡住时可以先跳过。
 
 ## 0.1 现状
 
 | 项目 | 状态 |
 | --- | --- |
-| 本地仓库 | GitLab `origin` 已推送至 `4ba482f`；GitHub 仓库已建好但还空着 |
+| 本地仓库 | GitLab `origin` 已推送至 `4f83af3`；GitHub 仓库已建好但还空着 |
 | GitHub 令牌 | ⚠️ 当前令牌只读（所有写操作 403），需要重新生成一个带写权限的令牌后跑 `scripts/publish-release.mjs` |
-| npm 登录 | ⚠️ 未登录（`npm whoami` → ENEEDAUTH），需要用户完成 `npm login` 后跑 `scripts/publish-npm.mjs` |
+| npm 登录 | ⚠️ 未登录；且 npmmirror 的 WAF 把本机出口 IP 临时限制了（注册/登录页会先看到风控提示）。**npm 只是推荐项，可以先跳过**，GitHub + Release 的 `.tgz`（`tarball:`）足以完成市场收录；等限制解除或换网络后再补 |
 | awesome 条目 | ✅ 已在本地用市场官方脚本验证通过（`validateEntries` 无问题、`generate-readme.mjs` 退出码 0），待 GitHub 可写后 fork 并提 PR |
 
 | 项目 | 值 |
@@ -93,7 +93,11 @@ tarball: https://github.com/weber-pan/dsh-cntokenworld-kb/releases/download/v1.0
 
 > 用 `.../releases/latest/download/xxx.tgz` 时，文件名里不能带版本号，否则发新版就会 404；钉住 tag 最稳。
 
-## 4. 发布到 npm
+## 4. 发布到 npm（可选）
+
+npm 发布是**推荐项但非必需**：awesome 收录只要求仓库 + `tarball:`（GitHub Release 的 `.tgz`），
+条目里的 `tarball:` 已经指向 Release，所以没有 npm 也能完成收录。npm 的好处是用户安装免 `allowBuilds`
+授权。**如果 npm 官网/镜像被风控挡住（注册页出现「Access is temporarily restricted」），先跳过这一步。**
 
 首选一键脚本（见第 0 节）：
 
@@ -107,6 +111,9 @@ node scripts/publish-npm.mjs
 npm whoami                     # 先确认当前身份
 npm adduser                    # 或 npm login --registry=https://registry.npmjs.org
 ```
+
+> 注意：`npm login --auth-type=web` 起的会话不要一直挂着；注册/登录页若出现风控提示（IP 被判定为
+> 自动化活动），换网络或过一段时间再试，也可以直接改用官方 `https://registry.npmjs.org`。
 
 发布（脚本内部会跑）：
 
@@ -135,6 +142,8 @@ dsh plugin --profile <干净的 profile 名> add dsh-cntokenworld-kb
 ```
 
 ## 5. 提交到 awesome-dsh-plugin
+
+市场收录**不要求 npm**：条目里的 `tarball:` 指向 GitHub Release 的 `.tgz` 就够（第 3 节完成即可），npm 只是让安装免授权的可选增强。
 
 1. Fork `https://github.com/awesome-dsh-plugin/awesome-dsh-plugin`。
 2. 新建分支，例如 `add/dsh-cntokenworld-kb`。
