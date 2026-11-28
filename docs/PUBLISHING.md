@@ -18,10 +18,12 @@ node scripts/publish-npm.mjs                                  # npm（可选）�
 
 | 项目 | 状态 |
 | --- | --- |
-| 本地仓库 | GitLab `origin` 已推送至 `4f83af3`；GitHub 仓库已建好但还空着 |
-| GitHub 令牌 | ⚠️ 当前令牌只读（所有写操作 403），需要重新生成一个带写权限的令牌后跑 `scripts/publish-release.mjs` |
-| npm 登录 | ⚠️ 未登录；且 npmmirror 的 WAF 把本机出口 IP 临时限制了（注册/登录页会先看到风控提示）。**npm 只是推荐项，可以先跳过**，GitHub + Release 的 `.tgz`（`tarball:`）足以完成市场收录；等限制解除或换网络后再补 |
-| awesome 条目 | ✅ 已在本地用市场官方脚本验证通过（`validateEntries` 无问题、`generate-readme.mjs` 退出码 0），待 GitHub 可写后 fork 并提 PR |
+| 本地仓库 | GitLab `origin` 已推送至 `a3d87b3`；GitHub `main` 已推送 ✅ |
+| GitHub Release | ✅ `v1.0.0` 已发布，附件 `dsh-cntokenworld-kb-1.0.0.tgz`（788,893 B）可下载 |
+| GitHub topic / 描述 | ✅ `dsh-plugin` topic 与仓库描述已设置 |
+| GitHub 令牌 | ✅ classic PAT（`repo` scope），存在 `~/.dsh/.gh-token`（600） |
+| awesome-dsh-plugin PR | ✅ [#19470](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/19470) 已提交（fork: `weber-pan/awesome-dsh-plugin`，分支 `add/dsh-cntokenworld-kb`），CI 跑完后自动转绿 |
+| npm 登录 | ⚠️ 未登录；且 npmmirror 的 WAF 把本机出口 IP 临时限制了。**npm 是推荐项不是必需项**，GitHub + Release 的 `.tgz`（`tarball:`）已足以完成市场收录；等限制解除或换网络后再补 |
 
 | 项目 | 值 |
 | --- | --- |
@@ -53,39 +55,25 @@ grep -rn "14\.177\.68\.14" . --exclude-dir=node_modules --exclude-dir=.git   # �
 - [x] `screenshots.json` 里的路径都在仓库内，且不是绝对路径
 - [x] README 有徽章、两种安装方式与英文主档
 
-## 2. 推送到 GitHub
-
-首选一键脚本（见第 0 节），它会把推送、topic、描述、tag 和 Release 一次做完：
-
-```bash
-GH_TOKEN=<有写权限的令牌> node scripts/publish-release.mjs
-```
-
-手工等价步骤（脚本不可用时）：
+## 2. 推送到 GitHub ✅（已完成）
 
 ```bash
 git remote add github https://github.com/weber-pan/dsh-cntokenworld-kb.git
 git push github main --tags
 ```
 
-然后在仓库设置里补上：
+仓库设置里已补上：
 
-- **Topics**：`dsh-plugin`（市场按这个 topic 收录）
-- **Description**：一句话说明插件做什么，例如
-  `CntokenWorld knowledge base for DeepSeek Harness: documents, wiki, link graph and a retrieval tool set.`
+- **Topics**：`dsh-plugin`（市场按这个 topic 收录）✅
+- **Description**：`CntokenWorld knowledge base for DeepSeek Harness: sidebar workbench for documents, wiki, link graph and gallery, plus read-only retrieval, read-document and cited Q&A tools. Service address and API key are configured in the plugin settings section.` ✅
 
-## 3. 打正式版 Release
+## 3. 打正式版 Release ✅（已完成）
 
-脚本里已包含（`npm pack` 打包 → tag `v1.0.0` → GitHub Release 并附上 `dsh-cntokenworld-kb-1.0.0.tgz`）。手工等价步骤：
+tag `v1.0.0` 已创建，Release 已发布，附件 `dsh-cntokenworld-kb-1.0.0.tgz`（788,893 B）已上传：
 
-```bash
-npm run build
-npm pack                        # 生成 dsh-cntokenworld-kb-1.0.0.tgz
-git tag -a v1.0.0 -m "v1.0.0"
-git push github v1.0.0
-```
+https://github.com/weber-pan/dsh-cntokenworld-kb/releases/tag/v1.0.0
 
-在 GitHub 上新建 Release `v1.0.0`，把 `dsh-cntokenworld-kb-1.0.0.tgz` 作为附件上传。条目里如果要用 `tarball:`，就指向这个固定的 tag：
+条目里的 `tarball:` 已指向这个固定的 tag：
 
 ```yaml
 tarball: https://github.com/weber-pan/dsh-cntokenworld-kb/releases/download/v1.0.0/dsh-cntokenworld-kb-1.0.0.tgz
@@ -141,24 +129,17 @@ curl -X PUT https://registry.npmmirror.com/dsh-cntokenworld-kb/sync
 dsh plugin --profile <干净的 profile 名> add dsh-cntokenworld-kb
 ```
 
-## 5. 提交到 awesome-dsh-plugin
+## 5. 提交到 awesome-dsh-plugin ✅（PR 已提交）
 
 市场收录**不要求 npm**：条目里的 `tarball:` 指向 GitHub Release 的 `.tgz` 就够（第 3 节完成即可），npm 只是让安装免授权的可选增强。
 
-1. Fork `https://github.com/awesome-dsh-plugin/awesome-dsh-plugin`。
-2. 新建分支，例如 `add/dsh-cntokenworld-kb`。
-3. 把 `docs/awesome-dsh-plugin-entry.yml` 复制成 `data/plugins/weber-pan__dsh-cntokenworld-kb.yml`（文件名必须与 `url` 推出的 slug 一致）。
-4. 一个 PR 最多 3 条，且只新增这一个文件，不改别人的条目。
-5. 本地跑一遍市场自己的检查：
+已完成：
 
-```bash
-git clone https://github.com/awesome-dsh-plugin/awesome-dsh-plugin.git
-cd awesome-dsh-plugin
-npm ci
-node scripts/generate-readme.mjs    # 退出码非 0 即失败
-```
-
-6. 提交 PR，标题例如 `Add dsh-cntokenworld-kb: CntokenWorld knowledge base for DSH`。
+1. Fork `https://github.com/awesome-dsh-plugin/awesome-dsh-plugin` → `weber-pan/awesome-dsh-plugin` ✅
+2. 分支 `add/dsh-cntokenworld-kb` ✅
+3. `data/plugins/weber-pan__dsh-cntokenworld-kb.yml` 已加入（文件名与 `url` 推出的 slug 一致）✅
+4. 一个 PR 只新增这一个文件：[#19470](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/19470) ✅
+5. 本地跑过市场自己的检查：`npm ci` + `node scripts/generate-readme.mjs` 退出码 0 ✅
 
 CI 会依次检查：条目数 ≤ 3 → 仓库 `package.json` 里有没有 `dsh.bundle` → 仓库年龄满 1 天 → awesome-lint 与站点构建。维护者还会人工读一遍源码，核对描述是否属实。
 
