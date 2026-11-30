@@ -195,9 +195,10 @@ window.__ModuleLoader__.load({
         'docs.hint': '点击文件可预览原文件内容',
         'docs.summary': '摘要',
         'docs.preview': '文件预览',
-        'docs.noNativePreview': '浏览器无法直接渲染该格式，下面显示的是服务端解析出的内容',
+        'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「源信息」查看服务端解析出的内容',
         'docs.content': '解析内容',
         'docs.info': '文件信息',
+        'docs.sourceInfo': '源信息',
         'docs.size': '大小',
         'docs.type': '类型',
         'docs.status': '解析状态',
@@ -479,9 +480,10 @@ window.__ModuleLoader__.load({
         'docs.hint': 'Click a file to preview it',
         'docs.summary': 'Summary',
         'docs.preview': 'File preview',
-        'docs.noNativePreview': 'The browser cannot render this format; the content parsed by the service is shown below',
+        'docs.noNativePreview': 'The browser cannot render this format; switch to "Source info" to see the content parsed by the service',
         'docs.content': 'Parsed content',
         'docs.info': 'File info',
+        'docs.sourceInfo': 'Source info',
         'docs.size': 'Size',
         'docs.type': 'Type',
         'docs.status': 'Parse status',
@@ -1170,6 +1172,8 @@ window.__ModuleLoader__.load({
     .cwkb-tab:hover { color: var(--dsw-alias-label-primary); }
     .cwkb-tab[aria-selected="true"] { color: var(--dsw-alias-label-primary); font-weight: 600; }
     .cwkb-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--cwkb-accent); }
+    .cwkb-detail-tabs { flex: none; padding: 0 20px; }
+    .cwkb-detail-tab-body { padding-top: 16px; }
     .cwkb-panel-body { flex: 1 1 auto; min-height: 0; display: flex; }
     .cwkb-list-pane { width: 340px; flex: none; display: flex; flex-direction: column; min-height: 0; border-right: .5px solid var(--dsw-alias-border-l2); }
     .cwkb-list-pane-wide { width: 300px; }
@@ -1388,6 +1392,8 @@ window.__ModuleLoader__.load({
       const [detailLoading, setDetailLoading] = useState(false)
       const [detailError, setDetailError] = useState('')
       const [preview, setPreview] = useState(null)
+      /** Which half of the detail pane is visible: the native preview or the source info. */
+      const [detailTab, setDetailTab] = useState('preview')
       /** The object URL of the previewed file, so it can be released again. */
       const previewUrl = useRef('')
       /** The "add document" menu and the dialog it opens. */
@@ -1807,6 +1813,7 @@ window.__ModuleLoader__.load({
         setDetailError('')
         setDetail(null)
         setPreview(null)
+        setDetailTab('preview')
         bridgeRead('document', { knowledgeId: document_.id })
           .then(value => {
             setDetail(value)
@@ -2240,53 +2247,74 @@ window.__ModuleLoader__.load({
                     : null,
                 ),
               ),
-              previewPane === null
-                ? null
-                : h('section', { className: 'cwkb-section' },
-                  h('h4', { className: 'cwkb-section-title' }, t('docs.preview')),
-                  previewPane,
-                ),
-              h('section', { className: 'cwkb-section' },
-                h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
-                h('div', { className: 'cwkb-meta-grid' },
-                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
-                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
-                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.status')), h('span', { className: 'cwkb-meta-value' }, statusLabel(detail.document.parseStatus))),
-                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.updated')), h('span', { className: 'cwkb-meta-value' }, formatTime(detail.document.updatedAt))),
-                  detail.document.folderPath
-                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.folder')), h('span', { className: 'cwkb-meta-value' }, detail.document.folderPath))
-                    : null,
-                  detail.document.source
-                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.source')), h('span', { className: 'cwkb-meta-value' }, detail.document.source))
-                    : null,
-                  detail.profile?.docType
-                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, '类型'), h('span', { className: 'cwkb-meta-value' }, detail.profile.docType))
-                    : null,
-                ),
-                detail.document.errorMessage
-                  ? h(Notice, { kind: 'error' }, detail.document.errorMessage)
-                  : null,
-                (detail.document.tags ?? []).length > 0
-                  ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
-                    detail.document.tags.map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)))
-                  : null,
-                detail.profile?.topics?.length
-                  ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
-                    detail.profile.topics.map(topic => h('span', { key: topic, className: 'cwkb-chip' }, topic)))
-                  : null,
+              h('div', { className: 'cwkb-tabs cwkb-detail-tabs', role: 'tablist' },
+                h('button', {
+                  type: 'button',
+                  role: 'tab',
+                  className: 'cwkb-tab',
+                  'aria-selected': detailTab === 'preview' ? 'true' : 'false',
+                  onClick: () => setDetailTab('preview'),
+                }, t('docs.preview')),
+                h('button', {
+                  type: 'button',
+                  role: 'tab',
+                  className: 'cwkb-tab',
+                  'aria-selected': detailTab === 'sourceInfo' ? 'true' : 'false',
+                  onClick: () => setDetailTab('sourceInfo'),
+                }, t('docs.sourceInfo')),
               ),
-              detail.document.description
-                ? h('section', { className: 'cwkb-section' },
-                  h('h4', { className: 'cwkb-section-title' }, t('docs.summary')),
-                  h('p', { className: 'cwkb-summary-text' }, detail.document.description),
+              detailTab === 'preview'
+                ? h('div', { className: 'cwkb-detail-tab-body' },
+                  previewPane === null
+                    ? h('div', { className: 'cwkb-center' }, t('common.loading'))
+                    : previewPane,
                 )
                 : null,
-              h('section', { className: 'cwkb-section' },
-                h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
-                (detail.chunks ?? []).length === 0
-                  ? h(Notice, null, t('common.empty'))
-                  : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
-              ),
+              detailTab === 'sourceInfo'
+                ? h('div', { className: 'cwkb-detail-tab-body' },
+                  h('section', { className: 'cwkb-section' },
+                    h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
+                    h('div', { className: 'cwkb-meta-grid' },
+                      h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
+                      h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
+                      h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.status')), h('span', { className: 'cwkb-meta-value' }, statusLabel(detail.document.parseStatus))),
+                      h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.updated')), h('span', { className: 'cwkb-meta-value' }, formatTime(detail.document.updatedAt))),
+                      detail.document.folderPath
+                        ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.folder')), h('span', { className: 'cwkb-meta-value' }, detail.document.folderPath))
+                        : null,
+                      detail.document.source
+                        ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.source')), h('span', { className: 'cwkb-meta-value' }, detail.document.source))
+                        : null,
+                      detail.profile?.docType
+                        ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, '类型'), h('span', { className: 'cwkb-meta-value' }, detail.profile.docType))
+                        : null,
+                    ),
+                    detail.document.errorMessage
+                      ? h(Notice, { kind: 'error' }, detail.document.errorMessage)
+                      : null,
+                    (detail.document.tags ?? []).length > 0
+                      ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
+                        detail.document.tags.map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)))
+                      : null,
+                    detail.profile?.topics?.length
+                      ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
+                        detail.profile.topics.map(topic => h('span', { key: topic, className: 'cwkb-chip' }, topic)))
+                      : null,
+                  ),
+                  detail.document.description
+                    ? h('section', { className: 'cwkb-section' },
+                      h('h4', { className: 'cwkb-section-title' }, t('docs.summary')),
+                      h('p', { className: 'cwkb-summary-text' }, detail.document.description),
+                    )
+                    : null,
+                  h('section', { className: 'cwkb-section' },
+                    h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
+                    (detail.chunks ?? []).length === 0
+                      ? h(Notice, null, t('common.empty'))
+                      : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
+                  ),
+                )
+                : null,
             )
             : null,
         ),
@@ -5225,12 +5253,16 @@ window.__ModuleLoader__.load({
      */
     
     const SCOPE_CSS = `
-    .cwkb-scope-trigger { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border: .5px solid var(--dsw-alias-border-l2); border-radius: 999px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 20px; cursor: pointer; max-width: 220px; }
-    .cwkb-scope-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+    .cwkb-scope { display: inline-flex; align-items: center; }
+    .cwkb-scope-trigger { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-state-business-primary); border-radius: 999px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; font-weight: 500; line-height: 22px; cursor: pointer; max-width: 260px; }
+    .cwkb-scope-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }
     .cwkb-scope-trigger:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-    .cwkb-scope-trigger[data-active="true"] { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-state-business-primary); }
+    .cwkb-scope-trigger[data-active="true"] { color: var(--dsw-alias-state-business-primary); }
     .cwkb-scope-trigger svg { flex: none; }
     .cwkb-scope-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cwkb-scope-prefix { color: var(--dsw-alias-label-secondary); font-weight: 400; }
+    .cwkb-scope-chevron { margin-left: 2px; opacity: .7; transition: transform .12s ease; }
+    .cwkb-scope-trigger[aria-expanded="true"] .cwkb-scope-chevron { transform: rotate(180deg); }
     .cwkb-scope-popup { position: fixed; z-index: 2400; width: 300px; max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 10px 12px 12px; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-menu, var(--dsw-alias-card-fill)); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); font-size: 13px; }
     .cwkb-scope-title { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
     .cwkb-scope-hint { margin: 0 0 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }
@@ -5530,11 +5562,28 @@ window.__ModuleLoader__.load({
           className: 'cwkb-scope-trigger',
           ref: triggerRef,
           'data-active': scope.mode === 'all' ? 'false' : 'true',
+          'aria-expanded': open ? 'true' : 'false',
+          'aria-haspopup': 'dialog',
           title: tx('scope.picker', '选择本对话使用的知识库'),
           onClick: toggle,
         },
-        h(ScopeIcon, { size: 13 }),
+        h(ScopeIcon, { size: 14 }),
+        h('span', { className: 'cwkb-scope-prefix' }, tx('scope.label', '知识库')),
         h('span', null, label),
+        h('svg', {
+          className: 'cwkb-scope-chevron',
+          width: 11,
+          height: 11,
+          viewBox: '0 0 16 16',
+          fill: 'none',
+          'aria-hidden': true,
+        }, h('path', {
+          d: 'm4 6 4 4 4-4',
+          stroke: 'currentColor',
+          strokeWidth: '1.6',
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        })),
         ),
         open
           ? (typeof document !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof ReactDOM.createPortal === 'function'

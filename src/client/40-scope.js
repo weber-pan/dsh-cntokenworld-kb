@@ -9,12 +9,16 @@
  */
 
 const SCOPE_CSS = `
-.cwkb-scope-trigger { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border: .5px solid var(--dsw-alias-border-l2); border-radius: 999px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 20px; cursor: pointer; max-width: 220px; }
-.cwkb-scope-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.cwkb-scope { display: inline-flex; align-items: center; }
+.cwkb-scope-trigger { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-state-business-primary); border-radius: 999px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; font-weight: 500; line-height: 22px; cursor: pointer; max-width: 260px; }
+.cwkb-scope-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .cwkb-scope-trigger:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-.cwkb-scope-trigger[data-active="true"] { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-state-business-primary); }
+.cwkb-scope-trigger[data-active="true"] { color: var(--dsw-alias-state-business-primary); }
 .cwkb-scope-trigger svg { flex: none; }
 .cwkb-scope-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cwkb-scope-prefix { color: var(--dsw-alias-label-secondary); font-weight: 400; }
+.cwkb-scope-chevron { margin-left: 2px; opacity: .7; transition: transform .12s ease; }
+.cwkb-scope-trigger[aria-expanded="true"] .cwkb-scope-chevron { transform: rotate(180deg); }
 .cwkb-scope-popup { position: fixed; z-index: 2400; width: 300px; max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 10px 12px 12px; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-menu, var(--dsw-alias-card-fill)); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); font-size: 13px; }
 .cwkb-scope-title { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
 .cwkb-scope-hint { margin: 0 0 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }
@@ -314,11 +318,28 @@ function KnowledgeScopePicker(props) {
       className: 'cwkb-scope-trigger',
       ref: triggerRef,
       'data-active': scope.mode === 'all' ? 'false' : 'true',
+      'aria-expanded': open ? 'true' : 'false',
+      'aria-haspopup': 'dialog',
       title: tx('scope.picker', '选择本对话使用的知识库'),
       onClick: toggle,
     },
-    h(ScopeIcon, { size: 13 }),
+    h(ScopeIcon, { size: 14 }),
+    h('span', { className: 'cwkb-scope-prefix' }, tx('scope.label', '知识库')),
     h('span', null, label),
+    h('svg', {
+      className: 'cwkb-scope-chevron',
+      width: 11,
+      height: 11,
+      viewBox: '0 0 16 16',
+      fill: 'none',
+      'aria-hidden': true,
+    }, h('path', {
+      d: 'm4 6 4 4 4-4',
+      stroke: 'currentColor',
+      strokeWidth: '1.6',
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    })),
     ),
     open
       ? (typeof document !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof ReactDOM.createPortal === 'function'
