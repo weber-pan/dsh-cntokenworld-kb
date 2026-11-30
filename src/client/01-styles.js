@@ -71,6 +71,8 @@ body[data-ds-dark-theme] .cwkb-panel {
 .cwkb-tab:hover { color: var(--dsw-alias-label-primary); }
 .cwkb-tab[aria-selected="true"] { color: var(--dsw-alias-label-primary); font-weight: 600; }
 .cwkb-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--cwkb-accent); }
+.cwkb-detail-tabs { flex: none; padding: 0 20px; }
+.cwkb-detail-tab-body { padding-top: 16px; }
 .cwkb-panel-body { flex: 1 1 auto; min-height: 0; display: flex; }
 .cwkb-list-pane { width: 340px; flex: none; display: flex; flex-direction: column; min-height: 0; border-right: .5px solid var(--dsw-alias-border-l2); }
 .cwkb-list-pane-wide { width: 300px; }

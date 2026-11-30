@@ -45,6 +45,8 @@ function DocsTab(props) {
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [preview, setPreview] = useState(null)
+  /** Which half of the detail pane is visible: the native preview or the source info. */
+  const [detailTab, setDetailTab] = useState('preview')
   /** The object URL of the previewed file, so it can be released again. */
   const previewUrl = useRef('')
   /** The "add document" menu and the dialog it opens. */
@@ -464,6 +466,7 @@ function DocsTab(props) {
     setDetailError('')
     setDetail(null)
     setPreview(null)
+    setDetailTab('preview')
     bridgeRead('document', { knowledgeId: document_.id })
       .then(value => {
         setDetail(value)
@@ -897,53 +900,74 @@ function DocsTab(props) {
                 : null,
             ),
           ),
-          previewPane === null
-            ? null
-            : h('section', { className: 'cwkb-section' },
-              h('h4', { className: 'cwkb-section-title' }, t('docs.preview')),
-              previewPane,
-            ),
-          h('section', { className: 'cwkb-section' },
-            h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
-            h('div', { className: 'cwkb-meta-grid' },
-              h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
-              h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
-              h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.status')), h('span', { className: 'cwkb-meta-value' }, statusLabel(detail.document.parseStatus))),
-              h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.updated')), h('span', { className: 'cwkb-meta-value' }, formatTime(detail.document.updatedAt))),
-              detail.document.folderPath
-                ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.folder')), h('span', { className: 'cwkb-meta-value' }, detail.document.folderPath))
-                : null,
-              detail.document.source
-                ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.source')), h('span', { className: 'cwkb-meta-value' }, detail.document.source))
-                : null,
-              detail.profile?.docType
-                ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, '类型'), h('span', { className: 'cwkb-meta-value' }, detail.profile.docType))
-                : null,
-            ),
-            detail.document.errorMessage
-              ? h(Notice, { kind: 'error' }, detail.document.errorMessage)
-              : null,
-            (detail.document.tags ?? []).length > 0
-              ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
-                detail.document.tags.map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)))
-              : null,
-            detail.profile?.topics?.length
-              ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
-                detail.profile.topics.map(topic => h('span', { key: topic, className: 'cwkb-chip' }, topic)))
-              : null,
+          h('div', { className: 'cwkb-tabs cwkb-detail-tabs', role: 'tablist' },
+            h('button', {
+              type: 'button',
+              role: 'tab',
+              className: 'cwkb-tab',
+              'aria-selected': detailTab === 'preview' ? 'true' : 'false',
+              onClick: () => setDetailTab('preview'),
+            }, t('docs.preview')),
+            h('button', {
+              type: 'button',
+              role: 'tab',
+              className: 'cwkb-tab',
+              'aria-selected': detailTab === 'sourceInfo' ? 'true' : 'false',
+              onClick: () => setDetailTab('sourceInfo'),
+            }, t('docs.sourceInfo')),
           ),
-          detail.document.description
-            ? h('section', { className: 'cwkb-section' },
-              h('h4', { className: 'cwkb-section-title' }, t('docs.summary')),
-              h('p', { className: 'cwkb-summary-text' }, detail.document.description),
+          detailTab === 'preview'
+            ? h('div', { className: 'cwkb-detail-tab-body' },
+              previewPane === null
+                ? h('div', { className: 'cwkb-center' }, t('common.loading'))
+                : previewPane,
             )
             : null,
-          h('section', { className: 'cwkb-section' },
-            h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
-            (detail.chunks ?? []).length === 0
-              ? h(Notice, null, t('common.empty'))
-              : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
-          ),
+          detailTab === 'sourceInfo'
+            ? h('div', { className: 'cwkb-detail-tab-body' },
+              h('section', { className: 'cwkb-section' },
+                h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
+                h('div', { className: 'cwkb-meta-grid' },
+                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
+                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
+                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.status')), h('span', { className: 'cwkb-meta-value' }, statusLabel(detail.document.parseStatus))),
+                  h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.updated')), h('span', { className: 'cwkb-meta-value' }, formatTime(detail.document.updatedAt))),
+                  detail.document.folderPath
+                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.folder')), h('span', { className: 'cwkb-meta-value' }, detail.document.folderPath))
+                    : null,
+                  detail.document.source
+                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.source')), h('span', { className: 'cwkb-meta-value' }, detail.document.source))
+                    : null,
+                  detail.profile?.docType
+                    ? h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, '类型'), h('span', { className: 'cwkb-meta-value' }, detail.profile.docType))
+                    : null,
+                ),
+                detail.document.errorMessage
+                  ? h(Notice, { kind: 'error' }, detail.document.errorMessage)
+                  : null,
+                (detail.document.tags ?? []).length > 0
+                  ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
+                    detail.document.tags.map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)))
+                  : null,
+                detail.profile?.topics?.length
+                  ? h('div', { className: 'cwkb-chips', style: { padding: '10px 0 0' } },
+                    detail.profile.topics.map(topic => h('span', { key: topic, className: 'cwkb-chip' }, topic)))
+                  : null,
+              ),
+              detail.document.description
+                ? h('section', { className: 'cwkb-section' },
+                  h('h4', { className: 'cwkb-section-title' }, t('docs.summary')),
+                  h('p', { className: 'cwkb-summary-text' }, detail.document.description),
+                )
+                : null,
+              h('section', { className: 'cwkb-section' },
+                h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
+                (detail.chunks ?? []).length === 0
+                  ? h(Notice, null, t('common.empty'))
+                  : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
+              ),
+            )
+            : null,
         )
         : null,
     ),
