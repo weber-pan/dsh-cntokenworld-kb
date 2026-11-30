@@ -7,7 +7,7 @@
 //  new token, not the read-only one.)
 //
 // Does: push main -> set repo description + `dsh-plugin` topic ->
-// tag v1.0.0 -> GitHub Release v1.0.0 with the packed .tgz asset.
+// tag vX.Y.Z (from package.json) -> GitHub Release with the packed .tgz asset.
 // Idempotent: re-running after a partial success skips steps already done.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -15,8 +15,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+const PKG_VERSION = PKG.version
 const REPO = 'weber-pan/dsh-cntokenworld-kb'
-const TAG = 'v1.0.0'
+const TAG = `v${PKG_VERSION}`
 const TOPIC = 'dsh-plugin'
 const DESCRIPTION =
   'CntokenWorld knowledge base for DeepSeek Harness: sidebar workbench for documents, wiki, link graph and gallery, plus read-only retrieval, read-document and cited Q&A tools. Service address and API key are configured in the plugin settings section.'
@@ -74,7 +76,7 @@ if (repo.description !== DESCRIPTION) {
   ok('description set')
 } else ok('description already set')
 
-// 3) tag v1.0.0
+// 3) tag vX.Y.Z
 console.log('3) tag ' + TAG)
 const tagRef = api('GET', `repos/${REPO}/git/refs/tags/${TAG}`)
 if (tagRef.object) {
