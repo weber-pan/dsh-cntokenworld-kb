@@ -21,7 +21,7 @@ node scripts/publish-npm.mjs --stage                          # npm（可选）�
 | 项目 | 状态 |
 | --- | --- |
 | 本地仓库 | GitLab `origin` 已推送；GitHub `main` 已推送 ✅ |
-| GitHub Release | ✅ `v1.0.1` 已发布，附件 `dsh-cntokenworld-kb-1.0.1.tgz`（待发布后更新）可下载 |
+| GitHub Release | ✅ `v1.0.1` 已发布，附件 `dsh-cntokenworld-kb-1.0.1.tgz`（779,012 B）可下载 |
 | GitHub topic / 描述 | ✅ `dsh-plugin` topic 与仓库描述已设置 |
 | GitHub 令牌 | ✅ classic PAT（`repo` scope），存在 `~/.dsh/.gh-token`（600） |
 | awesome-dsh-plugin PR | ✅ [#19470](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/19470) 已提交（fork: `weber-pan/awesome-dsh-plugin`，分支 `add/dsh-cntokenworld-kb`），CI 跑完后自动转绿 |
@@ -73,7 +73,7 @@ git push github main --tags
 
 ## 3. 打正式版 Release ✅（已完成）
 
-tag `v1.0.1` 已创建，Release 已发布，附件 `dsh-cntokenworld-kb-1.0.1.tgz`（待发布后更新）已上传：
+tag `v1.0.1` 已创建，Release 已发布，附件 `dsh-cntokenworld-kb-1.0.1.tgz`（779,012 B）已上传：
 
 https://github.com/weber-pan/dsh-cntokenworld-kb/releases/tag/v1.0.1
 
