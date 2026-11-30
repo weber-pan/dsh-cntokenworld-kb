@@ -7,7 +7,7 @@
 两个脚本把「发布前检查 + 推送 + Release」和「npm 发布 + 校验」自动化了，可重复执行（幂等，已完成的步骤会跳过）：
 
 ```bash
-GH_TOKEN=<有写权限的令牌> node scripts/publish-release.mjs   # GitHub：推 main、补 topic 与描述、打 tag v1.0.0、建 Release 并附上 .tgz
+GH_TOKEN=<有写权限的令牌> node scripts/publish-release.mjs   # GitHub：推 main、补 topic 与描述、打 tag v1.0.1、建 Release 并附上 .tgz
 node scripts/publish-npm.mjs                                  # npm（可选）：发布并校验 dist-tags.latest / dist.tarball / 包内容
 node scripts/publish-npm.mjs --stage                          # npm（可选）：暂存发布，staging 不弹 2FA，稍后人工审批
 ```
@@ -21,7 +21,7 @@ node scripts/publish-npm.mjs --stage                          # npm（可选）�
 | 项目 | 状态 |
 | --- | --- |
 | 本地仓库 | GitLab `origin` 已推送；GitHub `main` 已推送 ✅ |
-| GitHub Release | ✅ `v1.0.0` 已发布，附件 `dsh-cntokenworld-kb-1.0.0.tgz`（788,893 B）可下载 |
+| GitHub Release | ✅ `v1.0.1` 已发布，附件 `dsh-cntokenworld-kb-1.0.1.tgz`（待发布后更新）可下载 |
 | GitHub topic / 描述 | ✅ `dsh-plugin` topic 与仓库描述已设置 |
 | GitHub 令牌 | ✅ classic PAT（`repo` scope），存在 `~/.dsh/.gh-token`（600） |
 | awesome-dsh-plugin PR | ✅ [#19470](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/19470) 已提交（fork: `weber-pan/awesome-dsh-plugin`，分支 `add/dsh-cntokenworld-kb`），CI 跑完后自动转绿 |
@@ -33,7 +33,7 @@ node scripts/publish-npm.mjs --stage                          # npm（可选）�
 | --- | --- |
 | 仓库 | `https://github.com/weber-pan/dsh-cntokenworld-kb`（public，main 分支） |
 | npm 包名 | `dsh-cntokenworld-kb`（registry: `https://registry.npmjs.org`） |
-| 版本 | `1.0.0`（package.json 单点定义） |
+| 版本 | `1.0.1`（package.json 单点定义） |
 | 图标 | `icon.svg`（36×36，自包含 SVG）+ `assets/icon-180.png`（市场只收位图） |
 | 截图 | `assets/screenshot-*.png`，清单在 `screenshots.json` |
 | 目录条目 | `docs/awesome-dsh-plugin-entry.yml` → 复制到 awesome-dsh-plugin 的 `data/plugins/weber-pan__dsh-cntokenworld-kb.yml` |
@@ -73,14 +73,14 @@ git push github main --tags
 
 ## 3. 打正式版 Release ✅（已完成）
 
-tag `v1.0.0` 已创建，Release 已发布，附件 `dsh-cntokenworld-kb-1.0.0.tgz`（788,893 B）已上传：
+tag `v1.0.1` 已创建，Release 已发布，附件 `dsh-cntokenworld-kb-1.0.1.tgz`（待发布后更新）已上传：
 
-https://github.com/weber-pan/dsh-cntokenworld-kb/releases/tag/v1.0.0
+https://github.com/weber-pan/dsh-cntokenworld-kb/releases/tag/v1.0.1
 
 条目里的 `tarball:` 已指向这个固定的 tag：
 
 ```yaml
-tarball: https://github.com/weber-pan/dsh-cntokenworld-kb/releases/download/v1.0.0/dsh-cntokenworld-kb-1.0.0.tgz
+tarball: https://github.com/weber-pan/dsh-cntokenworld-kb/releases/download/v1.0.1/dsh-cntokenworld-kb-1.0.1.tgz
 ```
 
 > 用 `.../releases/latest/download/xxx.tgz` 时，文件名里不能带版本号，否则发新版就会 404；钉住 tag 最稳。
@@ -131,10 +131,10 @@ NPM_TOKEN=<令牌> node scripts/publish-npm.mjs --stage
 
 然后二选一审批：
 
-- 网页：npmjs.com → 左侧 **Staged Packages** → 找到 `dsh-cntokenworld-kb@1.0.0` → **Approve**（会让你输 2FA）；
+- 网页：npmjs.com → 左侧 **Staged Packages** → 找到 `dsh-cntokenworld-kb@1.0.1` → **Approve**（会让你输 2FA）；
 - CLI：`npm stage approve <stage-id> --otp <6 位码>`。
 
-> 暂存一个尚不存在的包时，npm 会先在包页面放一个公开的 `0.0.0-stage` 占位版本，审批通过后 1.0.0 才真正上架。
+> 暂存一个尚不存在的包时，npm 会先在包页面放一个公开的 `0.0.0-stage` 占位版本，审批通过后 1.0.1 才真正上架。
 
 ### 4.4 长期方案：Trusted Publisher（OIDC）
 
