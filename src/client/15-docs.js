@@ -28,6 +28,62 @@ function MenuButton(props) {
 }
 
 /**
+ * The label of one file of the progress card: the state of an upload, or the
+ * parse state the service reports for a document.
+ * @param {string} state - the file's state.
+ * @param {Function} t - the translation function.
+ * @returns {string} the label to show.
+ */
+function progressStateLabel(state, t) {
+  const key = String(state ?? '').toLowerCase()
+  if (key === 'uploading')
+    return t('docs.progressFileUploading')
+  if (key === 'uploaded')
+    return t('docs.progressFileUploaded')
+  if (key === 'upload-failed')
+    return t('docs.progressFileFailed')
+  const label = t(`docs.status.${key}`)
+  if (typeof label !== 'string' || label === '' || label === `docs.status.${key}`)
+    return key
+  return label
+}
+
+/**
+ * The floating card that follows an upload: it counts the files on their way
+ * to the service and then the documents the service is parsing.
+ * @param {object} props - the card's own props.
+ * @returns {object} the rendered card.
+ */
+function UploadProgressCard(props) {
+  const { progress, t } = props
+  if (!progress)
+    return null
+  const rows = progress.rows ?? []
+  const total = rows.length
+  const finished = rows.filter(row => ['completed', 'cancelled', 'failed', 'upload-failed'].includes(row.state)).length
+  const failed = rows.filter(row => row.state === 'failed' || row.state === 'upload-failed').length
+  const ratio = total > 0 ? Math.round((finished / total) * 100) : 0
+  const title = progress.phase === 'upload'
+    ? t('docs.progressUploading', { current: progress.current ?? finished, total })
+    : progress.phase === 'done'
+      ? (failed > 0 ? t('docs.progressFailed', { count: failed }) : t('docs.progressDone', { count: finished }))
+      : t('docs.progressParsing', { current: finished, total })
+  return h('div', { className: 'cwkb-progress' },
+    h('div', { className: 'cwkb-progress-head' },
+      h('span', { className: 'cwkb-progress-title' }, title),
+      h('span', { className: 'cwkb-progress-ratio' }, `${ratio}%`),
+    ),
+    h('div', { className: 'cwkb-progress-bar' },
+      h('div', { className: 'cwkb-progress-fill', style: { width: `${ratio}%` } })),
+    h('div', { className: 'cwkb-progress-rows' },
+      rows.map(row => h('div', { key: row.key, className: 'cwkb-progress-row' },
+        h('span', { className: 'cwkb-progress-name' }, row.name),
+        h('span', { className: 'cwkb-progress-state', 'data-state': row.state }, progressStateLabel(row.state, t)),
+      ))),
+  )
+}
+
+/**
  * The documents tab: the knowledge base's files, the operations on them and
  * a preview of the selected one.
  * @param {object} props - the tab's own props.
@@ -56,6 +112,16 @@ function DocsTab(props) {
   const [uploading, setUploading] = useState(null)
   const [uploadErrors, setUploadErrors] = useState([])
   const [uploadNote, setUploadNote] = useState('')
+  /** The files the user picked, waiting for the confirmation of the dialog. */
+  const [pendingFiles, setPendingFiles] = useState([])
+  /** Whether the picked files came from the folder picker. */
+  const [pendingFolder, setPendingFolder] = useState(false)
+  /** The parsing settings of the upload dialog and the ones the user touched. */
+  const [uploadConfig, setUploadConfig] = useState({ values: {}, dirty: {} })
+  /** The tags the upload dialog attaches to the new documents. */
+  const [uploadTagChoice, setUploadTagChoice] = useState([])
+  /** The floating card that follows the upload and the parse. */
+  const [progress, setProgress] = useState(null)
   /** The text of the two import dialogs. */
   const [urlValue, setUrlValue] = useState('')
   const [urlTitle, setUrlTitle] = useState('')
@@ -92,10 +158,21 @@ function DocsTab(props) {
   const [folderTo, setFolderTo] = useState('')
   /** The document another tab asked for, opened as soon as it is known. */
   const openedFocus = useRef('')
+  /** The documents the running upload created, so the card can follow them. */
+  const trackedDocs = useRef([])
+  /** The progress card's current value, the copy the poller reads. */
+  const progressRef = useRef(null)
+  /** The timer that hides the finished progress card. */
+  const hideTimer = useRef(null)
 
   useEffect(() => () => {
     if (previewUrl.current)
       URL.revokeObjectURL(previewUrl.current)
+    if (hideTimer.current !== null) {
+      clearTimeout(hideTimer.current)
+      hideTimer.current = null
+    }
+    trackedDocs.current = []
   }, [])
 
   useEffect(() => {
@@ -172,54 +249,309 @@ function DocsTab(props) {
   }
 
   /**
+   * Replace the progress card's state and keep the copy the poller reads.
+   * @param {object|Function} value - the new state, or a function of the old one.
+   */
+  const setProgressCard = value => {
+    const next = typeof value === 'function' ? value(progressRef.current) : value
+    progressRef.current = next
+    setProgress(next)
+  }
+
+  /**
+   * Move one file of the progress card into a new state.
+   * @param {string} key - the file's key.
+   * @param {string} state - the new state.
+   */
+  const markRow = (key, state) => {
+    setProgressCard(current => current === null
+      ? current
+      : { ...current, rows: current.rows.map(row => (row.key === key ? { ...row, state } : row)) })
+  }
+
+  /** Hide the finished progress card after a few seconds. */
+  const scheduleHide = () => {
+    if (hideTimer.current !== null)
+      clearTimeout(hideTimer.current)
+    hideTimer.current = setTimeout(() => {
+      hideTimer.current = null
+      setProgressCard(null)
+    }, 5000)
+  }
+
+  /**
+   * The parsing settings the knowledge base holds today: the values the
+   * upload dialog starts with.
+   * @returns {object} the default values of the dialog's fields.
+   */
+  const defaultUploadConfig = () => {
+    const chunking = base?.chunkingConfig ?? {}
+    const question = base?.questionGenerationConfig ?? {}
+    const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
+    return {
+      chunkSize: Number(chunking.chunk_size ?? 512),
+      chunkOverlap: Number(chunking.chunk_overlap ?? 0),
+      extract: base?.extractConfig?.enabled === true,
+      question: question.enabled === true,
+      questionCount: Number(question.question_count ?? 3),
+      ocr: (Array.isArray(ocr.on) ? ocr.on : []).length > 0,
+      asr: base?.asrConfig?.enabled === true,
+    }
+  }
+
+  /**
+   * Change one field of the upload dialog and remember that the user touched
+   * it, so only the settings somebody changed reach the knowledge base.
+   * @param {string} key - the field's name.
+   * @param {*} value - the field's new value.
+   */
+  const changeUploadConfig = (key, value) => {
+    setUploadConfig(current => ({
+      values: { ...current.values, [key]: value },
+      dirty: { ...current.dirty, [key]: true },
+    }))
+  }
+
+  /**
+   * The parsing settings the user changed in the upload dialog. Every section
+   * carries the knowledge base's own values, so a field nobody touched is
+   * never overwritten.
+   * @returns {object|null} the payload of the knowledge base update.
+   */
+  const changedUploadConfig = () => {
+    const values = uploadConfig.values ?? {}
+    const dirty = uploadConfig.dirty ?? {}
+    const payload = {}
+    const chunking = {}
+    if (dirty.chunkSize === true)
+      chunking.chunk_size = Number(values.chunkSize)
+    if (dirty.chunkOverlap === true)
+      chunking.chunk_overlap = Number(values.chunkOverlap)
+    if (Object.keys(chunking).length > 0)
+      payload.chunkingConfig = { ...(base?.chunkingConfig ?? {}), ...chunking }
+    if (dirty.extract === true)
+      payload.extractConfig = { ...(base?.extractConfig ?? {}), enabled: values.extract === true }
+    const question = {}
+    if (dirty.question === true)
+      question.enabled = values.question === true
+    if (dirty.questionCount === true)
+      question.question_count = Number(values.questionCount)
+    if (Object.keys(question).length > 0)
+      payload.questionGenerationConfig = { ...(base?.questionGenerationConfig ?? {}), ...question }
+    if (dirty.ocr === true) {
+      const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
+      const actions = Array.isArray(ocr.on) ? ocr.on : []
+      payload.imageProcessingConfig = {
+        ...(base?.imageProcessingConfig ?? {}),
+        image_actions: {
+          ...(base?.imageProcessingConfig?.image_actions ?? {}),
+          ocr: {
+            ...ocr,
+            on: values.ocr === true ? (actions.length > 0 ? actions : ['basic']) : [],
+          },
+        },
+      }
+    }
+    if (dirty.asr === true)
+      payload.asrConfig = { ...(base?.asrConfig ?? {}), enabled: values.asr === true }
+    return Object.keys(payload).length > 0 ? payload : null
+  }
+
+  /**
+   * Read the parse state of the documents the running upload created and move
+   * the progress card into its finished state when they are all done.
+   * @returns {Promise<void>} resolves when the card was updated.
+   */
+  const pollParseState = async () => {
+    const tracked = trackedDocs.current
+    if (tracked.length === 0)
+      return
+    let value = {}
+    try {
+      value = await bridgeRead('documents', { knowledgeBaseId: base.id, page: 1, pageSize: 100 })
+    }
+    catch {
+      return
+    }
+    const list = Array.isArray(value.documents) ? value.documents : []
+    const byId = new Map(list.map(item => [item.id, item]))
+    const rows = (progressRef.current?.rows ?? []).map(row => {
+      const entry = tracked.find(item => item.key === row.key)
+      if (!entry)
+        return row
+      const document = byId.get(entry.id)
+      if (!document)
+        return row
+      const state = String(document.parseStatus ?? document.parse_status ?? 'pending').toLowerCase()
+      return { ...row, state }
+    })
+    const finished = tracked.every(entry => {
+      const row = rows.find(item => item.key === entry.key)
+      return row !== undefined && ['completed', 'cancelled', 'failed'].includes(row.state)
+    })
+    setProgressCard(current => current === null ? current : { ...current, rows, phase: finished ? 'done' : 'parse' })
+    if (finished) {
+      setReload(value => value + 1)
+      scheduleHide()
+    }
+  }
+
+  useEffect(() => {
+    if (progress?.phase !== 'parse')
+      return undefined
+    let cancelled = false
+    const timer = setInterval(() => {
+      if (!cancelled)
+        pollParseState()
+    }, 2000)
+    pollParseState()
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [progress?.phase, progress?.run])
+
+  /**
    * Send the picked files to the knowledge base, one after the other. The
    * service ingests a document per request, so the files queue up instead of
    * racing each other.
-   * @param {FileList} files - the files the user picked.
+   * @param {Array} entries - the files of the upload dialog.
    * @param {boolean} asFolder - whether the folder path is kept.
+   * @param {string[]} tagIds - the tags to attach to the new documents.
    * @returns {Promise<void>} resolves when every file was sent.
    */
-  const uploadFiles = async (files, asFolder) => {
-    const list = Array.from(files ?? [])
+  const uploadFiles = async (entries, asFolder, tagIds = []) => {
+    const list = Array.from(entries ?? [])
     if (list.length === 0)
       return
     setUploadErrors([])
     setUploadNote('')
     const failures = []
+    const created = []
     let sent = 0
-    for (const file of list) {
+    setProgressCard({
+      phase: 'upload',
+      current: 0,
+      total: list.length,
+      run: (progressRef.current?.run ?? 0) + 1,
+      rows: list.map(entry => ({ key: entry.key, name: entry.name, state: 'pending' })),
+    })
+    for (const entry of list) {
+      const file = entry.file
+      if (!file)
+        continue
       if (file.size > 50 * 1024 * 1024) {
-        failures.push(t('docs.uploadFailed', { name: file.name, reason: t('docs.tooLarge') }))
+        failures.push(t('docs.uploadFailed', { name: entry.name, reason: t('docs.tooLarge') }))
+        markRow(entry.key, 'upload-failed')
         continue
       }
-      setUploading({ current: sent + 1, total: list.length, name: file.name })
+      setUploading({ current: sent + 1, total: list.length, name: entry.name })
+      setProgressCard(current => (current === null ? current : { ...current, current: sent + 1 }))
+      markRow(entry.key, 'uploading')
       try {
-        await bridgeUploadFile(file, {
+        const value = await bridgeUploadFile(file, {
           knowledgeBaseId: base.id,
-          displayName: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
+          displayName: entry.relativePath ?? undefined,
         })
+        const document = value?.document ?? value ?? {}
+        if (document.id)
+          created.push({ id: document.id, key: entry.key, name: entry.name })
         sent += 1
+        markRow(entry.key, 'uploaded')
       }
       catch (failure) {
-        failures.push(t('docs.uploadFailed', { name: file.name, reason: failure?.message ?? String(failure) }))
+        failures.push(t('docs.uploadFailed', { name: entry.name, reason: failure?.message ?? String(failure) }))
+        markRow(entry.key, 'upload-failed')
       }
     }
     setUploading(null)
+    if (tagIds.length > 0 && created.length > 0) {
+      try {
+        await bridgeRead('documents-tags', {
+          knowledgeBaseId: base.id,
+          knowledgeIds: created.map(item => item.id),
+          tagIds,
+        })
+      }
+      catch (failure) {
+        failures.push(t('docs.uploadTagFailed', { reason: failure?.message ?? String(failure) }))
+      }
+    }
+    trackedDocs.current = created
     setUploadErrors(failures)
     if (sent > 0)
-      done(t('docs.uploaded', { count: sent }))
+      setUploadNote(t('docs.uploaded', { count: sent }))
+    setReload(value => value + 1)
+    if (created.length > 0) {
+      setProgressCard(current => (current === null ? current : {
+        ...current,
+        phase: 'parse',
+        rows: current.rows.map(row => (created.some(item => item.key === row.key) ? { ...row, state: 'pending' } : row)),
+      }))
+    }
+    else {
+      scheduleHide()
+    }
   }
 
   /**
-   * Hand the files of a picker to the upload queue and reset the picker, so
-   * the same file can be picked again later.
+   * Take the files of a picker into the confirmation dialog and reset the
+   * picker, so the same file can be picked again later.
    * @param {object} event - the change event of the file input.
    * @param {boolean} asFolder - whether the folder path is kept.
    */
   const onFilesPicked = (event, asFolder) => {
-    const files = event.target.files
+    const picked = Array.from(event.target.files ?? [])
     event.target.value = ''
-    uploadFiles(files, asFolder)
+    if (picked.length === 0)
+      return
+    setPendingFiles(picked.map((file, index) => ({
+      key: `${file.name}-${file.size}-${file.lastModified ?? 0}-${index}`,
+      name: asFolder && file.webkitRelativePath ? file.webkitRelativePath : file.name,
+      size: file.size,
+      file,
+      relativePath: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
+    })))
+    setPendingFolder(asFolder === true)
+    setUploadConfig({ values: defaultUploadConfig(), dirty: {} })
+    setUploadTagChoice([])
+    setModal('upload')
+  }
+
+  /** Close the upload dialog and drop the files it was holding. */
+  const cancelUpload = () => {
+    setModal('')
+    setPendingFiles([])
+    setUploadTagChoice([])
+  }
+
+  /**
+   * Apply the parsing settings the user changed, upload the files of the
+   * dialog and attach the chosen tags to the documents that were created. A
+   * knowledge base update that fails only warns: the upload goes on.
+   */
+  const confirmUpload = async () => {
+    if (pendingFiles.length === 0)
+      return
+    const files = pendingFiles
+    const chosen = uploadTagChoice
+    const folder = pendingFolder
+    setModal('')
+    setPendingFiles([])
+    setUploadTagChoice([])
+    let warning = ''
+    const settings = changedUploadConfig()
+    if (settings !== null) {
+      try {
+        await bridgeRead('knowledge-base-update', { knowledgeBaseId: base.id, ...settings })
+      }
+      catch (failure) {
+        warning = t('docs.uploadConfigFailed', { reason: failure?.message ?? String(failure) })
+      }
+    }
+    await uploadFiles(files, folder, chosen)
+    if (warning !== '')
+      setUploadErrors(current => current.concat(warning))
   }
 
   /** Import a web page as a document of the knowledge base. */
@@ -415,7 +747,15 @@ function DocsTab(props) {
   useEffect(() => {
     if (!menuOpen && rowMenu === '')
       return undefined
-    const close = () => {
+    const close = event => {
+      // A press inside a menu belongs to that menu. The browser sends the
+      // press, the release and the click as three separate events, so a
+      // menu that vanishes with the press takes the item away before its
+      // click lands — and the item never reacts at all.
+      const target = event?.target
+      if (typeof target?.closest === 'function'
+        && target.closest('.cwkb-add-menu, .cwkb-row-menu') !== null)
+        return
       setMenuOpen(false)
       setRowMenu('')
     }
@@ -605,30 +945,18 @@ function DocsTab(props) {
     h('option', { value: 'created_at' }, t('docs.sort.created')),
     h('option', { value: 'file_name' }, t('docs.sort.name')),
     ),
+  )
+
+  /* The tools are not filters: they change how the list is arranged rather than
+     what it contains, so they get their own row instead of sharing the grid. */
+  const toolBar = h('div', { className: 'cwkb-list-tools' },
     h('button', {
       type: 'button',
-      className: 'cwkb-panel-button',
+      className: 'cwkb-panel-button cwkb-panel-button-icon',
       title: sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
+      'aria-label': sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
       onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
-    }, sortOrder === 'desc' ? '↓' : '↑'),
-    h('span', { className: 'cwkb-panel-spacer' }),
-    h('button', {
-      type: 'button',
-      className: 'cwkb-panel-button',
-      title: t('docs.folders.manage'),
-      onClick: () => {
-        setFolderFrom('')
-        setFolderTo('')
-        setModal('folders')
-      },
-    }, '📁'),
-    h('button', {
-      type: 'button',
-      className: 'cwkb-panel-button',
-      'aria-pressed': view === 'grid' ? 'true' : 'false',
-      title: t('docs.view.grid'),
-      onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
-    }, '▦'),
+    }, h(Icon, { name: 'arrowDownUp', size: 15 })),
     filtersActive
       ? h('button', {
         type: 'button',
@@ -640,6 +968,26 @@ function DocsTab(props) {
         },
       }, t('docs.filter.all'))
       : null,
+    h('span', { className: 'cwkb-panel-spacer' }),
+    h('button', {
+      type: 'button',
+      className: 'cwkb-panel-button cwkb-panel-button-icon',
+      title: t('docs.folders.manage'),
+      'aria-label': t('docs.folders.manage'),
+      onClick: () => {
+        setFolderFrom('')
+        setFolderTo('')
+        setModal('folders')
+      },
+    }, h(Icon, { name: 'folder', size: 15 })),
+    h('button', {
+      type: 'button',
+      className: 'cwkb-panel-button cwkb-panel-button-icon',
+      'aria-pressed': view === 'grid' ? 'true' : 'false',
+      title: t('docs.view.grid'),
+      'aria-label': t('docs.view.grid'),
+      onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
+    }, h(Icon, { name: view === 'grid' ? 'list' : 'grid', size: 15 })),
   )
 
   /** The action menu of one row. */
@@ -698,8 +1046,7 @@ function DocsTab(props) {
   )
 
   /** One document of the list. */
-  const rowOf = item => h('div', {
-    key: item.id,
+  const rowOf = item => h('div', {    key: item.id,
     className: 'cwkb-row',
     'data-selected': selected.includes(item.id) ? 'true' : 'false',
   },
@@ -714,13 +1061,17 @@ function DocsTab(props) {
   h('button', {
     type: 'button',
     className: 'cwkb-row-open',
+    title: item.title || item.fileName || '',
     'aria-selected': detail?.document?.id === item.id ? 'true' : 'false',
     onClick: () => open(item),
   },
   h(FileIcon, { fileType: item.fileType }),
   h('span', { className: 'cwkb-row-main' },
     h('span', { className: 'cwkb-row-title' }, item.title || item.fileName || '—'),
-    h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTime(item.updatedAt)}`),
+    h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
+    item.parseStatus === 'failed' && item.errorMessage
+      ? h('span', { className: 'cwkb-row-error' }, item.errorMessage)
+      : null,
     h('span', { className: 'cwkb-row-tags' },
       (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
       item.folderPath ? h('span', { className: 'cwkb-chip' }, item.folderPath) : null,
@@ -736,7 +1087,7 @@ function DocsTab(props) {
       event.stopPropagation()
       setRowMenu(rowMenu === item.id ? '' : item.id)
     },
-  }, '⋯'),
+  }, h(Icon, { name: 'more', size: 16 })),
   rowMenu === item.id ? rowMenuOf(item) : null,
   )
 
@@ -755,11 +1106,27 @@ function DocsTab(props) {
     className: 'cwkb-card-title',
     onClick: () => open(item),
   }, item.title || item.fileName || '—'),
-  h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTime(item.updatedAt)}`),
+  h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
+  item.parseStatus === 'failed' && item.errorMessage
+    ? h('div', { className: 'cwkb-row-error' }, item.errorMessage)
+    : null,
   h('div', { className: 'cwkb-row-tags' },
     (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
   ),
   )
+
+  /** The documents that failed to parse, with the reason the service gave. */
+  const failed = (documents ?? []).filter(item => item?.parseStatus === 'failed')
+  /** A failed document names its reason, so the user can act on it. */
+  const failedNotice = failed.length === 0
+    ? null
+    : h(Notice, { kind: 'error' },
+        h('span', null, `${t('docs.failedNotice', { count: failed.length })} ${failed[0].errorMessage ?? ''} `),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          onClick: () => reparse(failed.map(item => item.id)),
+        }, t('docs.failedRetry')))
 
   return h('div', { className: 'cwkb-panel-body' },
     h('div', { className: 'cwkb-list-pane' },
@@ -772,21 +1139,21 @@ function DocsTab(props) {
             className: 'cwkb-panel-button cwkb-panel-button-primary',
             disabled: uploading !== null,
             onClick: () => setMenuOpen(value => !value),
-          }, `+ ${t('docs.add')}`),
+          }, h(Icon, { name: 'plus', size: 15 }), t('docs.add')),
           menuOpen
             ? h('div', { className: 'cwkb-add-menu' },
               h('button', {
                 type: 'button',
                 onClick: () => {
-                  setMenuOpen(false)
                   fileInput.current?.click()
+                  setMenuOpen(false)
                 },
               }, t('docs.addFile')),
               h('button', {
                 type: 'button',
                 onClick: () => {
-                  setMenuOpen(false)
                   folderInput.current?.click()
+                  setMenuOpen(false)
                 },
               }, t('docs.addFolder')),
               h('button', {
@@ -808,6 +1175,8 @@ function DocsTab(props) {
         ),
       ),
       filterBar,
+      toolBar,
+      failedNotice,
       selected.length > 0
         ? h('div', { className: 'cwkb-bulk' },
           h('span', null, t('docs.selected', { count: selected.length })),
@@ -855,9 +1224,13 @@ function DocsTab(props) {
         uploading ? h(Notice, null, t('docs.uploading', { current: uploading.current, total: uploading.total, name: uploading.name })) : null,
         uploadNote && uploadErrors.length === 0 ? h(Notice, null, uploadNote) : null,
         uploadErrors.map((message, index) => h(Notice, { key: `upload-error-${index}`, kind: 'error' }, message)),
-        !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
+        !error && loading && list.length === 0 ? h(DocumentSkeletons, { count: 6 }) : null,
         !error && !loading && list.length === 0
-          ? h(Notice, null, filtersActive ? t('docs.emptyFilter') : t('docs.empty'))
+          ? h(EmptyState, {
+            kind: filtersActive || keyword !== '' ? 'search' : 'document',
+            title: filtersActive || keyword !== '' ? t('docs.emptyFilter') : t('docs.empty'),
+            hint: filtersActive || keyword !== '' ? t('docs.emptyFilterHint') : t('docs.emptyHint'),
+          })
           : null,
         view === 'grid'
           ? h('div', { className: 'cwkb-doc-grid' }, list.map(cardOf))
@@ -885,7 +1258,11 @@ function DocsTab(props) {
       detailError ? h(Notice, { kind: 'error' }, detailError) : null,
       detailLoading ? h('div', { className: 'cwkb-center' }, t('common.loading')) : null,
       !detailLoading && !detail
-        ? h('div', { className: 'cwkb-center' }, t('docs.noSelection'))
+        ? h(EmptyState, {
+          kind: 'document',
+          title: t('docs.noSelection'),
+          hint: t('docs.noSelectionHint'),
+        })
         : null,
       detail && !detailLoading
         ? h('div', { className: 'cwkb-detail-scroll' },
@@ -986,6 +1363,124 @@ function DocsTab(props) {
       className: 'cwkb-hidden-input',
       onChange: event => onFilesPicked(event, true),
     }),
+    h(UploadProgressCard, { progress, t }),
+    modal === 'upload'
+      ? h(PanelModal, {
+        title: t('docs.uploadTitle'),
+        onClose: cancelUpload,
+        t,
+        footer: h('div', { className: 'cwkb-modal-actions' },
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: cancelUpload }, t('docs.uploadCancel')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-primary',
+            disabled: uploading !== null || pendingFiles.length === 0,
+            onClick: confirmUpload,
+          }, t('docs.uploadStart')),
+        ),
+      },
+      h('section', { className: 'cwkb-upload-files' },
+        h('div', { className: 'cwkb-upload-files-head' },
+          h('span', null, t('docs.uploadFiles')),
+          h('span', { className: 'cwkb-panel-spacer' }),
+          h('span', null, t('docs.uploadFilesCount', { count: pendingFiles.length })),
+        ),
+        h('div', { className: 'cwkb-upload-file-list' },
+          pendingFiles.map(entry => h('div', { key: entry.key, className: 'cwkb-upload-file' },
+            h('span', { className: 'cwkb-upload-file-name' }, entry.name),
+            h('span', { className: 'cwkb-upload-file-size' }, formatSize(entry.size)),
+          ))),
+      ),
+      h('section', { className: 'cwkb-upload-section' },
+        h('h4', { className: 'cwkb-section-title' }, t('docs.uploadConfig')),
+        h('div', { className: 'cwkb-upload-grid' },
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkSize')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'number',
+              min: '0',
+              value: uploadConfig.values.chunkSize ?? 512,
+              onChange: event => changeUploadConfig('chunkSize', Number(event.target.value)),
+            }),
+          ),
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkOverlap')),
+            h('input', {
+              className: 'cwkb-input',
+              type: 'number',
+              min: '0',
+              value: uploadConfig.values.chunkOverlap ?? 0,
+              onChange: event => changeUploadConfig('chunkOverlap', Number(event.target.value)),
+            }),
+          ),
+          h('label', { className: 'cwkb-upload-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: uploadConfig.values.extract === true,
+              onChange: event => changeUploadConfig('extract', event.target.checked === true),
+            }),
+            h('span', null, t('docs.uploadExtract')),
+          ),
+          h('label', { className: 'cwkb-upload-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: uploadConfig.values.question === true,
+              onChange: event => changeUploadConfig('question', event.target.checked === true),
+            }),
+            h('span', null, t('docs.uploadQuestion')),
+          ),
+          h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('docs.uploadQuestionCount')),
+            h('input', {
+              className: 'cwkb-input cwkb-upload-count',
+              type: 'number',
+              min: '1',
+              max: '10',
+              value: uploadConfig.values.questionCount ?? 3,
+              onChange: event => changeUploadConfig('questionCount', Number(event.target.value)),
+            }),
+          ),
+          h('label', { className: 'cwkb-upload-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: uploadConfig.values.ocr === true,
+              onChange: event => changeUploadConfig('ocr', event.target.checked === true),
+            }),
+            h('span', null, t('docs.uploadOcr')),
+          ),
+          h('label', { className: 'cwkb-upload-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: uploadConfig.values.asr === true,
+              onChange: event => changeUploadConfig('asr', event.target.checked === true),
+            }),
+            h('span', null, t('docs.uploadAsr')),
+          ),
+        ),
+        h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigHint')),
+      ),
+      h('section', { className: 'cwkb-upload-section' },
+        h('h4', { className: 'cwkb-section-title' }, t('docs.uploadTags')),
+        tags.length === 0
+          ? h(Notice, null, t('docs.uploadNoTags'))
+          : h('div', { className: 'cwkb-tag-list' },
+            tags.map(tag => h('label', { key: tag.id, className: 'cwkb-tag-item' },
+              h('input', {
+                type: 'checkbox',
+                checked: uploadTagChoice.includes(tag.id),
+                onChange: () => setUploadTagChoice(current => (current.includes(tag.id)
+                  ? current.filter(id => id !== tag.id)
+                  : current.concat(tag.id))),
+              }),
+              h('span', null, tag.name),
+              h('span', { className: 'cwkb-panel-spacer' }),
+              h('span', { className: 'cwkb-row-meta' }, `${tag.knowledgeCount ?? 0}`),
+            ))),
+        h('p', { className: 'cwkb-hint' }, t('docs.uploadTagsHint')),
+      ),
+      )
+      : null,
     modal === 'url'
       ? h(PanelModal, {
         title: t('docs.urlTitle'),

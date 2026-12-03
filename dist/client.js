@@ -30,6 +30,17 @@ function reasonOf(body) {
     return snippet(body);
 }
 /**
+ * One optional string field, or undefined when it carries nothing.
+ * @param {unknown} value - the raw value.
+ * @returns {string|undefined} the trimmed text.
+ */
+function optionalText(value) {
+    if (typeof value !== 'string')
+        return undefined;
+    const text = value.trim();
+    return text === '' ? undefined : text;
+}
+/**
  * Read the file name a download response announces in its disposition header.
  * The service sends RFC 5987 (`filename*=utf-8''…`), with a plain `filename`
  * as the fallback.
@@ -188,6 +199,51 @@ export class CntokenWorldClient {    config;
     async listKnowledgeBases(signal) {
         const envelope = await this.fetchJson('/knowledge-bases', { method: 'GET' }, signal);
         return Array.isArray(envelope.data) ? envelope.data : [];
+    }
+    /**
+     * The signed-in workspace and what it may store.
+     *
+     * The service reports the storage quota of the tenant and how much of it
+     * the documents already take, which is the one number the panel cannot
+     * work out on its own.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<{tenantName: string, userName: string, storageQuota: number, storageUsed: number}>} the account.
+     */
+    async getAccount(signal) {
+        const envelope = await this.fetchJson('/auth/me', { method: 'GET' }, signal);
+        const data = envelope.data ?? {};
+        const tenant = data.tenant ?? {};
+        return {
+            tenantName: typeof tenant.name === 'string' ? tenant.name : '',
+            userName: typeof data.user?.username === 'string' ? data.user.username : '',
+            storageQuota: Number.isFinite(tenant.storage_quota) ? tenant.storage_quota : 0,
+            storageUsed: Number.isFinite(tenant.storage_used) ? tenant.storage_used : 0,
+        };
+    }
+    /**
+     * The models this credential may use.
+     *
+     * A knowledge base without an embedding model cannot turn a document into
+     * vectors, so the service refuses to parse it. The panel needs this list
+     * to let the user pick one when a base is created or repaired.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<Array<{id: string, name: string, type: string}>>} the models.
+     */
+    async listModels(signal) {
+        const envelope = await this.fetchJson('/models', { method: 'GET' }, signal);
+        const list = Array.isArray(envelope.data) ? envelope.data : [];
+        return list
+            .filter(model => model && typeof model === 'object' && typeof model.id === 'string')
+            .map(model => ({
+                id: model.id,
+                name: typeof model.name === 'string' ? model.name : model.id,
+                displayName: typeof model.display_name === 'string' ? model.display_name : '',
+                type: typeof model.type === 'string' ? model.type : '',
+                source: typeof model.source === 'string' ? model.source : '',
+                status: typeof model.status === 'string' ? model.status : '',
+                isDefault: model.is_default === true,
+                supportsVision: model.parameters?.supports_vision === true,
+            }));
     }
     /** Hybrid (vector + keyword) retrieval across one or more knowledge bases. */
     async search(input, signal) {
@@ -502,26 +558,72 @@ export class CntokenWorldClient {    config;
         return envelope.data ?? {};
     }
     /**
-     * Create a knowledge base. The service derives the rest of the settings
-     * from the defaults, so only the name and the description are sent.
+     * Create a knowledge base.
+     *
+     * The embedding model belongs to the base: without it the service cannot
+     * turn the uploaded documents into vectors and every parse fails with
+     * "model ID cannot be empty". The summary model drives the generated
+     * knowledge base profile.
+     * @param {object} input - the base to create.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the new base.
      */
     async createKnowledgeBase(input, signal) {
+        const embeddingModelId = optionalText(input.embeddingModelId);
+        const summaryModelId = optionalText(input.summaryModelId);
         const envelope = await this.fetchJson('/knowledge-bases', {
             method: 'POST',
             body: {
                 name: input.name,
                 ...input.description === undefined || input.description === '' ? {} : { description: input.description },
+                ...embeddingModelId === undefined ? {} : { embedding_model_id: embeddingModelId },
+                ...summaryModelId === undefined ? {} : { summary_model_id: summaryModelId },
             },
         }, signal);
         return envelope.data ?? {};
     }
-    /** Rename a knowledge base or change its description. */
+    /**
+     * Rename a knowledge base, change its description, repair its models or
+     * change the way its documents are parsed.
+     *
+     * The service only accepts the model ids on the partial update, so the
+     * full update is used here as well: it ignores the fields it does not
+     * know and keeps the others.
+     *
+     * The six parse configurations travel under the names the service uses.
+     * A configuration the caller leaves alone is not sent at all, so an
+     * untouched knob never changes.
+     * @param {object} input - the fields to change.
+     * @param {string} input.knowledgeBaseId - the knowledge base to change.
+     * @param {string} [input.name] - the new name.
+     * @param {string} [input.description] - the new description.
+     * @param {string} [input.embeddingModelId] - the new embedding model.
+     * @param {string} [input.summaryModelId] - the new summary model.
+     * @param {object} [input.chunkingConfig] - the chunking configuration.
+     * @param {object} [input.extractConfig] - the extraction configuration.
+     * @param {object} [input.questionGenerationConfig] - the question generation configuration.
+     * @param {object} [input.imageProcessingConfig] - the image and OCR configuration.
+     * @param {object} [input.asrConfig] - the audio and ASR configuration.
+     * @param {object} [input.autoTagConfig] - the automatic tagging configuration.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the changed base.
+     */
     async updateKnowledgeBase(input, signal) {
+        const embeddingModelId = optionalText(input.embeddingModelId);
+        const summaryModelId = optionalText(input.summaryModelId);
         const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}`, {
-            method: 'PUT',
+            method: 'PATCH',
             body: {
                 ...input.name === undefined ? {} : { name: input.name },
                 ...input.description === undefined ? {} : { description: input.description },
+                ...embeddingModelId === undefined ? {} : { embedding_model_id: embeddingModelId },
+                ...summaryModelId === undefined ? {} : { summary_model_id: summaryModelId },
+                ...input.chunkingConfig === undefined ? {} : { chunking_config: input.chunkingConfig },
+                ...input.extractConfig === undefined ? {} : { extract_config: input.extractConfig },
+                ...input.questionGenerationConfig === undefined ? {} : { question_generation_config: input.questionGenerationConfig },
+                ...input.imageProcessingConfig === undefined ? {} : { image_processing_config: input.imageProcessingConfig },
+                ...input.asrConfig === undefined ? {} : { asr_config: input.asrConfig },
+                ...input.autoTagConfig === undefined ? {} : { auto_tag_config: input.autoTagConfig },
             },
         }, signal);
         return envelope.data ?? {};

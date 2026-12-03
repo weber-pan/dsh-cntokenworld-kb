@@ -1,0 +1,142 @@
+# =====================================================================
+# dsh-cntokenworld-kb —— 会议录音 spk 识别服务镜像（arm64）
+# ---------------------------------------------------------------------
+# 用途：FunASR C++ 运行时不支持说话人分离（spk），这里用 Python FunASR
+#       + 本地 pytorch 模型另起一个 WebSocket 服务，协议与 C++ 2pass
+#       客户端兼容（插件侧客户端代码不用改）。
+#
+# 为什么基础镜像走私有仓库镜像而不是公网 python:
+#   本机 docker.io 不可达（registry-1.docker.io 返回 Bad Gateway），所以基础镜像
+#   从私有仓库的 library 命名空间取（和 nginx:1.30.6-arm 同套路）：
+#     registry.webertl.top:33399/library/python:3.11-slim-arm
+#   （临时方案曾用 qianxun/kb-server:v0.3.6-arm 顶——它自带 torch/funasr，
+#    但那是别人的业务镜像，不适合长期依赖。）
+#
+# 【构建】
+#   cd deploy
+#   docker build -f Dockerfile.asr-spk.arm -t dshkb-asr-spk:1.0.0 .
+#
+# 【国内镜像源】
+#   默认走清华源（阿里源可换）。PyPI 上 linux/aarch64 的 torch 轮子本身就是
+#   CPU 版（CUDA 版不发布到 PyPI），所以用清华源装 torch 不会拉进 CUDA 依赖。
+#   如果想用 PyTorch 官方 CPU 索引，把下面 torch 那一行的 --index-url 换成
+#     --index-url https://download.pytorch.org/whl/cpu
+#
+# 【离线服务器】
+#   方式 A（推荐，最省事）：在有网的 arm64 机器上构建好镜像再整体搬运
+#        docker build -f Dockerfile.asr-spk.arm -t dshkb-asr-spk:1.0.0 .
+#        docker save -o dshkb-asr-spk.tar dshkb-asr-spk:1.0.0
+#        # 拷到离线机后
+#        docker load -i dshkb-asr-spk.tar
+#
+#   方式 B：现场构建，但 pip 走本地 wheel 目录（基础镜像 python:3.11-slim-arm
+#        也要先 docker save / docker load 带过去）：
+#        在有网机器上按目标平台下载全部依赖（注意也要下源码包 sdist）：
+#        python3 -m pip download -d wheels \
+#            --platform manylinux2014_aarch64 --python-version 311 \
+#            --implementation cp --only-binary=:all: \
+#            torch==2.6.0 torchaudio==2.6.0 funasr==1.0.27 modelscope websockets numpy
+#        # 纯 Python 依赖（numpy/websockets 等）用当前解释器直接下即可：
+#        python3 -m pip download -d wheels numpy websockets
+#        # 把 wheels/ 拷到构建上下文，把下面的 pip install 换成：
+#        #   RUN pip install --no-index --find-links=/wheels \
+#            --trusted-host pypi.org \
+#            torch==2.6.0 torchaudio==2.6.0 funasr==1.0.27 modelscope websockets numpy
+#
+#   离线机还必须准备好宿主机模型目录 /Users/weber/worksapce/models，
+#   其中 iic/ 下要有：
+#     speech_paraformer-large-vad-punc-spk_asr_nat-zh-cn/
+#     speech_fsmn_vad_zh-cn-16k-common-pytorch/
+#     punc_ct-transformer_zh-cn-common-vocab272727-pytorch/
+#     speech_campplus_sv_zh-cn_16k-common/
+# =====================================================================
+
+FROM registry.webertl.top:33399/library/python:3.11-slim-arm
+
+# 基础镜像可能自带非 root USER，安装系统包 / 建用户前先切回 root。
+USER root
+
+# ---------------------------------------------------------------------
+# pip 源配置（可用 --build-arg 覆盖）
+# ---------------------------------------------------------------------
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ARG PIP_EXTRA_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
+    PIP_EXTRA_INDEX_URL=${PIP_EXTRA_INDEX_URL} \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    TZ=Asia/Shanghai \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    OMP_NUM_THREADS=4 \
+    MKL_NUM_THREADS=4 \
+    MODELSCOPE_CACHE=/workspace/models
+
+# ---------------------------------------------------------------------
+# 系统依赖：ca-certificates（pip/https）、tzdata（Asia/Shanghai）、
+# libgomp1（torch/torchaudio 的 OpenMP 运行时 —— slim 基础镜像里没有，
+# 缺了它 torchaudio 一导入就崩：libgomp.so.1 找不到）
+# ---------------------------------------------------------------------
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        tzdata \
+        libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
+    && echo $TZ > /etc/timezone
+
+# ---------------------------------------------------------------------
+# Python 依赖
+#   torch / torchaudio : CPU 版（PyPI 的 aarch64 轮子即 CPU 版）；
+#                       钉在 2.6.0 —— 与实测通过的 funasr 1.0.27 组合对齐，
+#                       且不钉的话 pip 会去拉 483 MB 的 torch 2.15
+#                       （本机到镜像站的带宽只有 ~50 kB/s，很慢）
+#   funasr             : Python FunASR（AutoModel）
+#   modelscope         : 模型下载/缓存（离线时模型已挂载，不需要联网）
+#   websockets         : WebSocket 服务端
+#   numpy              : PCM 重采样等
+# ---------------------------------------------------------------------
+RUN pip install --no-cache-dir \
+        torch==2.6.0 \
+        torchaudio==2.6.0 \
+        funasr==1.0.27 \
+        modelscope \
+        websockets \
+        numpy
+
+# ---------------------------------------------------------------------
+# 非 root 用户
+#   模型目录 /workspace/models 由宿主机挂载进来，只需要读权限。
+#   UID/GID 可用 --build-arg 调整，以便和宿主机目录属主对齐（写入场景）。
+# ---------------------------------------------------------------------
+ARG APP_UID=1000
+ARG APP_GID=1000
+RUN groupadd -g ${APP_GID} asr \
+    && useradd -u ${APP_UID} -g ${APP_GID} -M -d /home/asr -s /sbin/nologin asr \
+    && mkdir -p /app /workspace/models \
+    && chown -R ${APP_UID}:${APP_GID} /app /workspace
+
+# ---------------------------------------------------------------------
+# 应用代码
+# ---------------------------------------------------------------------
+WORKDIR /app
+COPY asr_spk_server.py /app/asr_spk_server.py
+RUN chmod 0644 /app/asr_spk_server.py
+
+USER asr
+
+# 容器内监听端口（与 compose 里 asr-spk 的 ports 映射、nginx 的 asr-spk:10095 一致）
+EXPOSE 10095
+ENV PORT=10095 \
+    HOST=0.0.0.0 \
+    ASR_SPK_MODEL=/workspace/models/iic/speech_paraformer-large-vad-punc-spk_asr_nat-zh-cn \
+    ASR_VAD_MODEL=/workspace/models/iic/speech_fsmn_vad_zh-cn-16k-common-pytorch \
+    ASR_PUNC_MODEL=/workspace/models/iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch \
+    ASR_SPK_CAMP_MODEL=/workspace/models/iic/speech_campplus_sv_zh-cn_16k-common \
+    ASR_DEVICE=cpu \
+    ASR_LOG_LEVEL=INFO
+
+CMD ["python", "/app/asr_spk_server.py"]

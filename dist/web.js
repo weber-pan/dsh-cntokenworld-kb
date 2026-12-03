@@ -123,6 +123,164 @@ window.__ModuleLoader__.load({
       return { DOCX_PREVIEW }
     })()
     
+    /* ---- vendor/markdown.js ---- */
+    /**
+     * A small, self-contained Markdown renderer for the meeting report.
+     *
+     * DSH's own chat renderer lives in a package this plugin cannot `require`, so
+     * this renderer builds React elements directly. Because it never uses
+     * `dangerouslySetInnerHTML`, any text coming from the model is escaped by
+     * React and cannot inject markup.
+     *
+     * Supported: fenced code, headings, rules, blockquotes, ordered/unordered
+     * lists, paragraphs, bold, italic, inline code and links.
+     */
+    
+    /** Render inline emphasis, code and links into an array of React children. */
+    function cwkbMdInline(text) {
+      const source = String(text ?? '')
+      const out = []
+      let i = 0
+      while (i < source.length) {
+        const rest = source.slice(i)
+        let match = /^`([^`]+)`/.exec(rest)
+        if (match) {
+          out.push(h('code', { className: 'cwkb-md-code' }, match[1]))
+          i += match[0].length
+          continue
+        }
+        match = /^\*\*([\s\S]+?)\*\*/.exec(rest)
+        if (match) {
+          out.push(h('strong', null, cwkbMdInline(match[1])))
+          i += match[0].length
+          continue
+        }
+        match = /^\*([^*\n]+?)\*/.exec(rest)
+        if (match) {
+          out.push(h('em', null, cwkbMdInline(match[1])))
+          i += match[0].length
+          continue
+        }
+        match = /^\[([^\]]+)\]\(([^)\s]+)\)/.exec(rest)
+        if (match) {
+          out.push(h('a', { href: match[2], target: '_blank', rel: 'noopener noreferrer' }, match[1]))
+          i += match[0].length
+          continue
+        }
+        // Accumulate plain characters until the next possible marker.
+        let end = i + 1
+        while (end < source.length && !/[*`[]/.test(source[end]))
+          end++
+        out.push(source.slice(i, end))
+        i = end
+      }
+      return out
+    }
+    
+    /** Parse Markdown into React block elements. */
+    function cwkbMdBlocks(text) {
+      const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n')
+      const blocks = []
+      let paragraph = []
+      let list = null
+    
+      const flushParagraph = () => {
+        if (paragraph.length === 0)
+          return
+        blocks.push(h('p', { className: 'cwkb-md-p' }, cwkbMdInline(paragraph.join(' '))))
+        paragraph = []
+      }
+      const flushList = () => {
+        if (list === null)
+          return
+        const items = list.items.map((item, index) => h('li', { key: index }, cwkbMdInline(item)))
+        blocks.push(h(list.ordered ? 'ol' : 'ul', { className: 'cwkb-md-list' }, items))
+        list = null
+      }
+    
+      let i = 0
+      while (i < lines.length) {
+        const line = lines[i]
+        // Fenced code block.
+        if (/^\s*```/.test(line)) {
+          flushParagraph()
+          flushList()
+          const buffer = []
+          i++
+          while (i < lines.length && !/^\s*```/.test(lines[i])) {
+            buffer.push(lines[i])
+            i++
+          }
+          if (i < lines.length)
+            i++
+          blocks.push(h('pre', { className: 'cwkb-md-pre' }, h('code', null, buffer.join('\n'))))
+          continue
+        }
+        // Blank line: end the current block.
+        if (/^\s*$/.test(line)) {
+          flushParagraph()
+          flushList()
+          i++
+          continue
+        }
+        // Heading.
+        let match = /^(#{1,6})\s+(.*)$/.exec(line)
+        if (match) {
+          flushParagraph()
+          flushList()
+          const level = match[1].length
+          blocks.push(h(`h${level}`, { className: 'cwkb-md-h' }, cwkbMdInline(match[2])))
+          i++
+          continue
+        }
+        // Horizontal rule.
+        if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+          flushParagraph()
+          flushList()
+          blocks.push(h('hr', { className: 'cwkb-md-hr' }))
+          i++
+          continue
+        }
+        // Blockquote.
+        if (/^\s*>\s?/.test(line)) {
+          flushParagraph()
+          flushList()
+          const buffer = []
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+            buffer.push(lines[i].replace(/^\s*>\s?/, ''))
+            i++
+          }
+          blocks.push(h('blockquote', { className: 'cwkb-md-quote' }, cwkbMdInline(buffer.join(' '))))
+          continue
+        }
+        // List item.
+        match = /^\s*([-*+]|\d+[.)])\s+(.*)$/.exec(line)
+        if (match) {
+          flushParagraph()
+          const ordered = /\d/.test(match[1])
+          if (list === null || list.ordered !== ordered) {
+            flushList()
+            list = { ordered, items: [] }
+          }
+          list.items.push(match[2])
+          i++
+          continue
+        }
+        // Ordinary paragraph line.
+        flushList()
+        paragraph.push(line.trim())
+        i++
+      }
+      flushParagraph()
+      flushList()
+      return blocks
+    }
+    
+    /** Render a Markdown string as a React element. */
+    function MarkdownView(props) {
+      return h('div', { className: 'cwkb-md' }, cwkbMdBlocks(props?.text ?? ''))
+    }
+    
     /* ---- 00-shared.js ---- */
     /**
      * Shared constants, copy and helpers for the CntokenWorld KB browser half.
@@ -135,6 +293,8 @@ window.__ModuleLoader__.load({
     /** The panel id: the sidebar entry, the main panel key and the bridge prefix share it. */
     const PANEL_ID = 'cntokenworld-kb'
     const BRIDGE_PATH = 'api/dsh-cntokenworld-kb'
+    /** The recognition modes the FunASR online service understands. */
+    const ASR_MODES = ['2pass', 'online', 'offline']
     /** The React hooks the panel uses, taken from the browser's React instance. */
     const { useEffect, useMemo, useRef, useState } = React
     
@@ -154,6 +314,7 @@ window.__ModuleLoader__.load({
         'header.settings': '插件配置',
         'kb.back': '知识库列表',
         'kb.empty': '还没有可见的知识库',
+        'kb.emptyHint': '点右上角的「新建知识库」，或者让管理员给你开通一个',
         'kb.noDescription': '暂无描述',
         'kb.documents': '{count} 个文档',
         'kb.open': '打开',
@@ -163,6 +324,8 @@ window.__ModuleLoader__.load({
         'kb.cap.keyword': '关键词检索',
         'kb.cap.faq': '问答',
         'kb.new': '新建知识库',
+        'kb.quota': '空间额度',
+        'kb.quotaUnavailable': '暂时读不到额度',
         'kb.newTitle': '新建知识库',
         'kb.editTitle': '管理知识库',
         'kb.name': '名称',
@@ -180,7 +343,26 @@ window.__ModuleLoader__.load({
         'kb.deleteConfirm': '确定删除知识库「{name}」吗？其中的文档会一并删除，且不可恢复。',
         'kb.deleted': '知识库已删除',
         'kb.manage': '管理知识库',
+        'kb.embeddingModel': '嵌入模型',
+        'kb.embeddingModelHint': '没有嵌入模型的知识库，文档无法解析入库',
+        'kb.summaryModel': '摘要模型',
+        'kb.noEmbeddingModel': '（没有可用的嵌入模型）',
+        'kb.noSummaryModel': '不使用',
+        'kb.embeddingRequired': '请先选择嵌入模型',
+        'kb.modelsUnavailable': '读取模型列表失败，请检查服务地址与密钥',
+        'kb.modelMissing': '该知识库没有配置嵌入模型，文档会解析失败。请选择模型后保存，失败的文档会自动重建索引。',
+        'kb.modelMissingShort': '未配置嵌入模型，文档无法解析',
+        'kb.modelsRepaired': '模型已更新，正在重建索引',
+        'kb.modelRepair': '一键补上模型并重建索引',
         'common.loading': '加载中…',
+        'common.cancel': '取消',
+        'conn.title': '连不上知识库服务',
+        'conn.hint': '服务没有响应。可能是地址填错了、服务没启动，或者网络不通。',
+        'conn.configure': '去配置',
+        'conn.dialogTitle': '连接设置',
+        'conn.saveAndRetry': '保存并重试',
+        'conn.saveFailed': '保存失败，配置可能已被其他窗口改动，请重试。',
+        'conn.clearKey': '清除已保存的 API Key',
         'common.retry': '重试',
         'common.empty': '暂无内容',
         'common.close': '关闭',
@@ -207,7 +389,9 @@ window.__ModuleLoader__.load({
         'docs.folder': '目录',
         'docs.segments': '共 {count} 个分段',
         'docs.empty': '这个知识库里还没有文件',
+        'docs.emptyHint': '用「添加文档」上传文件、导入网页，或者直接在线编辑一篇',
         'docs.noSelection': '在左侧选择一个文件查看详情',
+        'docs.noSelectionHint': '点列表里的任意一行，这里会显示预览、摘要和分段内容',
         'docs.add': '添加文档',
         'docs.addFile': '上传文档',
         'docs.addFolder': '上传文件夹',
@@ -216,6 +400,8 @@ window.__ModuleLoader__.load({
         'docs.uploading': '正在上传 {current}/{total}：{name}',
         'docs.uploaded': '已上传 {count} 个文件',
         'docs.uploadFailed': '上传失败：{name} — {reason}',
+        'docs.failedNotice': '有 {count} 个文档解析失败：',
+        'docs.failedRetry': '重新解析',
         'docs.tooLarge': '文件超过 50 MB，无法上传',
         'docs.urlTitle': '导入网页',
         'docs.urlLabel': '网页地址',
@@ -228,6 +414,32 @@ window.__ModuleLoader__.load({
         'docs.manualPublish': '发布入库',
         'docs.manualEmpty': '请先输入标题和内容',
         'docs.inProgress': '正在上传…',
+        'docs.uploadTitle': '上传文档确认',
+        'docs.uploadFiles': '待上传文件',
+        'docs.uploadFilesCount': '共 {count} 个文件',
+        'docs.uploadConfig': '解析配置',
+        'docs.uploadConfigHint': '只有改动过的设置会被保存，其余设置保持知识库当前的值',
+        'docs.uploadChunkSize': '分块大小',
+        'docs.uploadChunkOverlap': '分块重叠',
+        'docs.uploadExtract': '文档摘要',
+        'docs.uploadQuestion': 'AI 问题生成',
+        'docs.uploadQuestionCount': '生成数量',
+        'docs.uploadOcr': '图像处理 / OCR',
+        'docs.uploadAsr': '音频处理',
+        'docs.uploadTags': '文档标签',
+        'docs.uploadTagsHint': '选中的标签会写到这次上传的新文档上',
+        'docs.uploadNoTags': '这个知识库还没有标签，先在「标签」里创建吧',
+        'docs.uploadCancel': '取消',
+        'docs.uploadStart': '确认上传并解析',
+        'docs.uploadConfigFailed': '解析配置没有保存成功，将按知识库原有配置继续上传：{reason}',
+        'docs.uploadTagFailed': '标签没有设置成功：{reason}',
+        'docs.progressUploading': '正在上传 {current}/{total}',
+        'docs.progressParsing': '正在解析 {current}/{total}',
+        'docs.progressDone': '解析完成，共 {count} 个文档',
+        'docs.progressFailed': '有 {count} 个文档解析失败',
+        'docs.progressFileUploading': '上传中',
+        'docs.progressFileUploaded': '已上传',
+        'docs.progressFileFailed': '上传失败',
         'docs.status.completed': '已解析',
         'docs.status.parsing': '解析中',
         'docs.status.processing': '解析中',
@@ -285,6 +497,7 @@ window.__ModuleLoader__.load({
         'docs.noTags': '暂无标签',
         'docs.source': '来源',
         'docs.emptyFilter': '没有符合筛选条件的文档',
+        'docs.emptyFilterHint': '换个筛选条件，或者把搜索词清空',
         'docs.done': '操作已完成',
         'search.placeholder': '输入要检索的内容',
         'search.run': '检索',
@@ -322,6 +535,11 @@ window.__ModuleLoader__.load({
         'wiki.slugHint': '只能用小写字母、数字和连字符',
         'wiki.content': '正文',
         'wiki.type': '页面类型',
+        'wiki.type.index': '索引',
+        'wiki.type.summary': '摘要',
+        'wiki.type.entity': '实体',
+        'wiki.type.concept': '概念',
+        'wiki.type.other': '其他',
         'wiki.status': '状态',
         'wiki.published': '已发布',
         'wiki.draft': '草稿',
@@ -424,6 +642,125 @@ window.__ModuleLoader__.load({
         'scope.selected': '已选 {count} 个',
         'scope.hint': '本次对话的检索范围；恢复默认后回到插件设置里的检索范围',
         'scope.reset': '恢复默认',
+        'scope.retry': '重试',
+        'scope.onlyOne': '当前凭据只可见一个知识库：{name}',
+        'meeting.label': '会议录音',
+        'meeting.hint': '会议录音：录音后文字实时转写，可存入知识库',
+        'meeting.live': '正在录音',
+        'meeting.done': '会议记录',
+        'meeting.placeholder': '开始说话，文字会实时出现在这里',
+        'meeting.stop': '停止录音',
+        'meeting.start': '开始录音',
+        'meeting.report': '生成会议报告',
+        'meeting.reporting': '正在生成会议报告…',
+        'meeting.reportTitle': '会议报告',
+        'meeting.transcript': '录音原文',
+        'meeting.tabTranscript': '录音原文',
+        'meeting.tabReport': '会议报告',
+        'meeting.resume': '继续录制',
+        'meeting.rerecord': '重新录制',
+        'meeting.reportEmpty': '录音结束后点「生成会议报告」，报告会显示在这里',
+        'meeting.copy': '复制',
+        'meeting.copyHint': '复制会议报告（未生成报告时复制录音原文）',
+        'meeting.save': '存入知识库',
+        'meeting.close': '关闭',
+        'meeting.back': '返回',
+        'meeting.noSession': '录音会话已结束，无法生成报告',
+        'meeting.title': '会议标题',
+        'meeting.empty': '还没有可保存的文字',
+        'meeting.noBase': '请先选择知识库',
+        'meeting.noBases': '没有可选知识库',
+        'meeting.saved': '已保存到知识库',
+        'meeting.copied': '已复制到剪贴板',
+        'meeting.step.host': '正在连接识别服务…',
+        'meeting.step.mic': '正在打开麦克风…',
+        'meeting.selftest': '自检',
+        'meeting.selftest.running': '正在自检…',
+        'meeting.selftest.host': '识别服务',
+        'meeting.selftest.mic': '麦克风',
+        'meeting.selftest.audio': '音频引擎',
+        'meeting.selftest.capture': '采集接口',
+        'meeting.selftest.on': '已开启',
+        'meeting.selftest.off': '未开启',
+        'meeting.selftest.ok': '正常',
+        'meeting.selftest.bad': '失败',
+        'meeting.selftest.available': '可用',
+        'meeting.selftest.missing': '不可用',
+        'meeting.versionPersonal': '个人录音',
+        'meeting.versionMeeting': '会议录音',
+        'meeting.versionSwitch': '录音版本',
+        'meeting.versionPersonalHint': '个人录音：边说边出字，调用实时识别服务',
+        'meeting.versionMeetingHint': '会议录音：录音结束后统一转写，并区分说话人',
+        'meeting.versionPersonalUnavailable': '语音识别服务未启用，请先在插件设置里开启',
+        'meeting.meetingHint': '会议录音：边说边出实时字幕，录音结束后统一转写并区分说话人',
+        'meeting.transcribing': '正在转写，请稍候…',
+        'meeting.speakers': '说话人',
+        'meeting.speaker': '说话人 {n}',
+        'meeting.speakerEmpty': '说话人信息不可用',
+        'meeting.versionUnavailable': '会议识别服务未启用，请先在插件设置里开启',
+        'settings.card.asr': '语音识别',
+        'settings.card.asrDesc': '会议录音的实时转写服务地址与凭据。凭据只写入本机配置，不会回显。',
+        'settings.field.asrEnabled': '启用语音识别',
+        'settings.field.asrEnabledHint': '关闭后，编辑器下方的麦克风按钮不可用。',
+        'settings.field.asrUrl': '识别服务地址',
+        'settings.field.asrUrlHint': 'FunASR 在线服务的 WebSocket 地址，例如 wss://asr.example.com/ws。插件会把 http:// 改写为 ws://、https:// 改写为 wss://。',
+        'settings.field.asrToken': '访问令牌',
+        'settings.field.asrTokenSet': '已配置令牌。留空表示不修改，勾选右侧可清除。',
+        'settings.field.asrTokenUnset': '尚未配置令牌。留空表示不修改。',
+        'settings.field.asrTokenPlaceholder': '输入访问令牌',
+        'settings.field.asrTokenSetPlaceholder': '已配置（留空不修改）',
+        'settings.field.clearAsrToken': '清除已保存的令牌',
+        'settings.field.asrMode': '识别模式',
+        'settings.field.asrModeHint': '2pass 边说边出字并在句尾纠错；online 只出实时字；offline 整段转写。',
+        'settings.field.asrHotwords': '热词',
+        'settings.field.asrHotwordsHint': '每行一个热词，可跟权重，例如「通义千问 20」。',
+        'settings.field.asrLanguage': '识别语种',
+        'settings.field.asrLanguageHint': '按服务支持的语种填写，例如 zh 或 en。',
+        'settings.option.asrMode2pass': '2pass（实时 + 纠错）',
+        'settings.option.asrModeOnline': 'online（仅实时）',
+        'settings.option.asrModeOffline': 'offline（整段）',
+        'settings.err.asrUrlInvalid': '识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址',
+        'settings.asrSelftest': '自检识别服务',
+        'settings.asrTesting': '正在自检…',
+        'settings.asrHost': '识别服务',
+        'settings.asrOn': '已开启',
+        'settings.asrOff': '未开启',
+        'settings.asrAddress': '地址',
+        'settings.asrAddressProblem': '地址问题',
+        'settings.asrConnection': '连接',
+        'settings.asrOk': '正常',
+        'settings.asrBad': '失败',
+        'settings.asrMic': '麦克风',
+        'settings.asrAudio': '音频引擎',
+        'settings.asrCapture': '采集接口',
+        'settings.asrAvailable': '可用',
+        'settings.asrMissing': '不可用',
+        'settings.card.asrMeeting': '会议识别（说话人分离）',
+        'settings.card.asrMeetingDesc': '会议录音的说话人分离服务地址与凭据。录音结束后统一转写，按说话人区分发言。凭据只写入本机配置，不会回显。',
+        'settings.field.asrMeetingEnabled': '启用会议识别',
+        'settings.field.asrMeetingEnabledHint': '关闭后，录音版本里不能选择「会议录音」。',
+        'settings.field.asrMeetingUrl': '会议识别服务地址',
+        'settings.field.asrMeetingUrlHint': '说话人分离服务的 WebSocket 地址，例如 wss://asr.example.com/meeting。插件会把 http:// 改写为 ws://、https:// 改写为 wss://。',
+        'settings.field.asrMeetingToken': '会议识别访问令牌',
+        'settings.field.asrMeetingTokenSet': '已配置令牌。留空表示不修改，勾选右侧可清除。',
+        'settings.field.asrMeetingTokenUnset': '尚未配置令牌。留空表示不修改。',
+        'settings.field.asrMeetingTokenPlaceholder': '输入访问令牌',
+        'settings.field.asrMeetingTokenSetPlaceholder': '已配置（留空不修改）',
+        'settings.field.clearAsrMeetingToken': '清除已保存的令牌',
+        'settings.field.asrMeetingHotwords': '热词',
+        'settings.field.asrMeetingHotwordsHint': '每行一个热词，可跟权重，例如「通义千问 20」。',
+        'settings.field.asrMeetingLanguage': '识别语种',
+        'settings.field.asrMeetingLanguageHint': '按服务支持的语种填写，例如 zh 或 en。',
+        'settings.err.asrMeetingUrlInvalid': '会议识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址',
+        'settings.err.asrMeetingUrlEmpty': '启用会议识别时必须填写会议识别服务地址',
+        'settings.asrMeetingSelftest': '自检会议识别',
+        'settings.asrMeetingTesting': '正在自检…',
+        'settings.asrMeetingHost': '会议识别服务',
+        'settings.asrMeetingOn': '已开启',
+        'settings.asrMeetingOff': '未开启',
+        'settings.asrMeetingAddress': '地址',
+        'settings.asrMeetingAddressProblem': '地址问题',
+        'settings.asrMeetingConnection': '连接',
       },
       en: {
         'panel.label': 'Knowledge base',
@@ -439,8 +776,11 @@ window.__ModuleLoader__.load({
         'header.settings': 'Plugin settings',
         'kb.back': 'Knowledge bases',
         'kb.empty': 'No knowledge base is visible yet',
+        'kb.emptyHint': 'Create one with the button in the top right, or ask an admin to share one with you',
         'kb.noDescription': 'No description',
         'kb.documents': '{count} documents',
+        'kb.quota': 'Storage',
+        'kb.quotaUnavailable': 'Quota unavailable',
         'kb.open': 'Open',
         'kb.cap.wiki': 'Wiki',
         'kb.cap.graph': 'Graph',
@@ -465,7 +805,26 @@ window.__ModuleLoader__.load({
         'kb.deleteConfirm': 'Delete the knowledge base "{name}"? Its documents are deleted as well and this cannot be undone.',
         'kb.deleted': 'Knowledge base deleted',
         'kb.manage': 'Manage the knowledge base',
+        'kb.embeddingModel': 'Embedding model',
+        'kb.embeddingModelHint': 'A knowledge base without an embedding model cannot parse its documents',
+        'kb.summaryModel': 'Summary model',
+        'kb.noEmbeddingModel': '(no embedding model available)',
+        'kb.noSummaryModel': 'Not used',
+        'kb.embeddingRequired': 'Pick an embedding model first',
+        'kb.modelsUnavailable': 'The model list cannot be read; check the service address and the key',
+        'kb.modelMissing': 'This knowledge base has no embedding model, so its documents fail to parse. Pick a model and save it; the failed documents are indexed again.',
+        'kb.modelMissingShort': 'No embedding model: the documents cannot be parsed',
+        'kb.modelsRepaired': 'The models changed; the index is being rebuilt',
+        'kb.modelRepair': 'Add the model and rebuild the index',
         'common.loading': 'Loading…',
+        'common.cancel': 'Cancel',
+        'conn.title': 'Cannot reach the knowledge base service',
+        'conn.hint': 'The service did not answer. The address may be wrong, the service may be down, or the network may be blocking it.',
+        'conn.configure': 'Configure',
+        'conn.dialogTitle': 'Connection settings',
+        'conn.saveAndRetry': 'Save and retry',
+        'conn.saveFailed': 'Saving failed; the configuration may have changed in another window. Try again.',
+        'conn.clearKey': 'Clear the stored API key',
         'common.retry': 'Retry',
         'common.empty': 'Nothing here yet',
         'common.close': 'Close',
@@ -492,7 +851,9 @@ window.__ModuleLoader__.load({
         'docs.folder': 'Folder',
         'docs.segments': '{count} segments',
         'docs.empty': 'This knowledge base has no files yet',
+        'docs.emptyHint': 'Use “Add document” to upload files, import a web page or write one in place',
         'docs.noSelection': 'Pick a file on the left to see its details',
+        'docs.noSelectionHint': 'Click any row in the list to see its preview, summary and segments here',
         'docs.add': 'Add document',
         'docs.addFile': 'Upload a file',
         'docs.addFolder': 'Upload a folder',
@@ -501,6 +862,8 @@ window.__ModuleLoader__.load({
         'docs.uploading': 'Uploading {current}/{total}: {name}',
         'docs.uploaded': '{count} file(s) uploaded',
         'docs.uploadFailed': 'Upload failed: {name} — {reason}',
+        'docs.failedNotice': '{count} document(s) failed to parse: ',
+        'docs.failedRetry': 'Parse again',
         'docs.tooLarge': 'The file is larger than 50 MB and cannot be uploaded',
         'docs.urlTitle': 'Import a web page',
         'docs.urlLabel': 'Page address',
@@ -513,6 +876,32 @@ window.__ModuleLoader__.load({
         'docs.manualPublish': 'Publish',
         'docs.manualEmpty': 'Enter a title and some content first',
         'docs.inProgress': 'Uploading…',
+        'docs.uploadTitle': 'Confirm the upload',
+        'docs.uploadFiles': 'Files to upload',
+        'docs.uploadFilesCount': '{count} file(s)',
+        'docs.uploadConfig': 'Parsing settings',
+        'docs.uploadConfigHint': 'Only the settings you change are saved, the others keep the values of the knowledge base',
+        'docs.uploadChunkSize': 'Chunk size',
+        'docs.uploadChunkOverlap': 'Chunk overlap',
+        'docs.uploadExtract': 'Document summary',
+        'docs.uploadQuestion': 'AI question generation',
+        'docs.uploadQuestionCount': 'Question count',
+        'docs.uploadOcr': 'Image processing / OCR',
+        'docs.uploadAsr': 'Audio processing',
+        'docs.uploadTags': 'Document tags',
+        'docs.uploadTagsHint': 'The tags you pick are written to the documents of this upload',
+        'docs.uploadNoTags': 'This knowledge base has no tags yet, create one under “Tags” first',
+        'docs.uploadCancel': 'Cancel',
+        'docs.uploadStart': 'Upload and parse',
+        'docs.uploadConfigFailed': 'The parsing settings could not be saved, the upload continues with the current settings: {reason}',
+        'docs.uploadTagFailed': 'The tags could not be applied: {reason}',
+        'docs.progressUploading': 'Uploading {current}/{total}',
+        'docs.progressParsing': 'Parsing {current}/{total}',
+        'docs.progressDone': 'Parsing finished, {count} document(s)',
+        'docs.progressFailed': '{count} document(s) failed to parse',
+        'docs.progressFileUploading': 'Uploading',
+        'docs.progressFileUploaded': 'Uploaded',
+        'docs.progressFileFailed': 'Upload failed',
         'docs.status.completed': 'Parsed',
         'docs.status.parsing': 'Parsing',
         'docs.status.processing': 'Parsing',
@@ -570,6 +959,7 @@ window.__ModuleLoader__.load({
         'docs.noTags': 'No tags yet',
         'docs.source': 'Source',
         'docs.emptyFilter': 'No document matches the filters',
+        'docs.emptyFilterHint': 'Try another filter, or clear the search box',
         'docs.done': 'Done',
         'search.placeholder': 'Type what to look for',
         'search.run': 'Search',
@@ -607,6 +997,11 @@ window.__ModuleLoader__.load({
         'wiki.slugHint': 'Only lower case letters, digits and hyphens',
         'wiki.content': 'Content',
         'wiki.type': 'Page type',
+        'wiki.type.index': 'Index',
+        'wiki.type.summary': 'Summary',
+        'wiki.type.entity': 'Entity',
+        'wiki.type.concept': 'Concept',
+        'wiki.type.other': 'Other',
         'wiki.status': 'Status',
         'wiki.published': 'Published',
         'wiki.draft': 'Draft',
@@ -709,6 +1104,125 @@ window.__ModuleLoader__.load({
         'scope.selected': '{count} selected',
         'scope.hint': 'The retrieval scope of this conversation; the default comes back when it is restored',
         'scope.reset': 'Back to the default',
+        'scope.retry': 'Retry',
+        'scope.onlyOne': 'The credential sees one knowledge base: {name}',
+        'meeting.label': 'Meeting recording',
+        'meeting.hint': 'Meeting recording: the transcript arrives live and can be filed into a knowledge base',
+        'meeting.live': 'Recording',
+        'meeting.done': 'Meeting notes',
+        'meeting.placeholder': 'Start speaking, the words show up here as they are recognised',
+        'meeting.stop': 'Stop recording',
+        'meeting.start': 'Start recording',
+        'meeting.report': 'Generate meeting report',
+        'meeting.reporting': 'Generating the report…',
+        'meeting.reportTitle': 'Meeting report',
+        'meeting.transcript': 'Transcript',
+        'meeting.tabTranscript': 'Transcript',
+        'meeting.tabReport': 'Meeting report',
+        'meeting.resume': 'Resume',
+        'meeting.rerecord': 'Re-record',
+        'meeting.reportEmpty': 'Stop recording and click "Generate report" to see it here',
+        'meeting.copy': 'Copy',
+        'meeting.copyHint': 'Copy the meeting report (or the transcript if no report yet)',
+        'meeting.save': 'File into knowledge base',
+        'meeting.close': 'Close',
+        'meeting.back': 'Back',
+        'meeting.noSession': 'The recording session has ended; a report cannot be generated',
+        'meeting.title': 'Meeting title',
+        'meeting.empty': 'There is nothing to file yet',
+        'meeting.noBase': 'Pick a knowledge base first',
+        'meeting.noBases': 'No knowledge base to pick',
+        'meeting.saved': 'Filed into the knowledge base',
+        'meeting.copied': 'Copied to the clipboard',
+        'meeting.step.host': 'Connecting to the recognition service…',
+        'meeting.step.mic': 'Opening the microphone…',
+        'meeting.selftest': 'Self test',
+        'meeting.selftest.running': 'Running the self test…',
+        'meeting.selftest.host': 'Recognition service',
+        'meeting.selftest.mic': 'Microphone',
+        'meeting.selftest.audio': 'Audio engine',
+        'meeting.selftest.capture': 'Capture API',
+        'meeting.selftest.on': 'Enabled',
+        'meeting.selftest.off': 'Disabled',
+        'meeting.selftest.ok': 'OK',
+        'meeting.selftest.bad': 'Failed',
+        'meeting.selftest.available': 'Available',
+        'meeting.selftest.missing': 'Unavailable',
+        'meeting.versionPersonal': 'Personal recording',
+        'meeting.versionMeeting': 'Meeting recording',
+        'meeting.versionSwitch': 'Recording version',
+        'meeting.versionPersonalHint': 'Personal recording: the words appear while you talk, against the live service',
+        'meeting.versionMeetingHint': 'Meeting recording: transcribed in one pass after the recording ends, with speakers separated',
+        'meeting.versionPersonalUnavailable': 'The speech recognition service is not enabled; turn it on in the plugin settings first',
+        'meeting.meetingHint': 'Meeting recording: transcribed in one pass after the recording ends, with speakers separated',
+        'meeting.transcribing': 'Transcribing, please wait…',
+        'meeting.speakers': 'Speakers',
+        'meeting.speaker': 'Speaker {n}',
+        'meeting.speakerEmpty': 'Speaker information unavailable',
+        'meeting.versionUnavailable': 'The meeting recognition service is not enabled; turn it on in the plugin settings first',
+        'settings.card.asr': 'Speech recognition',
+        'settings.card.asrDesc': 'The address and the credential of the live transcription service. The credential is written to the local configuration only and is never shown again.',
+        'settings.field.asrEnabled': 'Enable speech recognition',
+        'settings.field.asrEnabledHint': 'The microphone button under the composer is inactive while this is off.',
+        'settings.field.asrUrl': 'Service address',
+        'settings.field.asrUrlHint': 'The WebSocket address of the FunASR online service, for example wss://asr.example.com/ws. The plugin rewrites http:// to ws:// and https:// to wss://.',
+        'settings.field.asrToken': 'Access token',
+        'settings.field.asrTokenSet': 'A token is configured. Leave it empty to keep it, tick the box to clear it.',
+        'settings.field.asrTokenUnset': 'No token yet. Leave it empty to keep it.',
+        'settings.field.asrTokenPlaceholder': 'Enter the access token',
+        'settings.field.asrTokenSetPlaceholder': 'Configured (empty keeps it)',
+        'settings.field.clearAsrToken': 'Clear the saved token',
+        'settings.field.asrMode': 'Recognition mode',
+        'settings.field.asrModeHint': '2pass writes while you talk and corrects at the end of the sentence; online only writes live; offline transcribes the whole recording.',
+        'settings.field.asrHotwords': 'Hot words',
+        'settings.field.asrHotwordsHint': 'One hot word per line, optionally with a weight, for example "通义千问 20".',
+        'settings.field.asrLanguage': 'Language',
+        'settings.field.asrLanguageHint': 'The language the service supports, for example zh or en.',
+        'settings.option.asrMode2pass': '2pass (live and corrected)',
+        'settings.option.asrModeOnline': 'online (live only)',
+        'settings.option.asrModeOffline': 'offline (whole recording)',
+        'settings.err.asrUrlInvalid': 'The service address must be an absolute ws:// or wss:// address',
+        'settings.asrSelftest': 'Self-test recognition',
+        'settings.asrTesting': 'Running self-test…',
+        'settings.asrHost': 'Recognition service',
+        'settings.asrOn': 'Enabled',
+        'settings.asrOff': 'Disabled',
+        'settings.asrAddress': 'Address',
+        'settings.asrAddressProblem': 'Address problem',
+        'settings.asrConnection': 'Connection',
+        'settings.asrOk': 'OK',
+        'settings.asrBad': 'Failed',
+        'settings.asrMic': 'Microphone',
+        'settings.asrAudio': 'Audio engine',
+        'settings.asrCapture': 'Capture API',
+        'settings.asrAvailable': 'Available',
+        'settings.asrMissing': 'Unavailable',
+        'settings.card.asrMeeting': 'Meeting recognition (speaker separation)',
+        'settings.card.asrMeetingDesc': 'The address and the credential of the speaker-separation service. The recording is transcribed in one pass when it ends and the sentences are attributed to speakers. The credential is written to the local configuration only and is never shown again.',
+        'settings.field.asrMeetingEnabled': 'Enable meeting recognition',
+        'settings.field.asrMeetingEnabledHint': 'The meeting recording version is not offered while this is off.',
+        'settings.field.asrMeetingUrl': 'Meeting recognition service address',
+        'settings.field.asrMeetingUrlHint': 'The WebSocket address of the speaker-separation service, for example wss://asr.example.com/meeting. The plugin rewrites http:// to ws:// and https:// to wss://.',
+        'settings.field.asrMeetingToken': 'Meeting recognition access token',
+        'settings.field.asrMeetingTokenSet': 'A token is configured. Leave it empty to keep it, tick the box to clear it.',
+        'settings.field.asrMeetingTokenUnset': 'No token yet. Leave it empty to keep it.',
+        'settings.field.asrMeetingTokenPlaceholder': 'Enter the access token',
+        'settings.field.asrMeetingTokenSetPlaceholder': 'Configured (empty keeps it)',
+        'settings.field.clearAsrMeetingToken': 'Clear the saved token',
+        'settings.field.asrMeetingHotwords': 'Hot words',
+        'settings.field.asrMeetingHotwordsHint': 'One hot word per line, optionally with a weight, for example "通义千问 20".',
+        'settings.field.asrMeetingLanguage': 'Language',
+        'settings.field.asrMeetingLanguageHint': 'The language the service supports, for example zh or en.',
+        'settings.err.asrMeetingUrlInvalid': 'The meeting recognition service address must be an absolute ws:// or wss:// address',
+        'settings.err.asrMeetingUrlEmpty': 'The meeting recognition service address is required when meeting recognition is enabled',
+        'settings.asrMeetingSelftest': 'Self-test meeting recognition',
+        'settings.asrMeetingTesting': 'Running self-test…',
+        'settings.asrMeetingHost': 'Meeting recognition service',
+        'settings.asrMeetingOn': 'Enabled',
+        'settings.asrMeetingOff': 'Disabled',
+        'settings.asrMeetingAddress': 'Address',
+        'settings.asrMeetingAddressProblem': 'Address problem',
+        'settings.asrMeetingConnection': 'Connection',
       },
     }
     
@@ -717,27 +1231,43 @@ window.__ModuleLoader__.load({
      * browser: the host performs the request with the saved credential.
      * @param {string} endpoint - the bridge endpoint, without the prefix.
      * @param {object} body - the request payload.
+     * @param {number} [timeoutMs] - how long to wait for the host; defaults to
+     *   30 seconds. The meeting recorder's final transcription can need longer
+     *   (the speaker-separation service decodes the whole recording on CPU).
      * @returns {Promise<object>} the endpoint's value.
      */
-    async function bridgeRead(endpoint, body) {
-      const response = await fetch(new URL(`${BRIDGE_PATH}/${endpoint}`, document.baseURI).toString(), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body ?? {}),
-        signal: AbortSignal.timeout(30000),
-      })
-      const text = await response.text()
+    async function bridgeRead(endpoint, body, timeoutMs = 30000) {
+      const url = new URL(`${BRIDGE_PATH}/${endpoint}`, document.baseURI).toString()
+      let response
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body ?? {}),
+          signal: AbortSignal.timeout(timeoutMs),
+        })
+      }
+      catch (error) {
+        throw new Error(`宿主桥接请求失败（${url}）：${error?.message ?? error}`)
+      }
+      let text
+      try {
+        text = await response.text()
+      }
+      catch (error) {
+        throw new Error(`宿主桥接读取响应失败（${url}）：${error?.message ?? error}`)
+      }
       let payload
       try {
         payload = JSON.parse(text)
       }
       catch {
-        throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}）`)
+        throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}，${url}）`)
       }
       if (!response.ok)
-        throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}）`)
+        throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}，${url}）`)
       if (payload?.ok === false)
-        throw new Error(payload?.error ?? '宿主桥接请求失败')
+        throw new Error(payload?.error ?? `宿主桥接请求失败（${url}）`)
       return payload?.value ?? {}
     }
     
@@ -882,6 +1412,26 @@ window.__ModuleLoader__.load({
       return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`
     }
     
+    /**
+     * A compact time for dense lists: the day and the clock, and the year only
+     * when it is not the current one, so a row is not cut off by a date nobody
+     * needs.
+     * @param {string} value - the ISO time the service reports.
+     * @returns {string} the short label.
+     */
+    function formatTimeShort(value) {
+      if (typeof value !== 'string' || value === '')
+        return '—'
+      const parsed = new Date(value)
+      if (Number.isNaN(parsed.getTime()))
+        return value
+      const pad = number => String(number).padStart(2, '0')
+      const day = `${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`
+      const clock = `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`
+      const year = parsed.getFullYear()
+      return year === new Date().getFullYear() ? `${day} ${clock}` : `${year}-${day}`
+    }
+    
     /** The human label of a document's parse status. */
     function statusLabel(status) {
       const map = {
@@ -962,6 +1512,20 @@ window.__ModuleLoader__.load({
     
     /** The wiki page types the panel knows, in the order the filters show them. */
     const WIKI_TYPES = ['index', 'summary', 'entity', 'concept']
+    
+    /**
+     * The display name of a wiki page type, falling back to the raw value for a type
+     * the build does not know about.
+     * @param {Function} t - the locale function.
+     * @param {string} pageType - the page type as the service reports it.
+     * @returns {string} the label to show.
+     */
+    function wikiTypeLabel(t, pageType) {
+      const type = String(pageType ?? '')
+      if (type === '')
+        return ''
+      return t(`wiki.type.${type}`) === `wiki.type.${type}` ? type : t(`wiki.type.${type}`)
+    }
     
     /** The CSS custom property that carries a wiki page type's colour. */
     const WIKI_TYPE_COLORS = {
@@ -1100,240 +1664,857 @@ window.__ModuleLoader__.load({
     
     /* ---- 01-styles.js ---- */
     /**
-     * Styles of the knowledge base panel.
+     * The knowledge base panel's own layout and features.
      *
-     * Every colour comes from a `--dsw-alias-*` token of the host design system,
-     * so the panel follows the host's light and dark themes. The host switches
-     * themes with the `data-ds-dark-theme` attribute on `body`; the few colours
-     * that need a concrete value per theme (the graph canvas palette) are read
-     * from these custom properties at paint time, so they follow the theme too.
-     *
-     * The file-type badges keep their own colours: they are artwork, like the
-     * document icons in the source product.
+     * The tokens and the primitives live in `02-design.js`; this sheet only says
+     * how the panel arranges them. Every rule here is scoped to a surface the panel
+     * draws, so nothing in it leaks into the settings form, the composer picker or
+     * the microphone dock.
      */
     
+    /**
+     * The panel's stylesheet: layout first, then one section per feature.
+     */
     const PANEL_CSS = `
+    /* ------------------------------------------------------------------ *
+     * 1. Layout
+     * ------------------------------------------------------------------ */
     .cwkb-panel {
-      --cwkb-accent: var(--dsw-alias-state-business-primary);
-      --cwkb-accent-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
-      --cwkb-accent-line: color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);
-      --cwkb-surface: var(--dsw-alias-card-fill);
-      --cwkb-inset: var(--dsw-alias-card-fill);
-      --cwkb-field: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
-      --cwkb-graph-edge: rgba(140, 150, 170, .26);
-      --cwkb-graph-edge-active: rgba(47, 111, 237, .75);
-      --cwkb-graph-label: rgba(60, 68, 84, .85);
-      --cwkb-graph-accent: rgba(47, 111, 237, .9);
-      --cwkb-type-index: #8b5cf6;
-      --cwkb-type-summary: #2f6fed;
-      --cwkb-type-entity: #22a06b;
-      --cwkb-type-concept: #e8833a;
-      --cwkb-type-other: #8b93a7;
-      display: flex; flex-direction: column; height: 100%; min-height: 0;
-      background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
-      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--dsw-alias-bg-base);
+      color: var(--cwkb-text);
+      font-family: var(--cwkb-font);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+      -webkit-font-smoothing: antialiased;
     }
-    html[data-ds-dark-theme] .cwkb-panel,
-    body[data-ds-dark-theme] .cwkb-panel {
-      --cwkb-graph-edge: rgba(173, 181, 199, .26);
-      --cwkb-graph-edge-active: rgba(122, 170, 255, .8);
-      --cwkb-graph-label: rgba(233, 236, 243, .88);
-      --cwkb-graph-accent: rgba(122, 170, 255, .9);
-      --cwkb-type-index: #a78bfa;
-      --cwkb-type-summary: #60a5fa;
-      --cwkb-type-entity: #34d399;
-      --cwkb-type-concept: #fb923c;
-      --cwkb-type-other: #94a3b8;
+    .cwkb-panel *,
+    .cwkb-panel *::before,
+    .cwkb-panel *::after { box-sizing: border-box; }
+    
+    .cwkb-panel-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+      min-height: 48px;
+      padding: var(--cwkb-s-2) var(--cwkb-s-4);
+      border-bottom: 1px solid var(--cwkb-hairline);
+      background: var(--dsw-alias-bg-base);
     }
-    .cwkb-panel-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-panel-title { font-size: 14px; font-weight: 600; margin: 0; white-space: nowrap; }
-    .cwkb-panel-select { appearance: none; -webkit-appearance: none; height: 30px; max-width: 260px; padding: 0 24px 0 10px; border-radius: var(--dsw-radius-sm); border: .5px solid var(--dsw-alias-border-l2); background-color: var(--dsw-alias-bg-layer-1); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2381858C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; background-size: 12px 12px; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; cursor: pointer; }
-    .cwkb-panel-search { height: 30px; min-width: 180px; flex: 1 1 220px; max-width: 420px; padding: 0 10px; border-radius: var(--dsw-radius-sm); border: .5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }
-    .cwkb-panel-search::placeholder { color: var(--dsw-alias-label-tertiary); }
-    .cwkb-panel-search:focus-visible, .cwkb-panel-select:focus-visible, .cwkb-input:focus-visible, .cwkb-textarea:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-    .cwkb-panel-search:focus, .cwkb-panel-select:focus { border-color: var(--cwkb-accent); }
-    .cwkb-panel-spacer { flex: 1 1 auto; }
-    .cwkb-panel-button { height: 30px; padding: 0 12px; border-radius: var(--dsw-radius-sm); border: .5px solid var(--dsw-alias-border-l3); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-    .cwkb-panel-button:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-panel-button:disabled { opacity: .5; cursor: not-allowed; }
-    .cwkb-panel-button-primary { background: var(--dsw-alias-button-primary-fill); border-color: transparent; color: var(--dsw-alias-label-primary-foreground); }
-    .cwkb-panel-button-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
-    .cwkb-kb-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .cwkb-kb-icon { flex: none; color: var(--cwkb-accent); }
-    .cwkb-kb-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-kb-desc { font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 18px; }
-    .cwkb-kb-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
-    .cwkb-kb-count { font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-kb-badge { font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: var(--dsw-radius-xs); border: .5px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); }
-    .cwkb-kb-badge[data-key="wiki"] { color: var(--cwkb-accent); border-color: var(--cwkb-accent-line); }
-    .cwkb-kb-badge[data-key="graph"] { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 40%, transparent); }
-    .cwkb-tabs { display: flex; align-items: stretch; gap: 2px; padding: 0 16px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-tab { position: relative; height: 38px; padding: 0 14px; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; cursor: pointer; }
-    .cwkb-tab:hover { color: var(--dsw-alias-label-primary); }
-    .cwkb-tab[aria-selected="true"] { color: var(--dsw-alias-label-primary); font-weight: 600; }
-    .cwkb-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--cwkb-accent); }
-    .cwkb-detail-tabs { flex: none; padding: 0 20px; }
-    .cwkb-detail-tab-body { padding-top: 16px; }
-    .cwkb-panel-body { flex: 1 1 auto; min-height: 0; display: flex; }
-    .cwkb-list-pane { width: 340px; flex: none; display: flex; flex-direction: column; min-height: 0; border-right: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-list-pane-wide { width: 300px; }
-    .cwkb-list-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-list-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 8px 8px; }
-    .cwkb-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .cwkb-row:hover { background: var(--dsw-alias-interactive-bg-hover); }
+    .cwkb-panel-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+      margin: 0;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-display);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-display);
+      letter-spacing: var(--cwkb-track-display);
+      white-space: nowrap;
+    }
+    .cwkb-panel-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cwkb-panel-spacer { flex: 1 1 auto; min-width: var(--cwkb-s-2); }
+    
+    /* Tabs. The current tab is heavier and carries the only accent line in the
+       header, so the eye finds it without reading. */
+    .cwkb-tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      min-height: 38px;
+      padding: 0 var(--cwkb-s-4);
+      border-bottom: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 10px;
+      border: 0;
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      font-weight: var(--cwkb-fw-regular);
+      cursor: pointer;
+      transition: color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-tab:hover { color: var(--cwkb-text); }
+    .cwkb-tab[aria-selected="true"] { color: var(--cwkb-text); font-weight: var(--cwkb-fw-semibold); }
+    .cwkb-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--cwkb-accent);
+      transform-origin: left center;
+      animation: cwkb-grow 150ms var(--cwkb-ease);
+    }
+    
+    .cwkb-panel-body { display: flex; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+    /* One pane only: the list takes the whole body instead of sitting beside a
+       detail pane that is not there. */
+    .cwkb-panel-body-single > .cwkb-list-pane { flex: 1 1 auto; width: auto; border-right: 0; }
+    .cwkb-list-pane {
+      display: flex;
+      flex-direction: column;
+      flex: none;
+      width: 420px;
+      min-width: 0;
+      border-right: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-list-pane-wide { width: auto; flex: 1 1 auto; border-right: 0; }
+    .cwkb-list-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-2);
+      padding: var(--cwkb-s-3) var(--cwkb-s-3) var(--cwkb-s-2);
+    }
+    .cwkb-list-head-row { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+    .cwkb-filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px var(--cwkb-s-2);
+      min-width: 0;
+    }
+    .cwkb-list-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .cwkb-list-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--cwkb-s-2) var(--cwkb-s-3); }
+    .cwkb-list-scroll::-webkit-scrollbar,
+    .cwkb-detail-scroll::-webkit-scrollbar,
+    .cwkb-modal-body::-webkit-scrollbar { width: 8px; }
+    .cwkb-list-scroll::-webkit-scrollbar-thumb,
+    .cwkb-detail-scroll::-webkit-scrollbar-thumb,
+    .cwkb-modal-body::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 8px;
+      background: var(--dsw-alias-scrollbar-bg-l1, transparent);
+      background-clip: padding-box;
+    }
+    .cwkb-list-scroll:hover::-webkit-scrollbar-thumb,
+    .cwkb-detail-scroll:hover::-webkit-scrollbar-thumb,
+    .cwkb-modal-body:hover::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-hover-l1, var(--cwkb-line-strong)); background-clip: padding-box; }
+    
+    .cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+    .cwkb-detail-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--cwkb-s-5) var(--cwkb-s-6) var(--cwkb-s-8); }
+    /* Icon, title, actions on one line: the actions stay at the right edge and the
+       title takes whatever is left, however long it is. */
+    .cwkb-detail-head { display: flex; align-items: flex-start; gap: var(--cwkb-s-3); margin-bottom: var(--cwkb-s-4); }
+    .cwkb-detail-head > div:not(.cwkb-detail-actions) { flex: 1 1 auto; min-width: 0; }
+    .cwkb-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; margin-left: auto; }
+    /* The tabs inside the detail pane sit flush with its text, not with the
+       panel's own gutter. */
+    .cwkb-detail-tabs { padding: 0; margin-bottom: var(--cwkb-s-4); }
+    .cwkb-detail-tab-body { display: flex; flex-direction: column; gap: var(--cwkb-s-5); min-width: 0; }
+    .cwkb-section { display: flex; flex-direction: column; gap: var(--cwkb-s-2); min-width: 0; }
+    .cwkb-meta-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .cwkb-meta-key { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-meta-value { color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); line-height: var(--cwkb-lh-ui); overflow-wrap: anywhere; }
+    .cwkb-detail-title {
+      margin: 0;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-display);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-display);
+      letter-spacing: var(--cwkb-track-display);
+      overflow-wrap: anywhere;
+    }
+    .cwkb-detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px var(--cwkb-s-3);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 2. Knowledge base grid
+     * ------------------------------------------------------------------ */
+    /* The body between the header and the footer. It has to claim the leftover
+     * height and pass it on, or the grid cannot scroll and the footer floats. */
+    .cwkb-kb-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .cwkb-kb-toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+      flex: none;
+      min-height: 44px;
+      padding: 0 var(--cwkb-s-4);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+    }
+    .cwkb-kb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
+      grid-auto-rows: max-content;
+      align-content: start;
+      gap: var(--cwkb-s-3);
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: var(--cwkb-s-4);
+      overflow-y: auto;
+    }
+    .cwkb-kb-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: var(--cwkb-s-4);
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    /* The whole card is one button so that a click anywhere opens it. A button is
+     * an inline-block that centres its text, so it has to be handed back the
+     * column layout and the left alignment the card would otherwise have. */
+    .cwkb-kb-card-open {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-3);
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .cwkb-kb-card:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
+    .cwkb-kb-card[aria-selected="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); }
+    .cwkb-kb-card-head { display: flex; align-items: flex-start; gap: 10px; padding-right: 30px; min-width: 0; }
+    .cwkb-kb-icon-tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-inset);
+      color: var(--cwkb-text-2);
+    }
+    .cwkb-kb-icon { display: flex; color: inherit; }
+    .cwkb-kb-name {
+      min-width: 0;
+      margin: 0;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-section);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-title);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-kb-desc {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      margin: 0;
+      overflow: hidden;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+    }
+    .cwkb-kb-warn { display: flex; align-items: center; gap: 6px; color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); font-size: var(--cwkb-fs-meta); }
+    .cwkb-kb-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px var(--cwkb-s-2);
+      margin-top: auto;
+      padding-top: var(--cwkb-s-3);
+      border-top: 1px solid var(--cwkb-hairline);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+    }
+    /* The count is a figure, not prose: it must never be squeezed into one
+     * character per line, which is what happens when the badges ask for the row. */
+    .cwkb-kb-count { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; }
+    .cwkb-kb-ops { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+    .cwkb-kb-card > .cwkb-row-more { position: absolute; top: 12px; right: 12px; }
+    .cwkb-inline-confirm {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--cwkb-s-2);
+      padding: var(--cwkb-s-4);
+      border-radius: inherit;
+      background: var(--cwkb-raised);
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-ui);
+      text-align: center;
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 3. Document list
+     * ------------------------------------------------------------------ */
+    /* Some lists render a row as a button and others as a div; the reset keeps both
+       looking the same instead of one of them showing the browser's button chrome. */
+    .cwkb-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+      width: 100%;
+      min-height: var(--cwkb-row-h);
+      padding: 6px 8px 6px 10px;
+      border: 0;
+      border-radius: var(--cwkb-r-control);
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 100ms var(--cwkb-ease);
+    }
+    .cwkb-row:hover { background: var(--cwkb-hover); }
     .cwkb-row[aria-selected="true"] { background: var(--cwkb-accent-soft); }
-    .cwkb-row-main { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
-    .cwkb-row-title { color: var(--dsw-alias-label-primary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-row-meta { color: var(--dsw-alias-label-secondary); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-file-icon { flex: none; width: 34px; height: 40px; border-radius: var(--dsw-radius-xs); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; letter-spacing: .2px; color: #fff; background: #8b93a7; }
-    .cwkb-file-icon[data-kind="doc"] { background: #2b6cb0; }
-    .cwkb-file-icon[data-kind="pdf"] { background: #c53030; }
-    .cwkb-file-icon[data-kind="sheet"] { background: #2f855a; }
-    .cwkb-file-icon[data-kind="slides"] { background: #c05621; }
-    .cwkb-file-icon[data-kind="text"] { background: #44546a; }
-    .cwkb-file-icon[data-kind="image"] { background: #6b46c1; }
-    .cwkb-file-icon[data-kind="audio"] { background: #b7791f; }
-    .cwkb-file-icon[data-kind="video"] { background: #319795; }
-    .cwkb-detail-pane { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .cwkb-detail-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px 12px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-detail-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 22px; word-break: break-word; }
-    .cwkb-detail-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
-    .cwkb-detail-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 20px 28px; }
-    .cwkb-section { margin: 0 0 20px; }
-    .cwkb-section-title { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); letter-spacing: .3px; }
-    .cwkb-meta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 20px; font-size: 12px; }
-    .cwkb-meta-item { display: flex; gap: 8px; min-width: 0; }
-    .cwkb-meta-key { color: var(--dsw-alias-label-secondary); flex: none; }
-    .cwkb-meta-value { color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-summary-text { margin: 0; padding: 12px 14px; border-radius: var(--dsw-radius-sm); border: .5px solid var(--dsw-alias-border-l1); background: var(--cwkb-inset); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 21px; white-space: pre-wrap; }
-    .cwkb-preview-image { display: block; max-width: 100%; max-height: 520px; margin: 0 auto 16px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); }
-    .cwkb-preview-frame { display: block; width: 100%; height: 540px; margin: 0 0 16px; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--cwkb-inset); }
-    .cwkb-preview-text { margin: 0 0 16px; padding: 12px 14px; max-height: 520px; overflow: auto; border-radius: var(--dsw-radius-sm); border: .5px solid var(--dsw-alias-border-l1); background: var(--cwkb-inset); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 21px; white-space: pre-wrap; word-break: break-word; }
-    .cwkb-preview-docx { margin: 0 0 16px; max-height: 540px; overflow: auto; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-document-preview, var(--cwkb-inset)); }
-    .cwkb-preview-docx-styles { display: none; }
-    .cwkb-preview-docx-body { padding: 8px; }
-    .cwkb-preview-docx-body .docx-wrapper { background: transparent; padding: 0; }
-    .cwkb-preview-docx-body .docx-wrapper > section.docx { box-shadow: none; margin: 0 0 12px; border-radius: var(--dsw-radius-xs); }
-    .cwkb-chunk { margin: 0 0 12px; padding: 10px 12px; border-left: 2px solid var(--dsw-alias-border-l3); background: var(--cwkb-inset); border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0; color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 21px; white-space: pre-wrap; word-break: break-word; }
-    .cwkb-wiki-heading { margin: 18px 0 8px; font-size: 15px; font-weight: 600; line-height: 24px; }
-    .cwkb-wiki-paragraph { margin: 0 0 10px; font-size: 13px; line-height: 22px; color: var(--dsw-alias-label-primary); }
-    .cwkb-wiki-list { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 22px; color: var(--dsw-alias-label-primary); }
-    .cwkb-wiki-link { border: 0; padding: 0; background: transparent; color: var(--dsw-alias-link); font: inherit; font-size: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-    .cwkb-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
-    .cwkb-chip { padding: 3px 10px; border-radius: 999px; border: .5px solid var(--dsw-alias-border-l2); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; cursor: pointer; }
-    .cwkb-chip:hover { border-color: var(--dsw-alias-border-l3); color: var(--dsw-alias-label-primary); }
-    .cwkb-chip[aria-pressed="true"] { border-color: var(--cwkb-accent); color: var(--dsw-alias-label-primary); background: var(--cwkb-accent-soft); }
-    .cwkb-pager { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: .5px solid var(--dsw-alias-border-l2); font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-notice { margin: 12px; padding: 12px 14px; border-radius: var(--dsw-radius-sm); border: .5px solid var(--dsw-alias-border-l1); background: var(--cwkb-inset); color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
-    .cwkb-notice[data-kind="error"] { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
-    .cwkb-center { display: flex; align-items: center; justify-content: center; height: 100%; padding: 32px; color: var(--dsw-alias-label-secondary); font-size: 13px; text-align: center; }
-    .cwkb-graph-wrap { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-    .cwkb-graph-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
-    .cwkb-graph-canvas:active { cursor: grabbing; }
-    .cwkb-graph-legend { position: absolute; left: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--dsw-radius-md); border: 0; background: var(--dsw-specific-menu); backdrop-filter: var(--dsw-menu-backdrop-filter); --dsw-elevation-stroke-color: var(--dsw-alias-border-l2); box-shadow: var(--dsw-elevation-prominent); font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-graph-legend-row { display: flex; align-items: center; gap: 8px; }
-    .cwkb-graph-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-    .cwkb-graph-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-graph-tip { position: absolute; padding: 6px 10px; border-radius: var(--dsw-radius-sm); border: 0; background: var(--dsw-alias-tooltip-bg); color: var(--dsw-alias-tooltip-label); font-size: 12px; pointer-events: none; white-space: nowrap; transform: translate(-50%, -140%); }
-    .cwkb-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; padding: 16px 20px 24px; }
-    .cwkb-gallery-item { border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); overflow: hidden; background: var(--cwkb-surface); cursor: pointer; text-align: left; padding: 0; font: inherit; color: inherit; }
-    .cwkb-gallery-item:hover { border-color: var(--cwkb-accent-line); }
-    .cwkb-gallery-image { width: 100%; height: 120px; object-fit: cover; display: block; background: var(--dsw-alias-bg-layer-2); }
-    .cwkb-gallery-caption { padding: 8px 10px; font-size: 12px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-lightbox { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: var(--dsw-alias-bg-mask-photo); }
-    .cwkb-lightbox-inner { max-width: min(90vw, 900px); max-height: 86vh; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--dsw-radius-lg); border: 0; background: var(--dsw-alias-bg-layer-2); --dsw-elevation-stroke-color: var(--dsw-alias-border-l2); box-shadow: var(--dsw-elevation-prominent); }
-    .cwkb-lightbox-image { max-width: 100%; max-height: 68vh; object-fit: contain; border-radius: var(--dsw-radius-sm); background: #000; }
-    .cwkb-lightbox-bar { display: flex; align-items: center; gap: 12px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-    .cwkb-lightbox-close { margin-left: auto; }
-    .cwkb-hidden-input { display: none; }
+    .cwkb-row[aria-selected="true"]::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      border-radius: 0 2px 2px 0;
+      background: var(--cwkb-accent);
+    }
+    /* In the document list the state lives on the button that opens the row, so
+       the row has to ask for it. A ticked row is a different thing — a selection
+       for a bulk action, not the document being read — and reads lighter. */
+    .cwkb-row:has(.cwkb-row-open[aria-selected="true"]) { background: var(--cwkb-accent-soft); }
+    .cwkb-row:has(.cwkb-row-open[aria-selected="true"])::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      border-radius: 0 2px 2px 0;
+      background: var(--cwkb-accent);
+    }
+    .cwkb-row[data-selected="true"] { background: var(--cwkb-hover); }
+    /* The row's body is one button, so a click anywhere on it opens the document.
+       A button centres its text and sizes to its content, so both are handed back. */
+    .cwkb-row-open {
+      display: flex;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .cwkb-row-main {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 2px var(--cwkb-s-2);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .cwkb-row-title,
+    .cwkb-row-error { grid-column: 1 / -1; }
+    .cwkb-row-title {
+      overflow: hidden;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-title);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: var(--cwkb-lh-title);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-row-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 8px;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+    }
+    .cwkb-row-error { color: var(--cwkb-error); }
+    .cwkb-row-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; overflow: hidden; }
+    .cwkb-row > .cwkb-badge { flex: none; }
+    .cwkb-check {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      border-radius: var(--cwkb-r-tag);
+      accent-color: var(--cwkb-accent);
+      cursor: pointer;
+    }
     .cwkb-add { position: relative; }
-    .cwkb-add-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 168px; display: flex; flex-direction: column; padding: 4px; border-radius: var(--dsw-radius-lg); border: 0; background: var(--dsw-specific-menu); backdrop-filter: var(--dsw-menu-backdrop-filter); --dsw-elevation-stroke-color: var(--dsw-alias-border-l2); box-shadow: var(--dsw-elevation-prominent); }
-    .cwkb-add-menu button { padding: 7px 10px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-    .cwkb-add-menu button:hover { background: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-modal-mask { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--dsw-alias-bg-mask-1); backdrop-filter: var(--dsw-mask-blur); }
-    .cwkb-modal { width: min(92vw, 620px); max-height: 86vh; display: flex; flex-direction: column; border-radius: var(--dsw-radius-panel); border: 0; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); --dsw-elevation-stroke-color: var(--dsw-alias-border-l2); box-shadow: var(--dsw-elevation-prominent); }
-    .cwkb-modal-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-modal-title { margin: 0; font-size: 14px; font-weight: 600; flex: 1 1 auto; }
-    .cwkb-modal-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
-    .cwkb-modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-    .cwkb-field { display: flex; flex-direction: column; gap: 6px; }
-    .cwkb-field-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-input, .cwkb-textarea { width: 100%; padding: 8px 10px; border-radius: var(--dsw-radius-sm); border: .5px solid var(--dsw-alias-border-l2); background: var(--cwkb-field); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }
-    .cwkb-input::placeholder, .cwkb-textarea::placeholder { color: var(--dsw-alias-label-tertiary); }
-    .cwkb-input:focus, .cwkb-textarea:focus { border-color: var(--cwkb-accent); }
-    .cwkb-textarea { min-height: 220px; resize: vertical; line-height: 1.6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .cwkb-hint { margin: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.6; }
-    /* The knowledge base folder list and its operations. */
-    .cwkb-kb-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-    .cwkb-kb-toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-kb-grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 16px; align-content: start; }
-    .cwkb-kb-card { position: relative; display: flex; flex-direction: column; border-radius: var(--dsw-radius-md); border: .5px solid var(--dsw-alias-border-l2); background: var(--cwkb-surface); transition: border-color .15s ease, background .15s ease; }
-    .cwkb-kb-card:hover { border-color: var(--cwkb-accent-line); background: var(--dsw-alias-card-fill-hover); }
-    .cwkb-kb-card-open { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 14px; border: 0; border-radius: var(--dsw-radius-md); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .cwkb-row-more { flex: none; width: 26px; height: 26px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
-    .cwkb-row-more:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-    .cwkb-kb-card > .cwkb-row-more { position: absolute; top: 10px; right: 10px; }
-    /* The documents tab: filters, bulk bar, rows and cards. */
-    .cwkb-filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 12px 8px; }
-    .cwkb-filters .cwkb-panel-select { height: 28px; max-width: 160px; font-size: 12px; }
-    .cwkb-bulk { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 12px 8px; padding: 6px 8px; border-radius: var(--dsw-radius-sm); border: .5px solid var(--cwkb-accent-line); background: var(--cwkb-accent-soft); font-size: 12px; color: var(--dsw-alias-label-primary); }
-    .cwkb-row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: inherit; font: inherit; text-align: left; }
-    .cwkb-row:hover { background: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-row[data-selected="true"] { background: var(--cwkb-accent-soft); }
-    .cwkb-row-open { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .cwkb-check { flex: none; width: 14px; height: 14px; accent-color: var(--cwkb-accent); cursor: pointer; }
-    .cwkb-row-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-    .cwkb-chip-tag { border-color: var(--cwkb-accent-line); color: var(--cwkb-accent); }
-    .cwkb-chip-button { cursor: pointer; }
-    .cwkb-chip-button:hover { border-color: var(--cwkb-accent); color: var(--dsw-alias-label-primary); }
-    .cwkb-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .cwkb-row-menu { position: absolute; right: 8px; top: calc(100% - 4px); z-index: 20; min-width: 168px; display: flex; flex-direction: column; padding: 4px; border-radius: var(--dsw-radius-lg); border: 0; background: var(--dsw-specific-menu); backdrop-filter: var(--dsw-menu-backdrop-filter); --dsw-elevation-stroke-color: var(--dsw-alias-border-l2); box-shadow: var(--dsw-elevation-prominent); }
-    .cwkb-menu-item { padding: 7px 10px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-    .cwkb-menu-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-menu-item-danger { color: var(--dsw-alias-state-error-primary); }
-    .cwkb-menu-item-danger:hover { background: var(--dsw-alias-interactive-bg-hover-danger); }
-    .cwkb-doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; padding: 4px 4px 12px; }
-    .cwkb-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: var(--dsw-radius-md); border: .5px solid var(--dsw-alias-border-l2); background: var(--cwkb-surface); }
-    .cwkb-card:hover { border-color: var(--cwkb-accent-line); }
-    .cwkb-card[data-selected="true"] { border-color: var(--cwkb-accent); background: var(--cwkb-accent-soft); }
-    .cwkb-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .cwkb-card-title { border: 0; padding: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-card-meta { font-size: 11px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-badge { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; line-height: 16px; border: .5px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); background: transparent; white-space: nowrap; }
-    .cwkb-badge[data-tone="success"] { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 40%, transparent); }
-    .cwkb-badge[data-tone="info"] { color: var(--cwkb-accent); border-color: var(--cwkb-accent-line); }
-    .cwkb-badge[data-tone="warning"] { color: var(--dsw-alias-state-warn-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent); }
-    .cwkb-badge[data-tone="error"] { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent); }
-    .cwkb-badge[data-tone="danger"] { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); }
-    /* The knowledge base dialog and its operations. */
-    .cwkb-kb-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-panel-button-danger { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent); }
-    .cwkb-panel-button-danger:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-danger); color: var(--dsw-alias-state-error-primary); }
-    .cwkb-inline-confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-field-row { display: flex; align-items: center; gap: 8px; }
-    .cwkb-tag-list { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; }
-    .cwkb-tag-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--dsw-radius-xs); font-size: 13px; cursor: pointer; }
-    .cwkb-tag-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
-    /* The retrieval tab. */
-    .cwkb-panel-body-single { flex-direction: column; overflow: auto; padding: 16px 20px 24px; gap: 12px; }
-    .cwkb-search-bar { display: flex; align-items: center; gap: 8px; }
-    .cwkb-panel-search-wide { max-width: none; }
-    .cwkb-hit-list { display: flex; flex-direction: column; gap: 10px; }
-    .cwkb-hit-count { font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-hit { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--dsw-radius-md); border: .5px solid var(--dsw-alias-border-l2); background: var(--cwkb-surface); }
-    .cwkb-hit:hover { border-color: var(--cwkb-accent-line); }
-    .cwkb-hit-head { display: flex; align-items: center; gap: 8px; }
-    .cwkb-hit-title { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-hit-score { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-    .cwkb-hit-content { margin: 0; max-height: 132px; overflow: auto; padding: 10px 12px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 20px; white-space: pre-wrap; word-break: break-word; }
-    @media (max-width: 900px) { .cwkb-panel-body { flex-direction: column; } .cwkb-list-pane { width: 100%; max-height: 42%; border-right: 0; border-bottom: .5px solid var(--dsw-alias-border-l2); } }
+    .cwkb-row-more {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      cursor: pointer;
+      transition: background-color 100ms var(--cwkb-ease), color 100ms var(--cwkb-ease);
+    }
+    .cwkb-row-more:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    .cwkb-bulk {
+      display: flex;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+      padding: 6px 10px;
+      border: 1px solid var(--cwkb-accent-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-accent-soft);
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-ui);
+    }
+    .cwkb-pager {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--cwkb-s-2);
+      padding: var(--cwkb-s-2) var(--cwkb-s-3);
+      border-top: 1px solid var(--cwkb-hairline);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+    }
+    .cwkb-doc-grid { display: flex; flex-direction: column; gap: 2px; }
+    
+    /* A file input has to stay in the render tree: Chromium will not open the
+       system picker for an input that is display:none. */
+    .cwkb-hidden-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 4. Tags
+     * ------------------------------------------------------------------ */
+    .cwkb-tag-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .cwkb-tag-item { display: inline-flex; align-items: center; gap: 4px; }
+    
+    /* ------------------------------------------------------------------ *
+     * 5. Document detail: summary, preview, chunks, wiki prose
+     * ------------------------------------------------------------------ */
+    .cwkb-section-title {
+      margin: 0 0 var(--cwkb-s-2);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: 1.3;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .cwkb-summary-text,
+    .cwkb-preview-text,
+    .cwkb-chunk,
+    .cwkb-wiki-paragraph {
+      max-width: 78ch;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-body);
+      line-height: var(--cwkb-lh-body);
+      overflow-wrap: anywhere;
+    }
+    .cwkb-summary-text { white-space: pre-wrap; }
+    .cwkb-chunk {
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+    }
+    .cwkb-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: var(--cwkb-s-3) var(--cwkb-s-5);
+      margin: 0 0 var(--cwkb-s-5);
+      padding: 0;
+    }
+    .cwkb-meta-grid dt { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-meta-grid dd { margin: 2px 0 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); overflow-wrap: anywhere; }
+    
+    .cwkb-preview-image,
+    .cwkb-preview-frame,
+    .cwkb-preview-docx {
+      width: 100%;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--dsw-alias-bg-document-preview);
+    }
+    .cwkb-preview-image { display: block; height: auto; }
+    .cwkb-preview-frame { height: 60vh; }
+    .cwkb-preview-docx { padding: var(--cwkb-s-5); overflow: auto; }
+    .cwkb-preview-docx-body { max-width: 78ch; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
+    .cwkb-preview-docx-styles { display: none; }
+    
+    .cwkb-wiki-heading {
+      margin: var(--cwkb-s-5) 0 var(--cwkb-s-2);
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-section);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-title);
+    }
+    .cwkb-wiki-heading:first-child { margin-top: 0; }
+    .cwkb-wiki-list { max-width: 78ch; margin: 0 0 var(--cwkb-s-3); padding-left: 20px; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
+    .cwkb-wiki-link { color: var(--dsw-alias-link, var(--cwkb-accent)); text-decoration: none; }
+    .cwkb-wiki-link:hover { text-decoration: underline; }
+    
+    /* ------------------------------------------------------------------ *
+     * 6. Graph
+     * ------------------------------------------------------------------ */
+    .cwkb-graph-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    /* The toolbar and the legend are siblings of the canvas rather than children of
+       it, so they stay in normal flow: as overlays they anchored to the panel and
+       landed on top of the header. */
+    .cwkb-graph-canvas { display: block; flex: 1 1 auto; width: 100%; min-height: 0; cursor: grab; }
+    .cwkb-graph-canvas:active { cursor: grabbing; }
+    .cwkb-graph-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px var(--cwkb-s-2);
+      flex: none;
+      padding: var(--cwkb-s-2) var(--cwkb-s-4);
+      border-bottom: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-graph-toolbar .cwkb-row-meta { margin-left: auto; }
+    .cwkb-graph-legend .cwkb-row-meta { margin-left: auto; }
+    .cwkb-graph-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 16px;
+      flex: none;
+      padding: 6px var(--cwkb-s-4);
+      border-top: 1px solid var(--cwkb-hairline);
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-meta);
+    }
+    .cwkb-graph-legend-row { display: flex; align-items: center; gap: 6px; }
+    .cwkb-graph-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+    .cwkb-graph-tip {
+      position: absolute;
+      z-index: 5;
+      max-width: 260px;
+      padding: 6px 8px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: var(--dsw-alias-tooltip-bg, var(--cwkb-raised));
+      color: var(--dsw-alias-tooltip-label, var(--cwkb-text));
+      font-size: var(--cwkb-fs-meta);
+      line-height: var(--cwkb-lh-ui);
+      pointer-events: none;
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 7. Gallery
+     * ------------------------------------------------------------------ */
+    .cwkb-gallery {
+      display: grid;
+      flex: 1 1 auto;
+      grid-auto-rows: min-content;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: var(--cwkb-s-3);
+      padding: var(--cwkb-s-4);
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .cwkb-gallery-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-gallery-item:hover { border-color: var(--cwkb-line-strong); }
+    .cwkb-gallery-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--dsw-alias-bg-document-preview); }
+    .cwkb-gallery-caption {
+      padding: 0 8px 8px;
+      overflow: hidden;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-meta);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--dsw-alias-bg-mask-photo, #000000e0);
+      animation: cwkb-fade 160ms var(--cwkb-ease);
+    }
+    .cwkb-lightbox-inner { display: flex; flex-direction: column; align-items: center; gap: var(--cwkb-s-3); max-width: 92vw; max-height: 92vh; }
+    .cwkb-lightbox-image { max-width: 92vw; max-height: 78vh; border-radius: var(--cwkb-r-card); }
+    .cwkb-lightbox-bar { display: flex; align-items: center; gap: var(--cwkb-s-3); color: var(--dsw-alias-label-primary-inverted, #fff); font-size: var(--cwkb-fs-ui); }
+    .cwkb-lightbox-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
+    .cwkb-lightbox-close:hover { background: #ffffff1f; }
+    
+    /* ------------------------------------------------------------------ *
+     * 8. Search
+     * ------------------------------------------------------------------ */
+    .cwkb-search-bar { display: flex; align-items: center; gap: var(--cwkb-s-2); padding: var(--cwkb-s-4) var(--cwkb-s-4) var(--cwkb-s-2); }
+    .cwkb-hit-count { padding: 0 var(--cwkb-s-4) var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-hit-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); padding: 0 var(--cwkb-s-4) var(--cwkb-s-4); overflow-y: auto; }
+    .cwkb-hit {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+      cursor: pointer;
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-hit:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
+    .cwkb-hit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-width: 0; }
+    .cwkb-hit-title { overflow: hidden; color: var(--cwkb-text); font-size: var(--cwkb-fs-title); font-weight: var(--cwkb-fw-medium); text-overflow: ellipsis; white-space: nowrap; }
+    .cwkb-hit-score { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-hit-content {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 9. Upload dialog and progress card
+     * ------------------------------------------------------------------ */
+    .cwkb-upload-files { display: flex; flex-direction: column; gap: var(--cwkb-s-3); }
+    .cwkb-upload-files-head { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-upload-file-list { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto; }
+    .cwkb-upload-file {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--cwkb-s-3);
+      min-height: 32px;
+      padding: 0 8px;
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-inset);
+    }
+    .cwkb-upload-file-name { overflow: hidden; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); text-overflow: ellipsis; white-space: nowrap; }
+    .cwkb-upload-file-size { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-upload-section { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+    .cwkb-upload-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--cwkb-s-3); }
+    .cwkb-upload-check { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); cursor: pointer; }
+    .cwkb-upload-count { width: 72px; }
+    
+    .cwkb-progress {
+      position: fixed;
+      right: var(--cwkb-s-5);
+      bottom: var(--cwkb-s-5);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-2);
+      width: 300px;
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-raised);
+      box-shadow: var(--cwkb-shadow-modal);
+      animation: cwkb-rise 200ms var(--cwkb-ease);
+    }
+    .cwkb-progress-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); }
+    .cwkb-progress-title { color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-medium); }
+    .cwkb-progress-ratio { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-progress-bar { height: 4px; border-radius: 4px; background: var(--cwkb-inset); overflow: hidden; }
+    .cwkb-progress-fill { height: 100%; border-radius: 4px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
+    .cwkb-progress-rows { display: flex; flex-direction: column; gap: 2px; max-height: 132px; overflow-y: auto; }
+    .cwkb-progress-row { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-height: 22px; }
+    .cwkb-progress-name { overflow: hidden; color: var(--cwkb-text-2); font-size: var(--cwkb-fs-meta); text-overflow: ellipsis; white-space: nowrap; }
+    .cwkb-progress-state { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-progress-state[data-state="done"] { color: var(--cwkb-success); }
+    .cwkb-progress-state[data-state="failed"] { color: var(--cwkb-error); }
+    
+    /* ------------------------------------------------------------------ *
+     * 10. Footer: storage quota
+     * ------------------------------------------------------------------ */
+    .cwkb-panel-footer {
+      display: flex;
+      align-items: center;
+      gap: var(--cwkb-s-3);
+      flex: none;
+      min-height: 40px;
+      padding: 0 var(--cwkb-s-4);
+      border-top: 1px solid var(--cwkb-hairline);
+      background: var(--cwkb-surface);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+    }
+    .cwkb-foot-label { flex: none; color: var(--cwkb-text-2); }
+    .cwkb-foot-meter { flex: 1 1 auto; height: 4px; border-radius: 4px; background: var(--cwkb-inset); overflow: hidden; }
+    .cwkb-foot-meter-fill { height: 100%; border-radius: 4px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
+    .cwkb-foot-value { flex: none; font-variant-numeric: tabular-nums; }
+    
+    /* ------------------------------------------------------------------ *
+     * 11. Skeletons
+     * ------------------------------------------------------------------ */
+    .cwkb-skeleton-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-3);
+      padding: var(--cwkb-s-4);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+    }
+    .cwkb-skeleton-head { display: flex; align-items: center; gap: 10px; }
+    .cwkb-skeleton-main { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-width: 0; }
+    .cwkb-skeleton-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); padding-top: var(--cwkb-s-3); border-top: 1px solid var(--cwkb-hairline); }
+    .cwkb-skeleton-row { display: flex; align-items: center; gap: var(--cwkb-s-2); min-height: var(--cwkb-row-h); padding: 6px 8px 6px 10px; }
+    
+    /* ------------------------------------------------------------------ *
+     * 12. Unreachable service
+     * ------------------------------------------------------------------ */
+    /* The panel has no body wrapper, so this state is a direct child of the panel
+       column and has to claim the space between the header and the footer itself. */
+    .cwkb-conn {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--cwkb-s-3);
+      min-height: 0;
+      padding: var(--cwkb-s-8) var(--cwkb-s-6);
+      overflow: auto;
+      text-align: center;
+    }
+    .cwkb-conn-icon { color: var(--cwkb-text-3); }
+    .cwkb-conn-title {
+      margin: 0;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-display);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-display);
+      letter-spacing: var(--cwkb-track-display);
+      text-wrap: balance;
+    }
+    .cwkb-conn-hint {
+      max-width: 46ch;
+      margin: 0;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+      text-wrap: balance;
+    }
+    /* The failure itself is kept verbatim: it is what makes a report actionable. */
+    .cwkb-conn-detail {
+      max-width: min(560px, 100%);
+      max-height: 132px;
+      margin: 0;
+      padding: 10px 12px;
+      overflow: auto;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-inset);
+      color: var(--cwkb-text-2);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-meta);
+      line-height: var(--cwkb-lh-ui);
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .cwkb-conn-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--cwkb-s-2); }
+    .cwkb-conn-form { display: flex; flex-direction: column; gap: var(--cwkb-s-4); }
+    
+    /* ------------------------------------------------------------------ *
+     * 13. Responsive
+     * ------------------------------------------------------------------ */
+    @media (max-width: 1100px) {
+      .cwkb-list-pane { width: 340px; }
+      .cwkb-detail-scroll { padding: var(--cwkb-s-4) var(--cwkb-s-5) var(--cwkb-s-6); }
+    }
+    @media (max-width: 900px) {
+      .cwkb-panel-body { flex-direction: column; }
+      .cwkb-list-pane { width: auto; max-height: 46%; border-right: 0; border-bottom: 1px solid var(--cwkb-hairline); }
+      .cwkb-kb-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .cwkb-panel-header { padding: var(--cwkb-s-2) var(--cwkb-s-3); }
+      .cwkb-tabs { padding: 0 var(--cwkb-s-2); }
+      .cwkb-detail-scroll { padding: var(--cwkb-s-4) var(--cwkb-s-3) var(--cwkb-s-5); }
+      .cwkb-kb-grid { grid-template-columns: minmax(0, 1fr); padding: var(--cwkb-s-3); }
+      .cwkb-progress { left: var(--cwkb-s-3); right: var(--cwkb-s-3); width: auto; }
+    }
     `
     
-    /** Inject the panel styles once, tagged for the plugin's own teardown. */
+    /** Inject the panel styles once, after the design system they build on. */
     function installPanelStyles() {
       if (typeof document === 'undefined')
         return
+      installDesignStyles()
       const tagId = `${NS}/panel.css`
       if (document.querySelector(`style[data-plugin-css="${tagId}"]`))
         return
@@ -1342,6 +2523,1021 @@ window.__ModuleLoader__.load({
       tag.dataset.pluginCss = tagId
       tag.textContent = PANEL_CSS
       document.head.appendChild(tag)
+    }
+    
+    /* ---- 02-design.js ---- */
+    /**
+     * The plugin's design system: one set of tokens and one set of primitives,
+     * shared by every surface the plugin draws.
+     *
+     * The plugin used to carry four stylesheets that each guessed the host's token
+     * names and each defined its own button, input, chip and card. The same
+     * `.cwkb-input` was 13 px with a .5 px border in one sheet and 12 px with a 1 px
+     * border in another, which is why the panel never quite looked like one
+     * product. Everything that more than one surface needs now lives here, and the
+     * four sheets only add what is particular to them.
+     *
+     * Two rules govern the values below.
+     *
+     * The first is that **colour is never written down**. Every colour is a host
+     * token, so light and dark, and any theme the host ships later, arrive for
+     * free. A literal `#3b82f6` is a bug.
+     *
+     * The second is that **quiet is the default**. Neutrals carry the surface and
+     * the accent is spent only on what is selected, current or actionable; a hover
+     * darkens a border and never recolours it. Depth comes from a one-pixel border
+     * and a slight change of fill, not from a shadow — shadows are reserved for
+     * things that genuinely float: menus, modals, the progress card.
+     */
+    
+    /**
+     * The tokens and the primitives, as one stylesheet.
+     *
+     * It is injected once, ahead of the four surface sheets, so a surface can
+     * override a primitive by writing a more specific selector rather than by
+     * redefining it.
+     */
+    const DESIGN_CSS = `
+    /* ------------------------------------------------------------------ *
+     * 1. Tokens
+     *
+     * The selector is "body", not ":root", and that is load-bearing. The host
+     * declares its own "--dsw-*" tokens on "body" (and overrides them on
+     * "body[data-ds-dark-theme]"), never on the root element. A custom property
+     * that contains var() is substituted at computed-value time ON THE ELEMENT
+     * THAT DECLARES IT, so a "--cwkb-*" alias written on ":root" looks for
+     * "--dsw-alias-*" among the root's own computed values, does not find it,
+     * and becomes invalid-at-computed-value-time, which is the empty string.
+     * Every declaration that consumes it is then dropped whole, and that is how
+     * a panel ends up with no surfaces and no borders at all.
+     *
+     * Declaring on "body" works whichever element the host chose, because var()
+     * resolves against the element's computed values including the inherited
+     * ones. The host's dark override outranks a bare "body" selector, so these
+     * aliases re-resolve against the dark tokens by themselves.
+     *
+     * No backticks in this comment: the stylesheet is a template literal, and a
+     * backtick inside it truncates any tool that reads the literal out of the
+     * bundle by scanning for the next backtick.
+     * ------------------------------------------------------------------ */
+    body {
+      /* Type. A knowledge base is read more than it is operated, so prose is the
+         largest thing in the panel and the controls step down from it. */
+      --cwkb-font: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --cwkb-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    
+      --cwkb-fs-display: 16px;  /* panel, detail and dialog titles */
+      --cwkb-fs-section: 14px;  /* card titles, section headings, the current tab */
+      --cwkb-fs-title:   13px;  /* row titles, knowledge base names */
+      --cwkb-fs-body:    14px;  /* prose: summary, wiki, preview, chunks */
+      --cwkb-fs-ui:      13px;  /* buttons, inputs, tabs, row meta */
+      --cwkb-fs-meta:    12px;  /* timestamps, counts, helper text */
+      --cwkb-fs-tag:     11px;  /* badges and eyebrows */
+    
+      --cwkb-lh-display: 1.35;
+      --cwkb-lh-title:   1.45;
+      --cwkb-lh-ui:      1.45;
+      --cwkb-lh-body:    1.7;
+    
+      --cwkb-fw-regular:  400;
+      --cwkb-fw-medium:   500;
+      --cwkb-fw-semibold: 600;
+    
+      --cwkb-track-display: -0.012em;
+      --cwkb-track-tag:      0.03em;
+    
+      /* Radius. Controls are 6, cards 8, dialogs 12: a consistent ladder reads as
+         one object, a set of pills reads as a set of stickers. */
+      --cwkb-r-tag:     4px;
+      --cwkb-r-control: 6px;
+      --cwkb-r-card:    8px;
+      --cwkb-r-modal:   12px;
+      --cwkb-r-pill:    999px;
+    
+      /* Spacing, on a 4 px base. */
+      --cwkb-s-1: 4px;
+      --cwkb-s-2: 8px;
+      --cwkb-s-3: 12px;
+      --cwkb-s-4: 16px;
+      --cwkb-s-5: 20px;
+      --cwkb-s-6: 24px;
+      --cwkb-s-8: 32px;
+    
+      /* Control metrics. 32 px is the shortest a button can be and still be an easy
+         target; rows are 40 so a list of documents breathes. */
+      --cwkb-control-h: 32px;
+      --cwkb-row-h:     40px;
+    
+      /* Colour. Every value is a host token; nothing here is a literal. */
+      --cwkb-accent:      var(--dsw-alias-state-business-primary);
+      --cwkb-accent-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent);
+      --cwkb-accent-line: color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, transparent);
+      --cwkb-on-accent:   var(--dsw-alias-label-primary-foreground);
+    
+      --cwkb-surface:       var(--dsw-alias-card-fill);
+      --cwkb-surface-hover: var(--dsw-alias-card-fill-hover);
+      --cwkb-raised:        var(--dsw-alias-bg-layer-2);
+      --cwkb-inset:         var(--dsw-alias-bg-skeleton);
+      --cwkb-field:         var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
+    
+      --cwkb-hairline:    var(--dsw-alias-border-l1);
+      --cwkb-line:        var(--dsw-alias-border-l2);
+      --cwkb-line-strong: var(--dsw-alias-border-l3);
+    
+      --cwkb-text:   var(--dsw-alias-label-primary);
+      --cwkb-text-2: var(--dsw-alias-label-secondary);
+      --cwkb-text-3: var(--dsw-alias-label-tertiary);
+    
+      --cwkb-hover:    var(--dsw-alias-interactive-bg-hover);
+      --cwkb-active:   var(--dsw-alias-interactive-bg-active);
+      --cwkb-selected: var(--dsw-alias-bg-document-selection);
+    
+      --cwkb-success: var(--dsw-alias-state-success-primary);
+      --cwkb-warn:    var(--dsw-alias-state-warn-primary);
+      --cwkb-error:   var(--dsw-alias-state-error-primary);
+    
+      --cwkb-success-soft: var(--dsw-alias-state-success-tertiary);
+      --cwkb-warn-soft:    var(--dsw-alias-state-warn-tertiary);
+      --cwkb-error-soft:   color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
+    
+      /* Shadow. Only things that float get one. */
+      --cwkb-shadow-menu:  var(--dsw-shadow-lv2);
+      --cwkb-shadow-modal: var(--dsw-elevation-prominent);
+    
+      --cwkb-ease: cubic-bezier(.2, .8, .2, 1);
+      --cwkb-dur: 160ms;
+    
+      /* The graph's palette: a categorical set that stays legible on both themes. */
+      --cwkb-graph-edge:        var(--dsw-alias-border-l3);
+      --cwkb-graph-edge-active: var(--dsw-alias-state-business-primary);
+      --cwkb-graph-label:       var(--dsw-alias-label-secondary);
+    
+      --cwkb-type-index:   #8b5cf6;
+      --cwkb-type-summary: #2f6fed;
+      --cwkb-type-entity:  #22a06b;
+      --cwkb-type-concept: #e8833a;
+      --cwkb-type-other:   #8b93a7;
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 2. Primitives
+     * ------------------------------------------------------------------ */
+    
+    /* Icons. Lucide draws at 1.75 px on a 24 grid; they inherit the colour of the
+       text they stand next to, so an icon is never a second colour in a row. */
+    .cwkb-icon, .cwkb-file-icon { flex: none; display: block; }
+    .cwkb-file-icon { color: var(--cwkb-text-3); }
+    
+    /* Buttons. Three ranks: the one that commits, the one that cancels, and the one
+       that is merely available. Hover changes the fill and nothing else. */
+    .cwkb-panel-button,
+    .cwkb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: var(--cwkb-control-h);
+      padding: 0 12px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-panel-button:hover:not(:disabled),
+    .cwkb-btn:hover:not(:disabled) { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); }
+    .cwkb-panel-button:active:not(:disabled),
+    .cwkb-btn:active:not(:disabled) { background: var(--cwkb-active); }
+    .cwkb-panel-button:disabled,
+    .cwkb-btn:disabled { opacity: .5; cursor: not-allowed; }
+    
+    .cwkb-panel-button-primary,
+    .cwkb-btn-primary {
+      border-color: transparent;
+      background: var(--dsw-alias-button-primary-fill);
+      color: var(--cwkb-on-accent);
+    }
+    .cwkb-panel-button-primary:hover:not(:disabled),
+    .cwkb-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); border-color: transparent; }
+    .cwkb-panel-button-primary:active:not(:disabled),
+    .cwkb-btn-primary:active:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
+    
+    /* Icon-only actions keep the control height so a toolbar of them lines up with
+       the labelled buttons beside it. */
+    .cwkb-panel-button-icon,
+    .cwkb-btn-icon {
+      width: var(--cwkb-control-h);
+      padding: 0;
+    }
+    .cwkb-panel-button[aria-pressed="true"],
+    .cwkb-btn[aria-pressed="true"] { background: var(--cwkb-active); border-color: var(--cwkb-line-strong); }
+    
+    .cwkb-panel-button-danger {
+      border-color: transparent;
+      background: var(--cwkb-error);
+      color: var(--cwkb-on-accent);
+    }
+    .cwkb-panel-button-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--cwkb-error) 86%, #000); border-color: transparent; }
+    
+    /* The quiet rank: no border until it is hovered, so a toolbar of these does
+       not read as a row of boxes. */
+    .cwkb-panel-button-ghost,
+    .cwkb-btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--cwkb-text-2);
+    }
+    .cwkb-panel-button-ghost:hover:not(:disabled),
+    .cwkb-btn-ghost:hover:not(:disabled) { background: var(--cwkb-hover); border-color: transparent; color: var(--cwkb-text); }
+    
+    /* Focus. Never remove the ring; a keyboard user has no other way to see where
+       they are. */
+    .cwkb-panel-button:focus-visible,
+    .cwkb-btn:focus-visible,
+    .cwkb-input:focus-visible,
+    .cwkb-select:focus-visible,
+    .cwkb-textarea:focus-visible,
+    .cwkb-panel-select:focus-visible,
+    .cwkb-panel-search:focus-visible,
+    .cwkb-chip:focus-visible,
+    .cwkb-menu-item:focus-visible,
+    .cwkb-tab:focus-visible,
+    .cwkb-add:focus-visible,
+    .cwkb-row-more:focus-visible,
+    .cwkb-check:focus-visible {
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+      outline-offset: 1px;
+    }
+    
+    /* Fields. One height, one radius, one border, so a form is a single column of
+       identical objects. */
+    .cwkb-input,
+    .cwkb-select,
+    .cwkb-textarea,
+    .cwkb-panel-select,
+    .cwkb-panel-search {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      height: var(--cwkb-control-h);
+      padding: 0 10px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-field);
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      outline: none;
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    /* In the panel header the picker names the knowledge base that is open, so it
+       sizes to its content instead of filling the row, and it carries the heading
+       weight rather than sitting next to a second copy of the same name. */
+    .cwkb-panel-header .cwkb-panel-select {
+      flex: 0 1 auto;
+      width: auto;
+      max-width: 280px;
+    }
+    .cwkb-panel-header .cwkb-panel-select-heading {
+      height: auto;
+      padding: 4px 8px;
+      border-color: transparent;
+      background: transparent;
+      font-size: var(--cwkb-fs-display);
+      font-weight: var(--cwkb-fw-semibold);
+      letter-spacing: var(--cwkb-track-display);
+    }
+    .cwkb-panel-header .cwkb-panel-select-heading:hover { border-color: var(--cwkb-line); background: var(--cwkb-hover); }
+    .cwkb-panel-header .cwkb-panel-select-heading:focus-visible { border-color: var(--cwkb-accent); background: transparent; }
+    .cwkb-textarea { height: auto; min-height: 76px; padding: 8px 10px; line-height: var(--cwkb-lh-ui); resize: vertical; }
+    .cwkb-input::placeholder,
+    .cwkb-textarea::placeholder,
+    .cwkb-panel-search::placeholder { color: var(--cwkb-text-3); }
+    .cwkb-input:hover,
+    .cwkb-select:hover,
+    .cwkb-textarea:hover,
+    .cwkb-panel-select:hover,
+    .cwkb-panel-search:hover { border-color: var(--cwkb-line-strong); }
+    .cwkb-input:focus-visible,
+    .cwkb-select:focus-visible,
+    .cwkb-textarea:focus-visible,
+    .cwkb-panel-select:focus-visible,
+    .cwkb-panel-search:focus-visible { border-color: var(--cwkb-accent); }
+    .cwkb-input:disabled,
+    .cwkb-select:disabled,
+    .cwkb-textarea:disabled { opacity: .55; cursor: not-allowed; }
+    
+    .cwkb-select,
+    .cwkb-panel-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 28px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2381858C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      background-size: 12px 12px;
+    }
+    
+    /* The search field carries its own magnifier, so the field and its meaning
+       arrive together. In the header it takes the room the title and the actions
+       leave, up to a width where a longer query stops being useful to read. */
+    .cwkb-panel-search {
+      flex: 1 1 auto;
+      width: auto;
+      max-width: 320px;
+      padding-left: 30px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2381858C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 9px center;
+      background-size: 14px 14px;
+    }
+    .cwkb-panel-search-wide { max-width: none; min-width: 220px; }
+    
+    /* A labelled field: the label is a caption above the control, never a
+       placeholder that disappears the moment the user types. */
+    .cwkb-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .cwkb-field-label {
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-meta);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: var(--cwkb-lh-ui);
+    }
+    .cwkb-field-row { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+    .cwkb-hint {
+      margin: 0;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      line-height: var(--cwkb-lh-ui);
+    }
+    
+    /* Status. A status badge is a tinted label with a hairline, never a solid
+       block: a row of documents should not look like a row of traffic lights. */
+    .cwkb-badge,
+    .cwkb-kb-badge,
+    .cwkb-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+      height: 18px;
+      padding: 0 6px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-tag);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: 1;
+      letter-spacing: var(--cwkb-track-tag);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .cwkb-badge[data-tone="success"] { border-color: color-mix(in srgb, var(--cwkb-success) 34%, transparent); background: var(--cwkb-success-soft); color: var(--cwkb-success); }
+    .cwkb-badge[data-tone="info"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+    .cwkb-badge[data-tone="warning"] { border-color: color-mix(in srgb, var(--cwkb-warn) 40%, transparent); background: var(--cwkb-warn-soft); color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+    .cwkb-badge[data-tone="error"],
+    .cwkb-badge[data-tone="danger"] { border-color: color-mix(in srgb, var(--cwkb-error) 34%, transparent); background: var(--cwkb-error-soft); color: var(--cwkb-error); }
+    .cwkb-badge[data-tone="muted"] { color: var(--cwkb-text-3); }
+    
+    /* The capability tags on a knowledge base card name what it can do; they are
+       labels, so they stay neutral and let the status badge carry the colour. */
+    .cwkb-kb-badge { border-color: transparent; background: var(--cwkb-inset); color: var(--cwkb-text-2); }
+    
+    /* Chips are controls, so they get the control radius, not a pill. */
+    .cwkb-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 8px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-chip:hover:not(:disabled) { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); color: var(--cwkb-text); }
+    .cwkb-chip[aria-pressed="true"],
+    .cwkb-chip[data-active="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+    .cwkb-chip:disabled { opacity: .5; cursor: not-allowed; }
+    .cwkb-chip-tag { cursor: default; }
+    .cwkb-chip-tag:hover:not(:disabled) { background: transparent; border-color: var(--cwkb-line); color: var(--cwkb-text-2); }
+    .cwkb-chip-button { height: 22px; padding: 0 6px; border-color: transparent; background: transparent; color: var(--cwkb-text-3); }
+    .cwkb-chip-button:hover:not(:disabled) { background: var(--cwkb-hover); border-color: transparent; color: var(--cwkb-text); }
+    .cwkb-chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .cwkb-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    
+    /* A dot is the smallest possible status: it says "there is state here" and
+       leaves the words to the label beside it. */
+    .cwkb-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cwkb-text-3); }
+    .cwkb-dot[data-state="ok"] { background: var(--cwkb-success); }
+    .cwkb-dot[data-state="warn"] { background: var(--cwkb-warn); }
+    .cwkb-dot[data-state="err"] { background: var(--cwkb-error); }
+    
+    /* Cards. A card is a bordered rectangle with a small amount of padding and no
+       shadow: a list of twenty of them should read as a list, not as a stack of
+       plates. Hover darkens the border and lifts the fill by one step. */
+    .cwkb-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-2);
+      min-width: 0;
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-card:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
+    .cwkb-card-head { display: flex; align-items: flex-start; gap: var(--cwkb-s-2); min-width: 0; }
+    .cwkb-card-title {
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-title);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: var(--cwkb-lh-title);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-card-meta {
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+    }
+    .cwkb-card-desc { margin: 0; color: var(--cwkb-text-2); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    
+    /* Menus. The only floating surface a list has; it gets a shadow because it is
+       genuinely above the page. */
+    .cwkb-add-menu,
+    .cwkb-row-menu {
+      position: absolute;
+      z-index: 30;
+      min-width: 168px;
+      padding: 4px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
+      -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+      backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+      box-shadow: var(--cwkb-shadow-menu);
+      animation: cwkb-pop 120ms var(--cwkb-ease);
+    }
+    .cwkb-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 30px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 100ms var(--cwkb-ease);
+    }
+    .cwkb-menu-item:hover:not(:disabled) { background: var(--cwkb-hover); }
+    .cwkb-menu-item:disabled { opacity: .5; cursor: not-allowed; }
+    .cwkb-menu-item-danger { color: var(--cwkb-error); }
+    .cwkb-menu-item-danger:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-danger, var(--cwkb-error-soft)); }
+    
+    /* Dialogs. Twelve pixels, a real shadow, and a scrim that blurs what is under
+       it so the dialog is the only thing in focus. */
+    .cwkb-modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--cwkb-s-6);
+      background: var(--dsw-alias-bg-mask-1);
+      -webkit-backdrop-filter: var(--dsw-mask-blur, none);
+      backdrop-filter: var(--dsw-mask-blur, none);
+      animation: cwkb-fade 160ms var(--cwkb-ease);
+    }
+    .cwkb-modal {
+      display: flex;
+      flex-direction: column;
+      width: min(560px, 100%);
+      max-height: calc(100vh - 48px);
+      overflow: hidden;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-modal);
+      background: var(--cwkb-raised);
+      box-shadow: var(--cwkb-shadow-modal);
+      animation: cwkb-rise 200ms var(--cwkb-ease);
+    }
+    .cwkb-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--cwkb-s-3);
+      padding: var(--cwkb-s-4) var(--cwkb-s-5) var(--cwkb-s-3);
+    }
+    .cwkb-modal-title {
+      margin: 0;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-display);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-display);
+      letter-spacing: var(--cwkb-track-display);
+    }
+    .cwkb-modal-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-3);
+      cursor: pointer;
+      transition: background-color 100ms var(--cwkb-ease), color 100ms var(--cwkb-ease);
+    }
+    .cwkb-modal-close:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    .cwkb-modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      padding: 0 var(--cwkb-s-5) var(--cwkb-s-4);
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-body);
+      line-height: var(--cwkb-lh-body);
+    }
+    .cwkb-modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--cwkb-s-2);
+      padding: var(--cwkb-s-3) var(--cwkb-s-5) var(--cwkb-s-4);
+      border-top: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-modal-actions { display: flex; align-items: center; gap: var(--cwkb-s-2); margin-left: auto; }
+    
+    /* Notices. A notice is a sentence with a tone, not a banner. */
+    .cwkb-notice,
+    .cwkb-alert {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--cwkb-s-2);
+      margin: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+    }
+    .cwkb-notice[data-kind="error"],
+    .cwkb-alert[data-kind="error"] { border-color: color-mix(in srgb, var(--cwkb-error) 30%, transparent); background: var(--cwkb-error-soft); color: var(--cwkb-error); }
+    .cwkb-notice[data-kind="success"],
+    .cwkb-alert[data-kind="success"] { border-color: color-mix(in srgb, var(--cwkb-success) 30%, transparent); background: var(--cwkb-success-soft); color: var(--cwkb-success); }
+    .cwkb-notice[data-kind="warning"],
+    .cwkb-alert[data-kind="warning"] { border-color: color-mix(in srgb, var(--cwkb-warn) 34%, transparent); background: var(--cwkb-warn-soft); color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+    .cwkb-notice-icon { flex: none; margin-top: 2px; }
+    /* An action inside a notice sits at the end of the row rather than trailing the
+       sentence, so the sentence keeps its full measure. */
+    .cwkb-notice > .cwkb-panel-button { flex: none; margin-left: auto; }
+    .cwkb-message { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-message[data-kind="ok"] { color: var(--cwkb-success); }
+    .cwkb-message[data-kind="err"] { color: var(--cwkb-error); }
+    
+    /* Empty and loading. An empty state says what is missing and what to do next;
+       a skeleton takes the shape of the thing that is coming, so nothing jumps
+       when it arrives. */
+    .cwkb-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--cwkb-s-2);
+      padding: var(--cwkb-s-8) var(--cwkb-s-4);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-ui);
+    }
+    .cwkb-empty {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--cwkb-s-2);
+      min-height: 0;
+      padding: var(--cwkb-s-8) var(--cwkb-s-6);
+      text-align: center;
+    }
+    .cwkb-empty-icon { color: var(--cwkb-text-3); opacity: .7; }
+    .cwkb-empty-title {
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-section);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-title);
+      text-wrap: balance;
+    }
+    .cwkb-empty-hint {
+      max-width: 46ch;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+      text-wrap: balance;
+    }
+    
+    .cwkb-skeleton,
+    .cwkb-skeleton-line,
+    .cwkb-skeleton-icon {
+      border-radius: var(--cwkb-r-tag);
+      background: linear-gradient(90deg, var(--cwkb-inset) 0%, var(--cwkb-hover) 50%, var(--cwkb-inset) 100%);
+      background-size: 200% 100%;
+      animation: cwkb-shimmer 1.5s linear infinite;
+    }
+    .cwkb-skeleton-line { height: 10px; }
+    .cwkb-skeleton-icon { width: 16px; height: 16px; border-radius: var(--cwkb-r-control); }
+    
+    /* Motion. Only entrances, and only short ones. */
+    @keyframes cwkb-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes cwkb-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @keyframes cwkb-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+    @keyframes cwkb-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes cwkb-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    
+    @media (prefers-reduced-motion: reduce) {
+      .cwkb-add-menu, .cwkb-row-menu, .cwkb-modal-mask, .cwkb-modal { animation: none; }
+      .cwkb-skeleton, .cwkb-skeleton-line, .cwkb-skeleton-icon { animation: none; background: var(--cwkb-inset); }
+      .cwkb-panel-button, .cwkb-btn, .cwkb-input, .cwkb-select, .cwkb-textarea,
+      .cwkb-panel-select, .cwkb-panel-search, .cwkb-chip, .cwkb-menu-item,
+      .cwkb-modal-close, .cwkb-tab, .cwkb-row, .cwkb-card, .cwkb-kb-card { transition: none; }
+    }
+    `
+    
+    /**
+     * Inject the design system once, ahead of every surface sheet.
+     *
+     * Each of the four installers calls this first, so the tokens are in the
+     * document before any surface rule that reads them, whichever surface the host
+     * happens to mount first.
+     * @returns {void} nothing.
+     */
+    function installDesignStyles() {
+      if (typeof document === 'undefined')
+        return
+      const tagId = `${NS}/design.css`
+      if (document.querySelector(`style[data-plugin-css="${tagId}"]`))
+        return
+      const tag = document.createElement('style')
+      tag.dataset.plugin = NS
+      tag.dataset.pluginCss = tagId
+      tag.textContent = DESIGN_CSS
+      document.head.appendChild(tag)
+    }
+    
+    /* ---- 05-icons.js ---- */
+    /**
+     * The panel's icon set.
+     *
+     * The geometry is Lucide's, vendored below. Lucide is drawn by one hand on a
+     * 24 × 24 grid with a round pen, which is what makes a row of icons read as one
+     * family; hand-drawn substitutes never quite agree on where a curve should
+     * start. Nothing here is a text character: `+`, `×` and `⋯` are drawn, because
+     * a glyph in the body font sits on the wrong baseline and carries the wrong
+     * weight.
+     *
+     * Icons are monochrome. They take `currentColor`, so an icon always matches the
+     * text it sits beside; colour is reserved for state, and state is carried by a
+     * badge, not by tinting a glyph.
+     */
+    
+    /**
+     * The panel's icon set: Lucide 1.86.0 geometry, vendored.
+     *
+     * Lucide is drawn by one hand on a 24 × 24 grid with a 2 px pen, round caps
+     * and round joins. Vendoring its geometry — rather than hand-drawing a second
+     * family — is what makes a row of icons read as one set. Each entry lists the
+     * icon's child elements as [tag, attributes] pairs; the wrapper supplies the
+     * viewBox, the size, the pen and the colour.
+     *
+     * https://lucide.dev · ISC License · Copyright (c) 2026 Lucide Icons and Contributors
+     */
+    const ICON_DATA = {
+      chevronLeft: [["path",{"d":"m15 18-6-6 6-6"}]],
+      chevronRight: [["path",{"d":"m9 18 6-6-6-6"}]],
+      chevronDown: [["path",{"d":"m6 9 6 6 6-6"}]],
+      chevronUp: [["path",{"d":"m18 15-6-6-6 6"}]],
+      chevronsUpDown: [["path",{"d":"m7 15 5 5 5-5"}],["path",{"d":"m7 9 5-5 5 5"}]],
+      arrowLeft: [["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],
+      arrowUpRight: [["path",{"d":"M7 7h10v10"}],["path",{"d":"M7 17 17 7"}]],
+      arrowDownUp: [["path",{"d":"m3 16 4 4 4-4"}],["path",{"d":"M7 20V4"}],["path",{"d":"m21 8-4-4-4 4"}],["path",{"d":"M17 4v16"}]],
+      close: [["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],
+      plus: [["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],
+      minus: [["path",{"d":"M5 12h14"}]],
+      more: [["circle",{"cx":12,"cy":12,"r":1}],["circle",{"cx":19,"cy":12,"r":1}],["circle",{"cx":5,"cy":12,"r":1}]],
+      search: [["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":11,"cy":11,"r":8}]],
+      filter: [["path",{"d":"M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"}]],
+      refresh: [["path",{"d":"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"}],["path",{"d":"M21 3v5h-5"}],["path",{"d":"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"}],["path",{"d":"M8 16H3v5"}]],
+      settings: [["path",{"d":"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}],["circle",{"cx":12,"cy":12,"r":3}]],
+      sliders: [["path",{"d":"M10 5H3"}],["path",{"d":"M12 19H3"}],["path",{"d":"M14 3v4"}],["path",{"d":"M16 17v4"}],["path",{"d":"M21 12h-9"}],["path",{"d":"M21 19h-5"}],["path",{"d":"M21 5h-7"}],["path",{"d":"M8 10v4"}],["path",{"d":"M8 12H3"}]],
+      grid: [["rect",{"width":7,"height":7,"x":3,"y":3,"rx":1}],["rect",{"width":7,"height":7,"x":14,"y":3,"rx":1}],["rect",{"width":7,"height":7,"x":14,"y":14,"rx":1}],["rect",{"width":7,"height":7,"x":3,"y":14,"rx":1}]],
+      list: [["path",{"d":"M3 5h.01"}],["path",{"d":"M3 12h.01"}],["path",{"d":"M3 19h.01"}],["path",{"d":"M8 5h13"}],["path",{"d":"M8 12h13"}],["path",{"d":"M8 19h13"}]],
+      listTree: [["path",{"d":"M8 5h13"}],["path",{"d":"M13 12h8"}],["path",{"d":"M13 19h8"}],["path",{"d":"M3 10a2 2 0 0 0 2 2h3"}],["path",{"d":"M3 5v12a2 2 0 0 0 2 2h3"}]],
+      panelLeft: [["rect",{"width":18,"height":18,"x":3,"y":3,"rx":2}],["path",{"d":"M9 3v18"}]],
+      maximize: [["path",{"d":"M15 3h6v6"}],["path",{"d":"m21 3-7 7"}],["path",{"d":"m3 21 7-7"}],["path",{"d":"M9 21H3v-6"}]],
+      minimize: [["path",{"d":"m14 10 7-7"}],["path",{"d":"M20 10h-6V4"}],["path",{"d":"m3 21 7-7"}],["path",{"d":"M4 14h6v6"}]],
+      grip: [["circle",{"cx":9,"cy":12,"r":1}],["circle",{"cx":9,"cy":5,"r":1}],["circle",{"cx":9,"cy":19,"r":1}],["circle",{"cx":15,"cy":12,"r":1}],["circle",{"cx":15,"cy":5,"r":1}],["circle",{"cx":15,"cy":19,"r":1}]],
+      move: [["path",{"d":"M12 2v20"}],["path",{"d":"m15 19-3 3-3-3"}],["path",{"d":"m19 9 3 3-3 3"}],["path",{"d":"M2 12h20"}],["path",{"d":"m5 9-3 3 3 3"}],["path",{"d":"m9 5 3-3 3 3"}]],
+      fileText: [["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 9H8"}],["path",{"d":"M16 13H8"}],["path",{"d":"M16 17H8"}]],
+      file: [["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}]],
+      fileSpreadsheet: [["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M8 13h2"}],["path",{"d":"M14 13h2"}],["path",{"d":"M8 17h2"}],["path",{"d":"M14 17h2"}]],
+      presentation: [["path",{"d":"M2 3h20"}],["path",{"d":"M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"}],["path",{"d":"m7 21 5-5 5 5"}]],
+      fileCode: [["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["path",{"d":"M10 12.5 8 15l2 2.5"}],["path",{"d":"m14 12.5 2 2.5-2 2.5"}]],
+      fileSearch: [["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}],["circle",{"cx":11.5,"cy":14.5,"r":2.5}],["path",{"d":"M13.3 16.3 15 18"}]],
+      archive: [["rect",{"width":20,"height":5,"x":2,"y":3,"rx":1}],["path",{"d":"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"}],["path",{"d":"M10 12h4"}]],
+      folder: [["path",{"d":"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}]],
+      folderPlus: [["path",{"d":"M12 10v6"}],["path",{"d":"M9 13h6"}],["path",{"d":"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}]],
+      folderOpen: [["path",{"d":"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"}]],
+      image: [["rect",{"width":18,"height":18,"x":3,"y":3,"rx":2,"ry":2}],["circle",{"cx":9,"cy":9,"r":2}],["path",{"d":"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"}]],
+      film: [["rect",{"width":18,"height":18,"x":3,"y":3,"rx":2}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],
+      music: [["path",{"d":"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"}],["circle",{"cx":18,"cy":16,"r":3}],["circle",{"cx":6,"cy":19,"r":3}]],
+      upload: [["path",{"d":"M12 3v12"}],["path",{"d":"m17 8-5-5-5 5"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}]],
+      download: [["path",{"d":"M12 15V3"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}],["path",{"d":"m7 10 5 5 5-5"}]],
+      trash: [["path",{"d":"M10 11v6"}],["path",{"d":"M14 11v6"}],["path",{"d":"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"}],["path",{"d":"M3 6h18"}],["path",{"d":"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"}]],
+      edit: [["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]],
+      eye: [["path",{"d":"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"}],["circle",{"cx":12,"cy":12,"r":3}]],
+      copy: [["rect",{"width":14,"height":14,"x":8,"y":8,"rx":2,"ry":2}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],
+      external: [["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"}]],
+      link: [["path",{"d":"m11 6 1.5-1.5a5 5 0 018.415 3.51A5 5 0 0119.5 11.5L18 13"}],["path",{"d":"m13 18-1.5 1.5a5 5 0 01-8.415-3.51A5 5 0 014.5 12.5L6 11"}],["path",{"d":"m9 15 6-6"}]],
+      globe: [["circle",{"cx":12,"cy":12,"r":10}],["path",{"d":"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}],["path",{"d":"M2 12h20"}]],
+      book: [["path",{"d":"M12 5v16"}],["path",{"d":"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"}]],
+      library: [["path",{"d":"m16 6 4 14"}],["path",{"d":"M12 6v14"}],["path",{"d":"M8 8v12"}],["path",{"d":"M4 4v16"}]],
+      database: [["ellipse",{"cx":12,"cy":5,"rx":9,"ry":3}],["path",{"d":"M3 5v14a9 3 0 0 0 18 0V5"}],["path",{"d":"M3 12a9 3 0 0 0 18 0"}]],
+      network: [["rect",{"x":16,"y":16,"width":6,"height":6,"rx":1}],["rect",{"x":2,"y":16,"width":6,"height":6,"rx":1}],["rect",{"x":9,"y":2,"width":6,"height":6,"rx":1}],["path",{"d":"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"}],["path",{"d":"M12 12V8"}]],
+      waypoints: [["path",{"d":"m10.586 5.414-5.172 5.172"}],["path",{"d":"m18.586 13.414-5.172 5.172"}],["path",{"d":"M6 12h12"}],["circle",{"cx":12,"cy":20,"r":2}],["circle",{"cx":12,"cy":4,"r":2}],["circle",{"cx":20,"cy":12,"r":2}],["circle",{"cx":4,"cy":12,"r":2}]],
+      gitBranch: [["path",{"d":"M15 6a9 9 0 0 0-9 9V3"}],["circle",{"cx":18,"cy":6,"r":3}],["circle",{"cx":6,"cy":18,"r":3}]],
+      gitFork: [["circle",{"cx":12,"cy":18,"r":3}],["circle",{"cx":6,"cy":6,"r":3}],["circle",{"cx":18,"cy":6,"r":3}],["path",{"d":"M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"}],["path",{"d":"M12 12v3"}]],
+      share: [["circle",{"cx":18,"cy":5,"r":3}],["circle",{"cx":6,"cy":12,"r":3}],["circle",{"cx":18,"cy":19,"r":3}],["line",{"x1":8.59,"x2":15.42,"y1":13.51,"y2":17.49}],["line",{"x1":15.41,"x2":8.59,"y1":6.51,"y2":10.49}]],
+      lightbulb: [["path",{"d":"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"}],["path",{"d":"M9 18h6"}],["path",{"d":"M10 22h4"}]],
+      sparkles: [["path",{"d":"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"}],["path",{"d":"M20 2v4"}],["path",{"d":"M22 4h-4"}],["circle",{"cx":4,"cy":20,"r":2}]],
+      brain: [["path",{"d":"M12 18V5"}],["path",{"d":"M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4"}],["path",{"d":"M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294"}],["path",{"d":"M17.996 5.125a4 4 0 012.526 5.77"}],["path",{"d":"M18 18a4 4 0 002-7.465"}],["path",{"d":"M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517"}],["path",{"d":"M6 18a4 4 0 01-2-7.465"}],["path",{"d":"M6.004 5.125a4 4 0 00-2.526 5.77"}]],
+      layers: [["path",{"d":"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"}],["path",{"d":"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"}],["path",{"d":"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"}]],
+      boxes: [["path",{"d":"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"}],["path",{"d":"m7 16.5-4.74-2.85"}],["path",{"d":"m7 16.5 5-3"}],["path",{"d":"M7 16.5v5.17"}],["path",{"d":"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"}],["path",{"d":"m17 16.5-5-3"}],["path",{"d":"m17 16.5 4.74-2.85"}],["path",{"d":"M17 16.5v5.17"}],["path",{"d":"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"}],["path",{"d":"M12 8 7.26 5.15"}],["path",{"d":"m12 8 4.74-2.85"}],["path",{"d":"M12 13.5V8"}]],
+      tag: [["path",{"d":"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"}],["circle",{"cx":7.5,"cy":7.5,"r":0.5}]],
+      tags: [["path",{"d":"M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"}],["path",{"d":"M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"}],["circle",{"cx":10.5,"cy":6.5,"r":0.5}]],
+      hash: [["line",{"x1":4,"x2":20,"y1":9,"y2":9}],["line",{"x1":4,"x2":20,"y1":15,"y2":15}],["line",{"x1":10,"x2":8,"y1":3,"y2":21}],["line",{"x1":16,"x2":14,"y1":3,"y2":21}]],
+      quote: [["path",{"d":"M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"}],["path",{"d":"M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"}]],
+      textQuote: [["path",{"d":"M17 5H3"}],["path",{"d":"M21 12H8"}],["path",{"d":"M21 19H8"}],["path",{"d":"M3 12v7"}]],
+      radar: [["path",{"d":"M19.07 4.93A10 10 0 0 0 6.99 3.34"}],["path",{"d":"M4 6h.01"}],["path",{"d":"M2.29 9.62a10 10 0 1 0 19.02-1.27"}],["path",{"d":"M16.24 7.76a6 6 0 1 0-8.01 8.91"}],["path",{"d":"M12 18h.01"}],["path",{"d":"M17.99 11.66a6 6 0 0 1-2.22 5.01"}],["circle",{"cx":12,"cy":12,"r":2}],["path",{"d":"m13.41 10.59 5.66-5.66"}]],
+      activity: [["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]],
+      check: [["path",{"d":"M20 6 9 17l-5-5"}]],
+      circleCheck: [["circle",{"cx":12,"cy":12,"r":10}],["path",{"d":"m16 9-5.5 5.5L8 12"}]],
+      circleAlert: [["circle",{"cx":12,"cy":12,"r":10}],["line",{"x1":12,"x2":12,"y1":8,"y2":12}],["line",{"x1":12,"x2":12.01,"y1":16,"y2":16}]],
+      triangleAlert: [["path",{"d":"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{"d":"M12 9v4"}],["path",{"d":"M12 17h.01"}]],
+      circleX: [["circle",{"cx":12,"cy":12,"r":10}],["path",{"d":"m15 9-6 6"}],["path",{"d":"m9 9 6 6"}]],
+      info: [["circle",{"cx":12,"cy":12,"r":10}],["path",{"d":"M12 16v-4"}],["path",{"d":"M12 8h.01"}]],
+      loader: [["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],
+      circle: [["circle",{"cx":12,"cy":12,"r":10}]],
+      circleDot: [["circle",{"cx":12,"cy":12,"r":1}],["circle",{"cx":12,"cy":12,"r":10}]],
+      clock: [["circle",{"cx":12,"cy":12,"r":10}],["path",{"d":"M12 6v6l4 2"}]],
+      ban: [["circle",{"cx":12,"cy":12,"r":10}],["path",{"d":"M4.929 4.929 19.07 19.071"}]],
+      play: [["path",{"d":"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]],
+      pause: [["rect",{"x":14,"y":3,"width":5,"height":18,"rx":1}],["rect",{"x":5,"y":3,"width":5,"height":18,"rx":1}]],
+      square: [["rect",{"width":18,"height":18,"x":3,"y":3,"rx":2}]],
+      mic: [["path",{"d":"M12 19v3"}],["path",{"d":"M19 10v2a7 7 0 0 1-14 0v-2"}],["rect",{"x":9,"y":2,"width":6,"height":13,"rx":3}]],
+      micOff: [["path",{"d":"M12 19v3"}],["path",{"d":"M15 9.34V5a3 3 0 0 0-5.68-1.33"}],["path",{"d":"M16.95 16.95A7 7 0 0 1 5 12v-2"}],["path",{"d":"M18.89 13.23A7 7 0 0 0 19 12v-2"}],["path",{"d":"m2 2 20 20"}],["path",{"d":"M9 9v3a3 3 0 0 0 5.12 2.12"}]],
+      volume: [["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],
+      send: [["path",{"d":"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"}],["path",{"d":"m21.854 2.147-10.94 10.939"}]],
+      save: [["path",{"d":"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"}],["path",{"d":"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"}],["path",{"d":"M7 3v4a1 1 0 0 0 1 1h7"}]],
+      undo: [["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"}]],
+      rotateCcw: [["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],
+      wrench: [["path",{"d":"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"}]],
+      plug: [["path",{"d":"M12 22v-5"}],["path",{"d":"M15 8V2"}],["path",{"d":"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z"}],["path",{"d":"M9 8V2"}]],
+      plugZap: [["path",{"d":"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"}],["path",{"d":"m2 22 3-3"}],["path",{"d":"M7.5 13.5 10 11"}],["path",{"d":"M10.5 16.5 13 14"}],["path",{"d":"m18 3-4 4h6l-4 4"}]],
+      wifiOff: [["path",{"d":"M12 20h.01"}],["path",{"d":"M8.5 16.429a5 5 0 0 1 7 0"}],["path",{"d":"M5 12.859a10 10 0 0 1 5.17-2.69"}],["path",{"d":"M19 12.859a10 10 0 0 0-2.007-1.523"}],["path",{"d":"M2 8.82a15 15 0 0 1 4.177-2.643"}],["path",{"d":"M22 8.82a15 15 0 0 0-11.288-3.764"}],["path",{"d":"m2 2 20 20"}]],
+      server: [["rect",{"width":20,"height":8,"x":2,"y":2,"rx":2,"ry":2}],["rect",{"width":20,"height":8,"x":2,"y":14,"rx":2,"ry":2}],["line",{"x1":6,"x2":6.01,"y1":6,"y2":6}],["line",{"x1":6,"x2":6.01,"y1":18,"y2":18}]],
+      cloud: [["path",{"d":"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"}]],
+      key: [["path",{"d":"m2 21 9.6-9.6"}],["path",{"d":"m7.5 15.5 2.3 2.3a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0L4 19"}],["circle",{"cx":15.5,"cy":7.5,"r":5.5}]],
+      lock: [["rect",{"width":18,"height":11,"x":3,"y":11,"rx":2,"ry":2}],["path",{"d":"M7 11V7a5 5 0 0 1 10 0v4"}]],
+      user: [["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":12,"cy":7,"r":4}]],
+      users: [["path",{"d":"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}],["path",{"d":"M16 3.128a4 4 0 0 1 0 7.744"}],["path",{"d":"M22 21v-2a4 4 0 0 0-3-3.87"}],["circle",{"cx":9,"cy":7,"r":4}]],
+      calendar: [["path",{"d":"M8 2v3"}],["path",{"d":"M16 2v3"}],["rect",{"x":3,"y":3,"width":18,"height":18,"rx":2}],["path",{"d":"M3 9h18"}]],
+      chart: [["path",{"d":"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{"d":"M18 17V9"}],["path",{"d":"M13 17V5"}],["path",{"d":"M8 17v-3"}]],
+      trendingUp: [["path",{"d":"M16 7h6v6"}],["path",{"d":"m22 7-8.5 8.5-5-5L2 17"}]],
+      scanSearch: [["path",{"d":"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}],["circle",{"cx":12,"cy":12,"r":3}],["path",{"d":"m16 16-1.9-1.9"}]],
+      message: [["path",{"d":"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"}]],
+      zap: [["path",{"d":"M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"}]],
+      star: [["path",{"d":"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"}]],
+      bookmark: [["path",{"d":"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"}]],
+      pin: [["path",{"d":"M12 17v5"}],["path",{"d":"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"}]],
+    }
+    
+    /** The Lucide file each key was vendored from, kept for reference. */
+    const ICON_SOURCE = {
+      chevronLeft: "chevron-left",
+      chevronRight: "chevron-right",
+      chevronDown: "chevron-down",
+      chevronUp: "chevron-up",
+      chevronsUpDown: "chevrons-up-down",
+      arrowLeft: "arrow-left",
+      arrowUpRight: "arrow-up-right",
+      arrowDownUp: "arrow-down-up",
+      close: "x",
+      plus: "plus",
+      minus: "minus",
+      more: "ellipsis",
+      search: "search",
+      filter: "filter",
+      refresh: "refresh-cw",
+      settings: "settings",
+      sliders: "sliders-horizontal",
+      grid: "layout-grid",
+      list: "list",
+      listTree: "list-tree",
+      panelLeft: "panel-left",
+      maximize: "maximize-2",
+      minimize: "minimize-2",
+      grip: "grip-vertical",
+      move: "move",
+      fileText: "file-text",
+      file: "file",
+      fileSpreadsheet: "file-spreadsheet",
+      presentation: "presentation",
+      fileCode: "file-code",
+      fileSearch: "file-search",
+      archive: "archive",
+      folder: "folder",
+      folderPlus: "folder-plus",
+      folderOpen: "folder-open",
+      image: "image",
+      film: "film",
+      music: "music",
+      upload: "upload",
+      download: "download",
+      trash: "trash-2",
+      edit: "pencil",
+      eye: "eye",
+      copy: "copy",
+      external: "external-link",
+      link: "link",
+      globe: "globe",
+      book: "book-open",
+      library: "library",
+      database: "database",
+      network: "network",
+      waypoints: "waypoints",
+      gitBranch: "git-branch",
+      gitFork: "git-fork",
+      share: "share-2",
+      lightbulb: "lightbulb",
+      sparkles: "sparkles",
+      brain: "brain",
+      layers: "layers",
+      boxes: "boxes",
+      tag: "tag",
+      tags: "tags",
+      hash: "hash",
+      quote: "quote",
+      textQuote: "text-quote",
+      radar: "radar",
+      activity: "activity",
+      check: "check",
+      circleCheck: "circle-check",
+      circleAlert: "circle-alert",
+      triangleAlert: "triangle-alert",
+      circleX: "circle-x",
+      info: "info",
+      loader: "loader-circle",
+      circle: "circle",
+      circleDot: "circle-dot",
+      clock: "clock",
+      ban: "ban",
+      play: "play",
+      pause: "pause",
+      square: "square",
+      mic: "mic",
+      micOff: "mic-off",
+      volume: "volume-2",
+      send: "send",
+      save: "save",
+      undo: "undo-2",
+      rotateCcw: "rotate-ccw",
+      wrench: "wrench",
+      plug: "plug",
+      plugZap: "plug-zap",
+      wifiOff: "wifi-off",
+      server: "server",
+      cloud: "cloud",
+      key: "key",
+      lock: "lock",
+      user: "user",
+      users: "users",
+      calendar: "calendar",
+      chart: "bar-chart-3",
+      trendingUp: "trending-up",
+      scanSearch: "scan-search",
+      message: "message-square",
+      zap: "zap",
+      star: "star",
+      bookmark: "bookmark",
+      pin: "pin",
+    }
+    
+    /** The box an icon is drawn in when the caller names no size. */
+    const ICON_SIZE = 16
+    
+    /**
+     * The pen an icon is drawn with. Lucide's own default is 2 px, which is right
+     * at 24 px and heavy at 16 px; 1.75 keeps a small icon airy without thinning
+     * it into a hairline.
+     */
+    const ICON_PEN = 1.75
+    
+    /**
+     * One glyph of the icon set.
+     * @param {object} props - `name` picks the glyph, `size` its box in pixels,
+     * `strokeWidth` its pen, `className` the caller's own class.
+     * @returns {object} the React element of the glyph, or null for a name the set
+     * does not have.
+     */
+    function Icon(props) {
+      const name = props?.name ?? ''
+      const parts = ICON_DATA[name]
+      if (parts === undefined)
+        return null
+      const size = typeof props?.size === 'number' ? props.size : ICON_SIZE
+      const pen = typeof props?.strokeWidth === 'number' ? props.strokeWidth : ICON_PEN
+      const className = props?.className === undefined ? 'cwkb-icon' : `cwkb-icon ${props.className}`
+      return h('svg', {
+        className,
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: pen,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+      }, parts.map(([tag, attrs], index) => h(tag, { key: index, ...attrs })))
+    }
+    
+    /**
+     * The glyph that stands for a kind of file. The shapes do the telling: a
+     * spreadsheet, a deck, a picture, a sound and a film each have their own, and
+     * everything that is prose shares one, because a list of forty documents should
+     * not be forty different drawings.
+     * @param {string} fileType - the extension the service reports.
+     * @returns {string} the name of the glyph.
+     */
+    function fileGlyph(fileType) {
+      const type = fileExtension(fileType)
+      const kind = fileKind(type)
+      if (kind === 'sheet')
+        return 'fileSpreadsheet'
+      if (kind === 'slides')
+        return 'presentation'
+      if (kind === 'image')
+        return 'image'
+      if (kind === 'audio')
+        return 'music'
+      if (kind === 'video')
+        return 'film'
+      if (['json', 'xml', 'yaml', 'yml', 'html', 'htm', 'css', 'js', 'ts', 'py', 'sh'].includes(type))
+        return 'fileCode'
+      if (['zip', 'tar', 'gz', 'rar', '7z'].includes(type))
+        return 'archive'
+      return 'fileText'
+    }
+    
+    /**
+     * The glyph of one document, in the colour of the text it sits beside.
+     * @param {object} props - `fileType` is the extension the service reports,
+     * `size` the box in pixels.
+     * @returns {object} the React element of the glyph.
+     */
+    function FileTypeIcon(props) {
+      return h(Icon, {
+        name: fileGlyph(props?.fileType),
+        size: typeof props?.size === 'number' ? props.size : ICON_SIZE,
+        className: props?.className === undefined ? 'cwkb-file-icon' : `cwkb-file-icon ${props.className}`,
+      })
     }
     
     /* ---- 15-docs.js ---- */
@@ -1375,6 +3571,62 @@ window.__ModuleLoader__.load({
     }
     
     /**
+     * The label of one file of the progress card: the state of an upload, or the
+     * parse state the service reports for a document.
+     * @param {string} state - the file's state.
+     * @param {Function} t - the translation function.
+     * @returns {string} the label to show.
+     */
+    function progressStateLabel(state, t) {
+      const key = String(state ?? '').toLowerCase()
+      if (key === 'uploading')
+        return t('docs.progressFileUploading')
+      if (key === 'uploaded')
+        return t('docs.progressFileUploaded')
+      if (key === 'upload-failed')
+        return t('docs.progressFileFailed')
+      const label = t(`docs.status.${key}`)
+      if (typeof label !== 'string' || label === '' || label === `docs.status.${key}`)
+        return key
+      return label
+    }
+    
+    /**
+     * The floating card that follows an upload: it counts the files on their way
+     * to the service and then the documents the service is parsing.
+     * @param {object} props - the card's own props.
+     * @returns {object} the rendered card.
+     */
+    function UploadProgressCard(props) {
+      const { progress, t } = props
+      if (!progress)
+        return null
+      const rows = progress.rows ?? []
+      const total = rows.length
+      const finished = rows.filter(row => ['completed', 'cancelled', 'failed', 'upload-failed'].includes(row.state)).length
+      const failed = rows.filter(row => row.state === 'failed' || row.state === 'upload-failed').length
+      const ratio = total > 0 ? Math.round((finished / total) * 100) : 0
+      const title = progress.phase === 'upload'
+        ? t('docs.progressUploading', { current: progress.current ?? finished, total })
+        : progress.phase === 'done'
+          ? (failed > 0 ? t('docs.progressFailed', { count: failed }) : t('docs.progressDone', { count: finished }))
+          : t('docs.progressParsing', { current: finished, total })
+      return h('div', { className: 'cwkb-progress' },
+        h('div', { className: 'cwkb-progress-head' },
+          h('span', { className: 'cwkb-progress-title' }, title),
+          h('span', { className: 'cwkb-progress-ratio' }, `${ratio}%`),
+        ),
+        h('div', { className: 'cwkb-progress-bar' },
+          h('div', { className: 'cwkb-progress-fill', style: { width: `${ratio}%` } })),
+        h('div', { className: 'cwkb-progress-rows' },
+          rows.map(row => h('div', { key: row.key, className: 'cwkb-progress-row' },
+            h('span', { className: 'cwkb-progress-name' }, row.name),
+            h('span', { className: 'cwkb-progress-state', 'data-state': row.state }, progressStateLabel(row.state, t)),
+          ))),
+      )
+    }
+    
+    /**
      * The documents tab: the knowledge base's files, the operations on them and
      * a preview of the selected one.
      * @param {object} props - the tab's own props.
@@ -1403,6 +3655,16 @@ window.__ModuleLoader__.load({
       const [uploading, setUploading] = useState(null)
       const [uploadErrors, setUploadErrors] = useState([])
       const [uploadNote, setUploadNote] = useState('')
+      /** The files the user picked, waiting for the confirmation of the dialog. */
+      const [pendingFiles, setPendingFiles] = useState([])
+      /** Whether the picked files came from the folder picker. */
+      const [pendingFolder, setPendingFolder] = useState(false)
+      /** The parsing settings of the upload dialog and the ones the user touched. */
+      const [uploadConfig, setUploadConfig] = useState({ values: {}, dirty: {} })
+      /** The tags the upload dialog attaches to the new documents. */
+      const [uploadTagChoice, setUploadTagChoice] = useState([])
+      /** The floating card that follows the upload and the parse. */
+      const [progress, setProgress] = useState(null)
       /** The text of the two import dialogs. */
       const [urlValue, setUrlValue] = useState('')
       const [urlTitle, setUrlTitle] = useState('')
@@ -1439,10 +3701,21 @@ window.__ModuleLoader__.load({
       const [folderTo, setFolderTo] = useState('')
       /** The document another tab asked for, opened as soon as it is known. */
       const openedFocus = useRef('')
+      /** The documents the running upload created, so the card can follow them. */
+      const trackedDocs = useRef([])
+      /** The progress card's current value, the copy the poller reads. */
+      const progressRef = useRef(null)
+      /** The timer that hides the finished progress card. */
+      const hideTimer = useRef(null)
     
       useEffect(() => () => {
         if (previewUrl.current)
           URL.revokeObjectURL(previewUrl.current)
+        if (hideTimer.current !== null) {
+          clearTimeout(hideTimer.current)
+          hideTimer.current = null
+        }
+        trackedDocs.current = []
       }, [])
     
       useEffect(() => {
@@ -1519,54 +3792,309 @@ window.__ModuleLoader__.load({
       }
     
       /**
+       * Replace the progress card's state and keep the copy the poller reads.
+       * @param {object|Function} value - the new state, or a function of the old one.
+       */
+      const setProgressCard = value => {
+        const next = typeof value === 'function' ? value(progressRef.current) : value
+        progressRef.current = next
+        setProgress(next)
+      }
+    
+      /**
+       * Move one file of the progress card into a new state.
+       * @param {string} key - the file's key.
+       * @param {string} state - the new state.
+       */
+      const markRow = (key, state) => {
+        setProgressCard(current => current === null
+          ? current
+          : { ...current, rows: current.rows.map(row => (row.key === key ? { ...row, state } : row)) })
+      }
+    
+      /** Hide the finished progress card after a few seconds. */
+      const scheduleHide = () => {
+        if (hideTimer.current !== null)
+          clearTimeout(hideTimer.current)
+        hideTimer.current = setTimeout(() => {
+          hideTimer.current = null
+          setProgressCard(null)
+        }, 5000)
+      }
+    
+      /**
+       * The parsing settings the knowledge base holds today: the values the
+       * upload dialog starts with.
+       * @returns {object} the default values of the dialog's fields.
+       */
+      const defaultUploadConfig = () => {
+        const chunking = base?.chunkingConfig ?? {}
+        const question = base?.questionGenerationConfig ?? {}
+        const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
+        return {
+          chunkSize: Number(chunking.chunk_size ?? 512),
+          chunkOverlap: Number(chunking.chunk_overlap ?? 0),
+          extract: base?.extractConfig?.enabled === true,
+          question: question.enabled === true,
+          questionCount: Number(question.question_count ?? 3),
+          ocr: (Array.isArray(ocr.on) ? ocr.on : []).length > 0,
+          asr: base?.asrConfig?.enabled === true,
+        }
+      }
+    
+      /**
+       * Change one field of the upload dialog and remember that the user touched
+       * it, so only the settings somebody changed reach the knowledge base.
+       * @param {string} key - the field's name.
+       * @param {*} value - the field's new value.
+       */
+      const changeUploadConfig = (key, value) => {
+        setUploadConfig(current => ({
+          values: { ...current.values, [key]: value },
+          dirty: { ...current.dirty, [key]: true },
+        }))
+      }
+    
+      /**
+       * The parsing settings the user changed in the upload dialog. Every section
+       * carries the knowledge base's own values, so a field nobody touched is
+       * never overwritten.
+       * @returns {object|null} the payload of the knowledge base update.
+       */
+      const changedUploadConfig = () => {
+        const values = uploadConfig.values ?? {}
+        const dirty = uploadConfig.dirty ?? {}
+        const payload = {}
+        const chunking = {}
+        if (dirty.chunkSize === true)
+          chunking.chunk_size = Number(values.chunkSize)
+        if (dirty.chunkOverlap === true)
+          chunking.chunk_overlap = Number(values.chunkOverlap)
+        if (Object.keys(chunking).length > 0)
+          payload.chunkingConfig = { ...(base?.chunkingConfig ?? {}), ...chunking }
+        if (dirty.extract === true)
+          payload.extractConfig = { ...(base?.extractConfig ?? {}), enabled: values.extract === true }
+        const question = {}
+        if (dirty.question === true)
+          question.enabled = values.question === true
+        if (dirty.questionCount === true)
+          question.question_count = Number(values.questionCount)
+        if (Object.keys(question).length > 0)
+          payload.questionGenerationConfig = { ...(base?.questionGenerationConfig ?? {}), ...question }
+        if (dirty.ocr === true) {
+          const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
+          const actions = Array.isArray(ocr.on) ? ocr.on : []
+          payload.imageProcessingConfig = {
+            ...(base?.imageProcessingConfig ?? {}),
+            image_actions: {
+              ...(base?.imageProcessingConfig?.image_actions ?? {}),
+              ocr: {
+                ...ocr,
+                on: values.ocr === true ? (actions.length > 0 ? actions : ['basic']) : [],
+              },
+            },
+          }
+        }
+        if (dirty.asr === true)
+          payload.asrConfig = { ...(base?.asrConfig ?? {}), enabled: values.asr === true }
+        return Object.keys(payload).length > 0 ? payload : null
+      }
+    
+      /**
+       * Read the parse state of the documents the running upload created and move
+       * the progress card into its finished state when they are all done.
+       * @returns {Promise<void>} resolves when the card was updated.
+       */
+      const pollParseState = async () => {
+        const tracked = trackedDocs.current
+        if (tracked.length === 0)
+          return
+        let value = {}
+        try {
+          value = await bridgeRead('documents', { knowledgeBaseId: base.id, page: 1, pageSize: 100 })
+        }
+        catch {
+          return
+        }
+        const list = Array.isArray(value.documents) ? value.documents : []
+        const byId = new Map(list.map(item => [item.id, item]))
+        const rows = (progressRef.current?.rows ?? []).map(row => {
+          const entry = tracked.find(item => item.key === row.key)
+          if (!entry)
+            return row
+          const document = byId.get(entry.id)
+          if (!document)
+            return row
+          const state = String(document.parseStatus ?? document.parse_status ?? 'pending').toLowerCase()
+          return { ...row, state }
+        })
+        const finished = tracked.every(entry => {
+          const row = rows.find(item => item.key === entry.key)
+          return row !== undefined && ['completed', 'cancelled', 'failed'].includes(row.state)
+        })
+        setProgressCard(current => current === null ? current : { ...current, rows, phase: finished ? 'done' : 'parse' })
+        if (finished) {
+          setReload(value => value + 1)
+          scheduleHide()
+        }
+      }
+    
+      useEffect(() => {
+        if (progress?.phase !== 'parse')
+          return undefined
+        let cancelled = false
+        const timer = setInterval(() => {
+          if (!cancelled)
+            pollParseState()
+        }, 2000)
+        pollParseState()
+        return () => {
+          cancelled = true
+          clearInterval(timer)
+        }
+      }, [progress?.phase, progress?.run])
+    
+      /**
        * Send the picked files to the knowledge base, one after the other. The
        * service ingests a document per request, so the files queue up instead of
        * racing each other.
-       * @param {FileList} files - the files the user picked.
+       * @param {Array} entries - the files of the upload dialog.
        * @param {boolean} asFolder - whether the folder path is kept.
+       * @param {string[]} tagIds - the tags to attach to the new documents.
        * @returns {Promise<void>} resolves when every file was sent.
        */
-      const uploadFiles = async (files, asFolder) => {
-        const list = Array.from(files ?? [])
+      const uploadFiles = async (entries, asFolder, tagIds = []) => {
+        const list = Array.from(entries ?? [])
         if (list.length === 0)
           return
         setUploadErrors([])
         setUploadNote('')
         const failures = []
+        const created = []
         let sent = 0
-        for (const file of list) {
+        setProgressCard({
+          phase: 'upload',
+          current: 0,
+          total: list.length,
+          run: (progressRef.current?.run ?? 0) + 1,
+          rows: list.map(entry => ({ key: entry.key, name: entry.name, state: 'pending' })),
+        })
+        for (const entry of list) {
+          const file = entry.file
+          if (!file)
+            continue
           if (file.size > 50 * 1024 * 1024) {
-            failures.push(t('docs.uploadFailed', { name: file.name, reason: t('docs.tooLarge') }))
+            failures.push(t('docs.uploadFailed', { name: entry.name, reason: t('docs.tooLarge') }))
+            markRow(entry.key, 'upload-failed')
             continue
           }
-          setUploading({ current: sent + 1, total: list.length, name: file.name })
+          setUploading({ current: sent + 1, total: list.length, name: entry.name })
+          setProgressCard(current => (current === null ? current : { ...current, current: sent + 1 }))
+          markRow(entry.key, 'uploading')
           try {
-            await bridgeUploadFile(file, {
+            const value = await bridgeUploadFile(file, {
               knowledgeBaseId: base.id,
-              displayName: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
+              displayName: entry.relativePath ?? undefined,
             })
+            const document = value?.document ?? value ?? {}
+            if (document.id)
+              created.push({ id: document.id, key: entry.key, name: entry.name })
             sent += 1
+            markRow(entry.key, 'uploaded')
           }
           catch (failure) {
-            failures.push(t('docs.uploadFailed', { name: file.name, reason: failure?.message ?? String(failure) }))
+            failures.push(t('docs.uploadFailed', { name: entry.name, reason: failure?.message ?? String(failure) }))
+            markRow(entry.key, 'upload-failed')
           }
         }
         setUploading(null)
+        if (tagIds.length > 0 && created.length > 0) {
+          try {
+            await bridgeRead('documents-tags', {
+              knowledgeBaseId: base.id,
+              knowledgeIds: created.map(item => item.id),
+              tagIds,
+            })
+          }
+          catch (failure) {
+            failures.push(t('docs.uploadTagFailed', { reason: failure?.message ?? String(failure) }))
+          }
+        }
+        trackedDocs.current = created
         setUploadErrors(failures)
         if (sent > 0)
-          done(t('docs.uploaded', { count: sent }))
+          setUploadNote(t('docs.uploaded', { count: sent }))
+        setReload(value => value + 1)
+        if (created.length > 0) {
+          setProgressCard(current => (current === null ? current : {
+            ...current,
+            phase: 'parse',
+            rows: current.rows.map(row => (created.some(item => item.key === row.key) ? { ...row, state: 'pending' } : row)),
+          }))
+        }
+        else {
+          scheduleHide()
+        }
       }
     
       /**
-       * Hand the files of a picker to the upload queue and reset the picker, so
-       * the same file can be picked again later.
+       * Take the files of a picker into the confirmation dialog and reset the
+       * picker, so the same file can be picked again later.
        * @param {object} event - the change event of the file input.
        * @param {boolean} asFolder - whether the folder path is kept.
        */
       const onFilesPicked = (event, asFolder) => {
-        const files = event.target.files
+        const picked = Array.from(event.target.files ?? [])
         event.target.value = ''
-        uploadFiles(files, asFolder)
+        if (picked.length === 0)
+          return
+        setPendingFiles(picked.map((file, index) => ({
+          key: `${file.name}-${file.size}-${file.lastModified ?? 0}-${index}`,
+          name: asFolder && file.webkitRelativePath ? file.webkitRelativePath : file.name,
+          size: file.size,
+          file,
+          relativePath: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
+        })))
+        setPendingFolder(asFolder === true)
+        setUploadConfig({ values: defaultUploadConfig(), dirty: {} })
+        setUploadTagChoice([])
+        setModal('upload')
+      }
+    
+      /** Close the upload dialog and drop the files it was holding. */
+      const cancelUpload = () => {
+        setModal('')
+        setPendingFiles([])
+        setUploadTagChoice([])
+      }
+    
+      /**
+       * Apply the parsing settings the user changed, upload the files of the
+       * dialog and attach the chosen tags to the documents that were created. A
+       * knowledge base update that fails only warns: the upload goes on.
+       */
+      const confirmUpload = async () => {
+        if (pendingFiles.length === 0)
+          return
+        const files = pendingFiles
+        const chosen = uploadTagChoice
+        const folder = pendingFolder
+        setModal('')
+        setPendingFiles([])
+        setUploadTagChoice([])
+        let warning = ''
+        const settings = changedUploadConfig()
+        if (settings !== null) {
+          try {
+            await bridgeRead('knowledge-base-update', { knowledgeBaseId: base.id, ...settings })
+          }
+          catch (failure) {
+            warning = t('docs.uploadConfigFailed', { reason: failure?.message ?? String(failure) })
+          }
+        }
+        await uploadFiles(files, folder, chosen)
+        if (warning !== '')
+          setUploadErrors(current => current.concat(warning))
       }
     
       /** Import a web page as a document of the knowledge base. */
@@ -1762,7 +4290,15 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!menuOpen && rowMenu === '')
           return undefined
-        const close = () => {
+        const close = event => {
+          // A press inside a menu belongs to that menu. The browser sends the
+          // press, the release and the click as three separate events, so a
+          // menu that vanishes with the press takes the item away before its
+          // click lands — and the item never reacts at all.
+          const target = event?.target
+          if (typeof target?.closest === 'function'
+            && target.closest('.cwkb-add-menu, .cwkb-row-menu') !== null)
+            return
           setMenuOpen(false)
           setRowMenu('')
         }
@@ -1952,30 +4488,18 @@ window.__ModuleLoader__.load({
         h('option', { value: 'created_at' }, t('docs.sort.created')),
         h('option', { value: 'file_name' }, t('docs.sort.name')),
         ),
+      )
+    
+      /* The tools are not filters: they change how the list is arranged rather than
+         what it contains, so they get their own row instead of sharing the grid. */
+      const toolBar = h('div', { className: 'cwkb-list-tools' },
         h('button', {
           type: 'button',
-          className: 'cwkb-panel-button',
+          className: 'cwkb-panel-button cwkb-panel-button-icon',
           title: sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
+          'aria-label': sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
           onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
-        }, sortOrder === 'desc' ? '↓' : '↑'),
-        h('span', { className: 'cwkb-panel-spacer' }),
-        h('button', {
-          type: 'button',
-          className: 'cwkb-panel-button',
-          title: t('docs.folders.manage'),
-          onClick: () => {
-            setFolderFrom('')
-            setFolderTo('')
-            setModal('folders')
-          },
-        }, '📁'),
-        h('button', {
-          type: 'button',
-          className: 'cwkb-panel-button',
-          'aria-pressed': view === 'grid' ? 'true' : 'false',
-          title: t('docs.view.grid'),
-          onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
-        }, '▦'),
+        }, h(Icon, { name: 'arrowDownUp', size: 15 })),
         filtersActive
           ? h('button', {
             type: 'button',
@@ -1987,6 +4511,26 @@ window.__ModuleLoader__.load({
             },
           }, t('docs.filter.all'))
           : null,
+        h('span', { className: 'cwkb-panel-spacer' }),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button cwkb-panel-button-icon',
+          title: t('docs.folders.manage'),
+          'aria-label': t('docs.folders.manage'),
+          onClick: () => {
+            setFolderFrom('')
+            setFolderTo('')
+            setModal('folders')
+          },
+        }, h(Icon, { name: 'folder', size: 15 })),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button cwkb-panel-button-icon',
+          'aria-pressed': view === 'grid' ? 'true' : 'false',
+          title: t('docs.view.grid'),
+          'aria-label': t('docs.view.grid'),
+          onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
+        }, h(Icon, { name: view === 'grid' ? 'list' : 'grid', size: 15 })),
       )
     
       /** The action menu of one row. */
@@ -2045,8 +4589,7 @@ window.__ModuleLoader__.load({
       )
     
       /** One document of the list. */
-      const rowOf = item => h('div', {
-        key: item.id,
+      const rowOf = item => h('div', {    key: item.id,
         className: 'cwkb-row',
         'data-selected': selected.includes(item.id) ? 'true' : 'false',
       },
@@ -2061,13 +4604,17 @@ window.__ModuleLoader__.load({
       h('button', {
         type: 'button',
         className: 'cwkb-row-open',
+        title: item.title || item.fileName || '',
         'aria-selected': detail?.document?.id === item.id ? 'true' : 'false',
         onClick: () => open(item),
       },
       h(FileIcon, { fileType: item.fileType }),
       h('span', { className: 'cwkb-row-main' },
         h('span', { className: 'cwkb-row-title' }, item.title || item.fileName || '—'),
-        h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTime(item.updatedAt)}`),
+        h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
+        item.parseStatus === 'failed' && item.errorMessage
+          ? h('span', { className: 'cwkb-row-error' }, item.errorMessage)
+          : null,
         h('span', { className: 'cwkb-row-tags' },
           (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
           item.folderPath ? h('span', { className: 'cwkb-chip' }, item.folderPath) : null,
@@ -2083,7 +4630,7 @@ window.__ModuleLoader__.load({
           event.stopPropagation()
           setRowMenu(rowMenu === item.id ? '' : item.id)
         },
-      }, '⋯'),
+      }, h(Icon, { name: 'more', size: 16 })),
       rowMenu === item.id ? rowMenuOf(item) : null,
       )
     
@@ -2102,11 +4649,27 @@ window.__ModuleLoader__.load({
         className: 'cwkb-card-title',
         onClick: () => open(item),
       }, item.title || item.fileName || '—'),
-      h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTime(item.updatedAt)}`),
+      h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
+      item.parseStatus === 'failed' && item.errorMessage
+        ? h('div', { className: 'cwkb-row-error' }, item.errorMessage)
+        : null,
       h('div', { className: 'cwkb-row-tags' },
         (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
       ),
       )
+    
+      /** The documents that failed to parse, with the reason the service gave. */
+      const failed = (documents ?? []).filter(item => item?.parseStatus === 'failed')
+      /** A failed document names its reason, so the user can act on it. */
+      const failedNotice = failed.length === 0
+        ? null
+        : h(Notice, { kind: 'error' },
+            h('span', null, `${t('docs.failedNotice', { count: failed.length })} ${failed[0].errorMessage ?? ''} `),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              onClick: () => reparse(failed.map(item => item.id)),
+            }, t('docs.failedRetry')))
     
       return h('div', { className: 'cwkb-panel-body' },
         h('div', { className: 'cwkb-list-pane' },
@@ -2119,21 +4682,21 @@ window.__ModuleLoader__.load({
                 className: 'cwkb-panel-button cwkb-panel-button-primary',
                 disabled: uploading !== null,
                 onClick: () => setMenuOpen(value => !value),
-              }, `+ ${t('docs.add')}`),
+              }, h(Icon, { name: 'plus', size: 15 }), t('docs.add')),
               menuOpen
                 ? h('div', { className: 'cwkb-add-menu' },
                   h('button', {
                     type: 'button',
                     onClick: () => {
-                      setMenuOpen(false)
                       fileInput.current?.click()
+                      setMenuOpen(false)
                     },
                   }, t('docs.addFile')),
                   h('button', {
                     type: 'button',
                     onClick: () => {
-                      setMenuOpen(false)
                       folderInput.current?.click()
+                      setMenuOpen(false)
                     },
                   }, t('docs.addFolder')),
                   h('button', {
@@ -2155,6 +4718,8 @@ window.__ModuleLoader__.load({
             ),
           ),
           filterBar,
+          toolBar,
+          failedNotice,
           selected.length > 0
             ? h('div', { className: 'cwkb-bulk' },
               h('span', null, t('docs.selected', { count: selected.length })),
@@ -2202,9 +4767,13 @@ window.__ModuleLoader__.load({
             uploading ? h(Notice, null, t('docs.uploading', { current: uploading.current, total: uploading.total, name: uploading.name })) : null,
             uploadNote && uploadErrors.length === 0 ? h(Notice, null, uploadNote) : null,
             uploadErrors.map((message, index) => h(Notice, { key: `upload-error-${index}`, kind: 'error' }, message)),
-            !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
+            !error && loading && list.length === 0 ? h(DocumentSkeletons, { count: 6 }) : null,
             !error && !loading && list.length === 0
-              ? h(Notice, null, filtersActive ? t('docs.emptyFilter') : t('docs.empty'))
+              ? h(EmptyState, {
+                kind: filtersActive || keyword !== '' ? 'search' : 'document',
+                title: filtersActive || keyword !== '' ? t('docs.emptyFilter') : t('docs.empty'),
+                hint: filtersActive || keyword !== '' ? t('docs.emptyFilterHint') : t('docs.emptyHint'),
+              })
               : null,
             view === 'grid'
               ? h('div', { className: 'cwkb-doc-grid' }, list.map(cardOf))
@@ -2232,7 +4801,11 @@ window.__ModuleLoader__.load({
           detailError ? h(Notice, { kind: 'error' }, detailError) : null,
           detailLoading ? h('div', { className: 'cwkb-center' }, t('common.loading')) : null,
           !detailLoading && !detail
-            ? h('div', { className: 'cwkb-center' }, t('docs.noSelection'))
+            ? h(EmptyState, {
+              kind: 'document',
+              title: t('docs.noSelection'),
+              hint: t('docs.noSelectionHint'),
+            })
             : null,
           detail && !detailLoading
             ? h('div', { className: 'cwkb-detail-scroll' },
@@ -2333,6 +4906,124 @@ window.__ModuleLoader__.load({
           className: 'cwkb-hidden-input',
           onChange: event => onFilesPicked(event, true),
         }),
+        h(UploadProgressCard, { progress, t }),
+        modal === 'upload'
+          ? h(PanelModal, {
+            title: t('docs.uploadTitle'),
+            onClose: cancelUpload,
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: cancelUpload }, t('docs.uploadCancel')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-primary',
+                disabled: uploading !== null || pendingFiles.length === 0,
+                onClick: confirmUpload,
+              }, t('docs.uploadStart')),
+            ),
+          },
+          h('section', { className: 'cwkb-upload-files' },
+            h('div', { className: 'cwkb-upload-files-head' },
+              h('span', null, t('docs.uploadFiles')),
+              h('span', { className: 'cwkb-panel-spacer' }),
+              h('span', null, t('docs.uploadFilesCount', { count: pendingFiles.length })),
+            ),
+            h('div', { className: 'cwkb-upload-file-list' },
+              pendingFiles.map(entry => h('div', { key: entry.key, className: 'cwkb-upload-file' },
+                h('span', { className: 'cwkb-upload-file-name' }, entry.name),
+                h('span', { className: 'cwkb-upload-file-size' }, formatSize(entry.size)),
+              ))),
+          ),
+          h('section', { className: 'cwkb-upload-section' },
+            h('h4', { className: 'cwkb-section-title' }, t('docs.uploadConfig')),
+            h('div', { className: 'cwkb-upload-grid' },
+              h('label', { className: 'cwkb-field' },
+                h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkSize')),
+                h('input', {
+                  className: 'cwkb-input',
+                  type: 'number',
+                  min: '0',
+                  value: uploadConfig.values.chunkSize ?? 512,
+                  onChange: event => changeUploadConfig('chunkSize', Number(event.target.value)),
+                }),
+              ),
+              h('label', { className: 'cwkb-field' },
+                h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkOverlap')),
+                h('input', {
+                  className: 'cwkb-input',
+                  type: 'number',
+                  min: '0',
+                  value: uploadConfig.values.chunkOverlap ?? 0,
+                  onChange: event => changeUploadConfig('chunkOverlap', Number(event.target.value)),
+                }),
+              ),
+              h('label', { className: 'cwkb-upload-check' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: uploadConfig.values.extract === true,
+                  onChange: event => changeUploadConfig('extract', event.target.checked === true),
+                }),
+                h('span', null, t('docs.uploadExtract')),
+              ),
+              h('label', { className: 'cwkb-upload-check' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: uploadConfig.values.question === true,
+                  onChange: event => changeUploadConfig('question', event.target.checked === true),
+                }),
+                h('span', null, t('docs.uploadQuestion')),
+              ),
+              h('label', { className: 'cwkb-field' },
+                h('span', { className: 'cwkb-field-label' }, t('docs.uploadQuestionCount')),
+                h('input', {
+                  className: 'cwkb-input cwkb-upload-count',
+                  type: 'number',
+                  min: '1',
+                  max: '10',
+                  value: uploadConfig.values.questionCount ?? 3,
+                  onChange: event => changeUploadConfig('questionCount', Number(event.target.value)),
+                }),
+              ),
+              h('label', { className: 'cwkb-upload-check' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: uploadConfig.values.ocr === true,
+                  onChange: event => changeUploadConfig('ocr', event.target.checked === true),
+                }),
+                h('span', null, t('docs.uploadOcr')),
+              ),
+              h('label', { className: 'cwkb-upload-check' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: uploadConfig.values.asr === true,
+                  onChange: event => changeUploadConfig('asr', event.target.checked === true),
+                }),
+                h('span', null, t('docs.uploadAsr')),
+              ),
+            ),
+            h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigHint')),
+          ),
+          h('section', { className: 'cwkb-upload-section' },
+            h('h4', { className: 'cwkb-section-title' }, t('docs.uploadTags')),
+            tags.length === 0
+              ? h(Notice, null, t('docs.uploadNoTags'))
+              : h('div', { className: 'cwkb-tag-list' },
+                tags.map(tag => h('label', { key: tag.id, className: 'cwkb-tag-item' },
+                  h('input', {
+                    type: 'checkbox',
+                    checked: uploadTagChoice.includes(tag.id),
+                    onChange: () => setUploadTagChoice(current => (current.includes(tag.id)
+                      ? current.filter(id => id !== tag.id)
+                      : current.concat(tag.id))),
+                  }),
+                  h('span', null, tag.name),
+                  h('span', { className: 'cwkb-panel-spacer' }),
+                  h('span', { className: 'cwkb-row-meta' }, `${tag.knowledgeCount ?? 0}`),
+                ))),
+            h('p', { className: 'cwkb-hint' }, t('docs.uploadTagsHint')),
+          ),
+          )
+          : null,
         modal === 'url'
           ? h(PanelModal, {
             title: t('docs.urlTitle'),
@@ -2593,15 +5284,88 @@ window.__ModuleLoader__.load({
       )
     }
     
-    /** The file badge of one document: its extension on a coloured card. */
+    /** The file badge of one document: a page in the colour of its type. */
     function FileIcon(props) {
-      const type = props?.fileType ?? ''
-      return h('span', { className: 'cwkb-file-icon', 'data-kind': fileKind(type) }, fileBadge(type))
+      return h(FileTypeIcon, { fileType: props?.fileType, size: props?.size })
+    }
+    
+    /** The glyph that carries a notice's tone, so the tone is not colour alone. */
+    const NOTICE_ICONS = {
+      error: 'circleAlert',
+      warning: 'triangleAlert',
+      success: 'circleCheck',
+      info: 'info',
     }
     
     /** A short notice used for empty and error states. */
     function Notice(props) {
-      return h('div', { className: 'cwkb-notice', 'data-kind': props?.kind ?? 'info' }, props?.children)
+      const kind = props?.kind ?? 'info'
+      return h('div', { className: 'cwkb-notice', 'data-kind': kind },
+        h(Icon, { name: NOTICE_ICONS[kind] ?? 'info', size: 15, className: 'cwkb-notice-icon' }),
+        props?.children)
+    }
+    
+    /** The glyph of an empty state, from the icon set. */
+    function EmptyGlyph(props) {
+      // The empty states speak of a "document"; the icon set calls that glyph
+      // "file", so the name is translated here rather than duplicated there.
+      const kind = props?.kind ?? 'folder'
+      return h(Icon, { name: kind === 'document' ? 'file' : kind, size: 20 })
+    }
+    
+    /**
+     * An empty state: the glyph of what is missing, a line that names it and a
+     * hint that says what to do next. A blank screen leaves the user guessing.
+     * @param {object} props - the component's properties.
+     * @returns {object} the React element of the empty state.
+     */
+    function EmptyState(props) {
+      const { kind, title, hint, action } = props
+      return h('div', { className: 'cwkb-empty' },
+        h('span', { className: 'cwkb-empty-icon' }, h(EmptyGlyph, { kind })),
+        h('span', { className: 'cwkb-empty-title' }, title),
+        hint ? h('span', { className: 'cwkb-empty-hint' }, hint) : null,
+        action ?? null,
+      )
+    }
+    
+    /**
+     * The placeholder cards of the folder list, shown while it is still loading.
+     * They are shaped like the real cards, so the layout does not jump when the
+     * knowledge bases arrive.
+     * @param {object} props - the component's properties; `count` is the number of
+     * placeholders to draw.
+     * @returns {object} the React element of the placeholders.
+     */
+    function KnowledgeBaseSkeletons(props) {
+      const count = typeof props?.count === 'number' ? props.count : 6
+      return h('div', { className: 'cwkb-kb-grid', 'aria-hidden': 'true' },
+        Array.from({ length: count }, (unused, index) => h('div', { key: index, className: 'cwkb-skeleton-card' },
+          h('span', { className: 'cwkb-skeleton cwkb-skeleton-head' }),
+          h('span', { className: 'cwkb-skeleton cwkb-skeleton-line' }),
+          h('span', { className: 'cwkb-skeleton cwkb-skeleton-line' }),
+          h('span', { className: 'cwkb-skeleton cwkb-skeleton-foot' }),
+        )),
+      )
+    }
+    
+    /**
+     * The placeholder rows of the document list, shown while it is still loading.
+     * @param {object} props - the component's properties; `count` is the number of
+     * placeholders to draw.
+     * @returns {object} the React element of the placeholders.
+     */
+    function DocumentSkeletons(props) {
+      const count = typeof props?.count === 'number' ? props.count : 6
+      return h('div', { 'aria-hidden': 'true' },
+        Array.from({ length: count }, (unused, index) => h('div', { key: index, className: 'cwkb-skeleton-row' },
+          h('span', { className: 'cwkb-skeleton cwkb-skeleton-icon' }),
+          h('span', { className: 'cwkb-skeleton-main' },
+            h('span', { className: 'cwkb-skeleton cwkb-skeleton-line' }),
+            h('span', { className: 'cwkb-skeleton cwkb-skeleton-line' }),
+          ),
+        )),
+      )
     }
     
     /**
@@ -2618,10 +5382,11 @@ window.__ModuleLoader__.load({
             h('h3', { className: 'cwkb-modal-title' }, title),
             h('button', {
               type: 'button',
-              className: 'cwkb-panel-button',
+              className: 'cwkb-panel-button cwkb-modal-close',
               title: props.t?.('common.close'),
+              'aria-label': props.t?.('common.close'),
               onClick: onClose,
-            }, '×'),
+            }, h(Icon, { name: 'close', size: 15 })),
           ),
           h('div', { className: 'cwkb-modal-body' }, children),
           footer ? h('div', { className: 'cwkb-modal-foot' }, footer) : null,
@@ -2638,12 +5403,14 @@ window.__ModuleLoader__.load({
             className: 'cwkb-panel-button',
             title: t('kb.back'),
             onClick: onBack,
-          }, `‹ ${t('kb.back')}`)
+          }, h(Icon, { name: 'chevronLeft', size: 15 }), t('kb.back'))
           : null,
-        h('h2', { className: 'cwkb-panel-title' }, base ? (base.name || base.id) : t('panel.label')),
+        // With a knowledge base open the picker is the heading: a second copy of
+        // the same name next to it only crowds the row.
+        base ? null : h('h2', { className: 'cwkb-panel-title' }, t('panel.label')),
         base
           ? h('select', {
-            className: 'cwkb-panel-select',
+            className: 'cwkb-panel-select cwkb-panel-select-heading',
             value: baseId,
             'aria-label': t('header.base'),
             onChange: event => onBaseChange(event.target.value),
@@ -2660,28 +5427,16 @@ window.__ModuleLoader__.load({
         h('span', { className: 'cwkb-panel-spacer' }),
         h('button', {
           type: 'button',
-          className: 'cwkb-panel-button',
+          className: 'cwkb-panel-button cwkb-panel-button-ghost',
           disabled: loading,
           onClick: onRefresh,
-        }, t('header.refresh')),
+        }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
       )
     }
     
     /** The folder glyph of a knowledge base card. */
     function FolderIcon(props) {
-      return h('svg', {
-        className: 'cwkb-kb-icon',
-        viewBox: '0 0 24 24',
-        width: props?.size ?? 22,
-        height: props?.size ?? 22,
-        'aria-hidden': 'true',
-      }, h('path', {
-        d: 'M3 6.8A1.8 1.8 0 0 1 4.8 5h3.9c.5 0 1 .2 1.3.6l1.1 1.1c.3.4.8.6 1.3.6h6.8A1.8 1.8 0 0 1 21 9.1v8.1a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 17.2V6.8Z',
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: '1.4',
-        strokeLinejoin: 'round',
-      }))
+      return h(Icon, { name: 'folder', size: props?.size ?? 20 })
     }
     
     /** The capability badges of one knowledge base. */
@@ -2718,10 +5473,14 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'cwkb-panel-button cwkb-panel-button-primary',
             onClick: onCreate,
-          }, `+ ${t('kb.new')}`),
+          }, h(Icon, { name: 'plus', size: 15 }), t('kb.new')),
         ),
         list.length === 0
-          ? h('div', { className: 'cwkb-center' }, t('kb.empty'))
+          ? h(EmptyState, {
+            kind: 'folder',
+            title: t('kb.empty'),
+            hint: needle === '' ? t('kb.emptyHint') : null,
+          })
           : h('div', { className: 'cwkb-kb-grid' },
             list.map(base => h('div', {
               key: base.id,
@@ -2734,10 +5493,13 @@ window.__ModuleLoader__.load({
                 onClick: () => onOpen(base.id),
               },
                 h('div', { className: 'cwkb-kb-card-head' },
-                  h(FolderIcon, null),
+                  h('span', { className: 'cwkb-kb-icon-tile' }, h(FolderIcon, { size: 18 })),
                   h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
                 ),
                 h('div', { className: 'cwkb-kb-desc' }, base.description || t('kb.noDescription')),
+                (base.embeddingModelId ?? '') === ''
+                  ? h('div', { className: 'cwkb-kb-warn' }, t('kb.modelMissingShort'))
+                  : null,
                 h('div', { className: 'cwkb-kb-meta' },
                   h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
                   h('span', { className: 'cwkb-panel-spacer' }),
@@ -2752,10 +5514,58 @@ window.__ModuleLoader__.load({
                   event.stopPropagation()
                   onAction?.(base)
                 },
-              }, '⋯'),
+              }, h(Icon, { name: 'more', size: 16 })),
             )),
           ),
       )
+    }
+    
+    /**
+     * The storage quota of the workspace, pinned to the bottom of the panel.
+     *
+     * The quota lives on the service: it reports how much of the workspace
+     * allowance the documents already take, which the panel cannot work out from
+     * the document list alone.
+     * @param {object} props - the component's props.
+     * @returns {object} the rendered footer.
+     */
+    function UsageFooter(props) {
+      const { revision, t } = props
+      const [account, setAccount] = useState(null)
+      const [failed, setFailed] = useState(false)
+      useEffect(() => {
+        let live = true
+        bridgeRead('account', {})
+          .then(value => {
+            if (!live)
+              return
+            setAccount(value?.account ?? null)
+            setFailed(false)
+          })
+          .catch(() => {
+            if (live)
+              setFailed(true)
+          })
+        return () => {
+          live = false
+        }
+      }, [revision])
+      if (failed)
+        return h('div', { className: 'cwkb-panel-footer' },
+          h('span', { className: 'cwkb-foot-label' }, t('kb.quota', '空间额度')),
+          h('span', { className: 'cwkb-hint' }, t('kb.quotaUnavailable', '暂时读不到额度')))
+      if (!account)
+        return null
+      const quota = Number(account.storageQuota) || 0
+      const used = Number(account.storageUsed) || 0
+      const percent = quota > 0 ? Math.min(100, Math.max(0, (used / quota) * 100)) : 0
+      return h('div', { className: 'cwkb-panel-footer' },
+        h('span', { className: 'cwkb-foot-label' }, t('kb.quota', '空间额度')),
+        h('span', { className: 'cwkb-foot-meter' },
+          h('span', { className: 'cwkb-foot-meter-fill', style: { width: `${percent.toFixed(1)}%` } })),
+        h('span', { className: 'cwkb-foot-value' }, `${formatSize(used)} / ${formatSize(quota)}`),
+        h('span', { className: 'cwkb-panel-spacer' }),
+        account.tenantName ? h('span', { className: 'cwkb-hint' }, account.tenantName) : null)
     }
     
     /** The tab row of the panel. */
@@ -2941,7 +5751,7 @@ window.__ModuleLoader__.load({
               ? h('span', { style: { marginLeft: 'auto' } }, `${stats.total_links} ${t('wiki.links')}`)
               : null,
           ),
-          h('div', { className: 'cwkb-filters' },
+          h('div', { className: 'cwkb-list-tools' },
             h('span', { className: 'cwkb-panel-spacer' }),
             h('button', {
               type: 'button',
@@ -2958,7 +5768,9 @@ window.__ModuleLoader__.load({
             error ? h(Notice, { kind: 'error' }, error) : null,
             !error && notice ? h(Notice, null, notice) : null,
             !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
-            !error && !loading && list.length === 0 ? h(Notice, null, t('wiki.empty')) : null,
+            !error && !loading && list.length === 0
+              ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+              : null,
             list.map(item => h('button', {
               key: item.slug,
               type: 'button',
@@ -2972,7 +5784,7 @@ window.__ModuleLoader__.load({
             }),
             h('span', { className: 'cwkb-row-main' },
               h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
-              h('span', { className: 'cwkb-row-meta' }, `${item.pageType} · ${item.slug}`),
+              h('span', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, item.pageType)),
             ),
             )),
           ),
@@ -3000,7 +5812,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
                 h('div', { style: { minWidth: 0 } },
                   h('h3', { className: 'cwkb-detail-title' }, selected.title || selected.slug),
-                  h('div', { className: 'cwkb-row-meta' }, `${selected.pageType} · ${selected.slug}`),
+                  h('div', { className: 'cwkb-row-meta' }, [wikiTypeLabel(t, selected.pageType), selected.slug].filter(Boolean).join(' · ')),
                 ),
                 h('div', { className: 'cwkb-detail-actions' },
                   h('button', {
@@ -3060,7 +5872,7 @@ window.__ModuleLoader__.load({
                 )
                 : null,
               !index?.intro && (!index?.groups || index.groups.length === 0)
-                ? h('div', { className: 'cwkb-center' }, t('wiki.noSelection'))
+                ? h(EmptyState, { kind: 'document', title: t('wiki.noSelection') })
                 : null,
             ),
         ),
@@ -3569,7 +6381,8 @@ window.__ModuleLoader__.load({
             className: 'cwkb-panel-button',
             onClick: () => simApi.current?.reheat?.(),
           }, t('graph.relayout')),
-          h('span', { className: 'cwkb-row-meta' }, t('graph.hint')),
+          h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
+            `${t('graph.nodes', { count: shown.length })} ﾷ ${t('graph.edges', { count: shownEdges.length })}`),
         ),
         error
           ? h(Notice, { kind: 'error' }, error)
@@ -3583,14 +6396,10 @@ window.__ModuleLoader__.load({
             (entity.entities ?? []).map(item => h('div', { key: item.id, className: 'cwkb-row-meta' }, `${item.name} · ${item.knowledge_id ?? ''}`)),
           )
           : null,
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 16px' } },
-          h('span', { className: 'cwkb-row-meta' }, t('graph.nodes', { count: shown.length })),
-          h('span', { className: 'cwkb-row-meta' }, t('graph.edges', { count: shownEdges.length })),
-        ),
         loading
           ? h('div', { className: 'cwkb-center' }, t('common.loading'))
           : shown.length === 0
-            ? h('div', { className: 'cwkb-center' }, t('graph.empty'))
+            ? h(EmptyState, { kind: 'search', title: t('graph.empty') })
             : h(GraphCanvas, {
               nodes: shown,
               edges: shownEdges,
@@ -3604,6 +6413,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'cwkb-graph-dot', style: { background: typeColor(type) } }),
             h('span', null, t(`graph.legend.${type}`)),
           )),
+          h('span', { className: 'cwkb-row-meta cwkb-graph-hint' }, t('graph.hint')),
         ),
       )
     }
@@ -3692,7 +6502,9 @@ window.__ModuleLoader__.load({
         ),
         error ? h(Notice, { kind: 'error' }, error) : null,
         loading && list.length === 0 ? h(Notice, null, t('gallery.loading')) : null,
-        !loading && list.length === 0 ? h(Notice, null, t('gallery.empty')) : null,
+        !loading && list.length === 0
+          ? h(EmptyState, { kind: 'image', title: t('gallery.empty') })
+          : null,
         h('div', { className: 'cwkb-gallery' },
           list.map(image => h('button', {
             key: image.id,
@@ -3730,6 +6542,192 @@ window.__ModuleLoader__.load({
     }
     
     /**
+     * The panel's answer to a service it cannot reach.
+     *
+     * An unreachable service is the one failure the user cannot fix from where
+     * they are standing, so this state does more than report it: it names the
+     * likely cause, offers to try again, and opens the connection form right here
+     * instead of sending the user off to hunt for the settings window. The raw
+     * message is kept, in a monospace block, because it is what makes a bug report
+     * useful.
+     * @param {object} props - `message` is the failure, `onRetry` tries again,
+     * `onConfigure` opens the connection form, `retrying` disables the retry.
+     * @returns {object} the rendered state.
+     */
+    function ConnectionError(props) {
+      const { message, onRetry, onConfigure, retrying, t } = props
+      return h('div', { className: 'cwkb-conn' },
+        h('div', { className: 'cwkb-conn-icon' }, h(Icon, { name: 'wifiOff', size: 22 })),
+        h('h3', { className: 'cwkb-conn-title' }, t('conn.title')),
+        h('p', { className: 'cwkb-conn-hint' }, t('conn.hint')),
+        message ? h('pre', { className: 'cwkb-conn-detail' }, message) : null,
+        h('div', { className: 'cwkb-conn-actions' },
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            disabled: retrying === true,
+            onClick: onRetry,
+          },
+          h(Icon, { name: 'refresh', size: 14 }),
+          retrying === true ? t('common.loading') : t('common.retry')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-primary',
+            onClick: onConfigure,
+          }, h(Icon, { name: 'settings', size: 14 }), t('conn.configure'))),
+      )
+    }
+    
+    /**
+     * The connection form, opened from the panel when the service is unreachable.
+     *
+     * It writes the same two fields the plugin's settings page writes — the
+     * service address and the API key — through the same host config service, so
+     * there is one source of truth and no second place for a key to be typed. The
+     * key is write-only: the form says whether one is set, never what it is.
+     * @param {object} props - `ctx` is the browser context, `onClose` dismisses
+     * the dialog, `onSaved` runs after a successful save, `t` translates.
+     * @returns {object} the rendered dialog.
+     */
+    function ConnectionDialog(props) {
+      const { ctx, onClose, onSaved, t } = props
+      const [baseUrl, setBaseUrl] = useState('')
+      const [apiKey, setApiKey] = useState('')
+      const [keyIsSet, setKeyIsSet] = useState(false)
+      const [clearKey, setClearKey] = useState(false)
+      const [busy, setBusy] = useState(false)
+      const [message, setMessage] = useState(null)
+      const [revision, setRevision] = useState(null)
+    
+      useEffect(() => {
+        let off
+        try {
+          const form = ctx?.configForms?.get?.(NS)
+          if (!form)
+            return undefined
+          const read = () => {
+            const snapshot = form.getSnapshot()
+            setRevision(snapshot?.revision ?? null)
+            setBaseUrl(String(snapshot?.value?.baseUrl ?? ''))
+          }
+          read()
+          off = form.subscribe?.(read)
+        }
+        catch {
+          // A form that is not ready yet leaves the fields empty; the user can
+          // still type an address and save it.
+        }
+        return () => {
+          if (typeof off === 'function')
+            off()
+        }
+      }, [ctx])
+    
+      useEffect(() => {
+        try {
+          const view = ctx?.configForms?.describe?.().getSnapshot()?.view
+          const secrets = view?.namespaces?.find(entry => entry.ns === NS)?.secrets
+          const entry = Array.isArray(secrets)
+            ? secrets.find(item => Array.isArray(item.path) && item.path[0] === 'apiKey')
+            : null
+          setKeyIsSet(entry?.set === true)
+        }
+        catch {
+          // Without the mirror the form simply does not claim a key is set.
+        }
+      }, [ctx])
+    
+      const save = async () => {
+        const address = baseUrl.trim()
+        if (address === '') {
+          setMessage({ kind: 'err', text: t('settings.err.baseUrlEmpty') })
+          return
+        }
+        if (!/^https?:\/\/.+/i.test(address)) {
+          setMessage({ kind: 'err', text: t('settings.err.baseUrlInvalid') })
+          return
+        }
+        const ops = [{ op: 'set', path: ['baseUrl'], value: address }]
+        if (clearKey)
+          ops.push({ op: 'unset', path: ['apiKey'] })
+        else if (apiKey.trim() !== '')
+          ops.push({ op: 'set', path: ['apiKey'], value: apiKey.trim() })
+        setBusy(true)
+        try {
+          const form = ctx?.configForms?.get?.(NS)
+          if (!form)
+            throw new Error(t('settings.loadError'))
+          const ok = await form.mutate(ops, revision)
+          if (!ok)
+            throw new Error(t('conn.saveFailed'))
+          setApiKey('')
+          setClearKey(false)
+          onSaved?.()
+          onClose?.()
+        }
+        catch (failure) {
+          setMessage({ kind: 'err', text: failure?.message ?? String(failure) })
+        }
+        finally {
+          setBusy(false)
+        }
+      }
+    
+      return h(PanelModal, {
+        title: t('conn.dialogTitle'),
+        onClose,
+        t,
+        footer: h(React.Fragment, null,
+          message ? h('span', { className: 'cwkb-message', 'data-kind': message.kind === 'err' ? 'err' : 'ok' }, message.text) : null,
+          h('div', { className: 'cwkb-modal-actions' },
+            h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.cancel')),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button cwkb-panel-button-primary',
+              disabled: busy,
+              onClick: save,
+            }, busy ? t('common.loading') : t('conn.saveAndRetry'))),
+        ),
+      },
+      h('div', { className: 'cwkb-conn-form' },
+        h('label', { className: 'cwkb-field' },
+          h('span', { className: 'cwkb-field-label' }, t('settings.field.baseUrl')),
+          h('input', {
+            className: 'cwkb-input',
+            type: 'url',
+            inputMode: 'url',
+            spellCheck: false,
+            autoComplete: 'off',
+            placeholder: 'http://127.0.0.1:8080',
+            value: baseUrl,
+            onChange: event => setBaseUrl(event.target.value),
+          }),
+          h('span', { className: 'cwkb-hint' }, t('settings.field.baseUrlHint'))),
+        h('label', { className: 'cwkb-field' },
+          h('span', { className: 'cwkb-field-label' }, t('settings.field.apiKey')),
+          h('input', {
+            className: 'cwkb-input',
+            type: 'password',
+            autoComplete: 'off',
+            placeholder: keyIsSet ? t('settings.field.apiKeySetPlaceholder') : t('settings.field.apiKeyPlaceholder'),
+            value: apiKey,
+            onChange: event => setApiKey(event.target.value),
+          }),
+          h('span', { className: 'cwkb-hint' }, keyIsSet ? t('settings.field.apiKeySet') : t('settings.field.apiKeyUnset'))),
+        keyIsSet
+          ? h('label', { className: 'cwkb-upload-check' },
+              h('input', {
+                type: 'checkbox',
+                className: 'cwkb-check',
+                checked: clearKey,
+                onChange: event => setClearKey(event.target.checked),
+              }),
+              h('span', null, t('conn.clearKey')))
+          : null,
+      ))
+    }
+    
+    /**
      * The panel page: the global panel the sidebar entry opens.
      * @param {object} props - the panel's own props; `t` translates its copy.
      * @returns {object} the rendered panel.
@@ -3753,6 +6751,10 @@ window.__ModuleLoader__.load({
       const [kbError, setKbError] = useState('')
       /** The document another tab asked the documents tab to open. */
       const [focusId, setFocusId] = useState('')
+      /** The repair of a knowledge base that has no embedding model is running. */
+      const [repairing, setRepairing] = useState(false)
+      /** The connection form is open, which the unreachable state offers. */
+      const [connOpen, setConnOpen] = useState(false)
     
       // A language switch must repaint the panel's copy.
       useEffect(() => {
@@ -3805,6 +6807,40 @@ window.__ModuleLoader__.load({
         setBaseId('')
         setSearch('')
       }
+      /**
+       * A knowledge base without an embedding model cannot parse a single
+       * document. The repair takes the embedding model the service offers, writes
+       * it to the base and rebuilds the index, so the documents that failed
+       * earlier are parsed again.
+       */
+      const repairBase = async () => {
+        if (repairing || base === null)
+          return
+        setRepairing(true)
+        setKbError('')
+        try {
+          const value = await bridgeRead('models', {})
+          const models = Array.isArray(value?.models) ? value.models : []
+          const embedding = models.find(model => String(model?.type ?? '').toLowerCase() === 'embedding')
+          if (!embedding)
+            throw new Error(t('kb.noEmbeddingModel'))
+          await bridgeRead('knowledge-base-update', {
+            knowledgeBaseId: base.id,
+            name: base.name,
+            description: base.description ?? '',
+            embeddingModelId: embedding.id,
+          })
+          await bridgeRead('knowledge-base-rebuild', { knowledgeBaseId: base.id })
+          setKbNotice(t('kb.modelsRepaired'))
+          setRevision(current => current + 1)
+        }
+        catch (failure) {
+          setKbError(failure?.message ?? String(failure))
+        }
+        finally {
+          setRepairing(false)
+        }
+      }
     
       return h('div', { className: 'cwkb-panel' },
         h(PanelHeader, {
@@ -3820,29 +6856,55 @@ window.__ModuleLoader__.load({
           searchPlaceholder,
           t,
         }),
-        base === null ? null : h(PanelTabs, { tab, onTab: setTab, t }),
+        base === null || error ? null : h(PanelTabs, { tab, onTab: setTab, t }),
         error
-          ? h(Notice, { kind: 'error' }, `${t('error.title')}: ${error}`)
-          : null,
-        kbNotice ? h(Notice, null, kbNotice) : null,
-        kbError ? h(Notice, { kind: 'error' }, kbError) : null,
-        bases === null
-          ? h('div', { className: 'cwkb-center' }, t('common.loading'))
-          : base === null
-            ? h(KnowledgeBaseGrid, {
-              bases: bases ?? [],
-              keyword: search,
-              onOpen: openBase,
-              onCreate: () => {
-                setKbTarget(null)
-                setKbAction('create')
-              },
-              onAction: target => {
-                setKbTarget(target)
-                setKbAction('manage')
-              },
+          ? h(ConnectionError, {
+              message: error,
+              retrying: loading,
+              onRetry: () => setRevision(current => current + 1),
+              onConfigure: () => setConnOpen(true),
               t,
             })
+          : null,
+        connOpen
+          ? h(ConnectionDialog, {
+              ctx,
+              t,
+              onClose: () => setConnOpen(false),
+              onSaved: () => setRevision(current => current + 1),
+            })
+          : null,
+        !error && kbNotice ? h(Notice, null, kbNotice) : null,
+        !error && kbError ? h(Notice, { kind: 'error' }, kbError) : null,
+        !error && base !== null && !base.embeddingModelId
+          ? h(Notice, { kind: 'error' },
+              h('span', null, `${t('kb.modelMissing')} `),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button',
+                disabled: repairing,
+                onClick: repairBase,
+              }, repairing ? t('common.loading') : t('kb.modelRepair')))
+          : null,
+        error
+          ? null
+          : bases === null
+          ? h(KnowledgeBaseSkeletons, { count: 6 })
+          : base === null
+            ? h(KnowledgeBaseGrid, {
+                bases: bases ?? [],
+                keyword: search,
+                onOpen: openBase,
+                onCreate: () => {
+                  setKbTarget(null)
+                  setKbAction('create')
+                },
+                onAction: target => {
+                  setKbTarget(target)
+                  setKbAction('manage')
+                },
+                t,
+              })
             : tab === 'docs'
               ? h(DocsTab, { base, search, focusId, t })
               : tab === 'wiki'
@@ -3894,6 +6956,7 @@ window.__ModuleLoader__.load({
             t,
           })
           : null,
+        h(UsageFooter, { revision, t }),
       )
     }
     
@@ -3907,6 +6970,71 @@ window.__ModuleLoader__.load({
      */
     
     /**
+     * The model kinds the panel offers.
+     *
+     * The service names its model types; the panel only needs to tell the
+     * embedding models (a base without one cannot parse a document) from the
+     * summary models (they write the knowledge base profile).
+     */
+    const EMBEDDING_MODEL_TYPES = ['embedding']
+    const SUMMARY_MODEL_TYPES = ['knowledgeqa', 'llm', 'chatcompletion', 'summary', 'knowledge-qa']
+    
+    /**
+     * Pick the models of one kind out of the service list.
+     * @param {Array<object>} models - the models the service offered.
+     * @param {string[]} kinds - the model types to accept.
+     * @returns {Array<object>} the matching models.
+     */
+    function modelsOfKind(models, kinds) {
+      return models.filter(model => kinds.includes(String(model?.type ?? '').toLowerCase()))
+    }
+    
+    /**
+     * The two model pickers a knowledge base needs.
+     * @param {object} props - the pickers' own props.
+     * @returns {object} the rendered fields.
+     */
+    function ModelFields(props) {
+      const { models, embeddingModelId, onEmbeddingChange, summaryModelId, onSummaryChange, error, t } = props
+      const embeddingModels = modelsOfKind(models, EMBEDDING_MODEL_TYPES)
+      const summaryModels = modelsOfKind(models, SUMMARY_MODEL_TYPES)
+      if (error !== '')
+        return h(Notice, { kind: 'error' }, error)
+      if (embeddingModels.length === 0 && summaryModels.length === 0)
+        return h(Notice, { kind: 'error' }, t('kb.modelsUnavailable'))
+      return h(React.Fragment, null,
+        h('label', { className: 'cwkb-field' },
+          h('span', { className: 'cwkb-field-label' }, t('kb.embeddingModel')),
+          h('select', {
+            className: 'cwkb-select',
+            value: embeddingModelId,
+            onChange: event => onEmbeddingChange(event.target.value),
+          },
+          embeddingModels.length === 0
+            ? h('option', { value: '' }, t('kb.noEmbeddingModel'))
+            : embeddingModels.map(model => h('option', { key: model.id, value: model.id },
+              model.display_name || model.name)),
+          ),
+          h('span', { className: 'cwkb-hint' }, t('kb.embeddingModelHint')),
+        ),
+        summaryModels.length === 0
+          ? null
+          : h('label', { className: 'cwkb-field' },
+            h('span', { className: 'cwkb-field-label' }, t('kb.summaryModel')),
+            h('select', {
+              className: 'cwkb-select',
+              value: summaryModelId,
+              onChange: event => onSummaryChange(event.target.value),
+            },
+            h('option', { value: '' }, t('kb.noSummaryModel')),
+            summaryModels.map(model => h('option', { key: model.id, value: model.id },
+              model.display_name || model.name)),
+            ),
+          ),
+      )
+    }
+    
+    /**
      * The dialog that creates a knowledge base and the one that manages an
      * existing one.
      * @param {object} props - the dialog's own props.
@@ -3918,20 +7046,50 @@ window.__ModuleLoader__.load({
       const [description, setDescription] = useState(base?.description ?? '')
       const [busy, setBusy] = useState(false)
       const [confirmDelete, setConfirmDelete] = useState(false)
+      const [models, setModels] = useState([])
+      const [modelsError, setModelsError] = useState('')
+      const [embeddingModelId, setEmbeddingModelId] = useState(base?.embeddingModelId ?? '')
+      const [summaryModelId, setSummaryModelId] = useState(base?.summaryModelId ?? '')
+    
+      // The service holds the models; the browser cannot reach it, so the host
+      // hands the list over when the dialog opens.
+      useEffect(() => {
+        let alive = true
+        bridgeRead('models', {})
+          .then(value => {
+            if (!alive)
+              return
+            const list = Array.isArray(value?.models) ? value.models : []
+            setModels(list)
+            const embedding = modelsOfKind(list, EMBEDDING_MODEL_TYPES)[0]
+            const summary = modelsOfKind(list, SUMMARY_MODEL_TYPES)[0]
+            setEmbeddingModelId(current => (current === '' && embedding ? embedding.id : current))
+            setSummaryModelId(current => (current === '' && summary ? summary.id : current))
+          })
+          .catch(failure => {
+            if (alive)
+              setModelsError(failure?.message ?? String(failure))
+          })
+        return () => {
+          alive = false
+        }
+      }, [])
     
       /**
        * Run one knowledge base operation and report the outcome.
        * @param {string} endpoint - the bridge endpoint.
        * @param {object} body - the request payload.
        * @param {string} note - the message shown when it worked.
+       * @param {Function} [follow] - runs after the operation and may add a note.
        */
-      const run = (endpoint, body, note) => {
+      const run = (endpoint, body, note, follow) => {
         setBusy(true)
         onError?.('')
         bridgeRead(endpoint, body)
-          .then(() => {
+          .then(value => (follow ? follow(value) : null))
+          .then(extra => {
             setBusy(false)
-            onDone?.(note)
+            onDone?.(extra?.note ?? note)
           })
           .catch(failure => {
             setBusy(false)
@@ -3945,9 +7103,19 @@ window.__ModuleLoader__.load({
           onError?.(t('kb.emptyName'))
           return
         }
+        // A base without an embedding model cannot parse a document, so a model
+        // must be picked whenever the service offers one. When the list itself
+        // is out of reach the base is still created, and the panel says later
+        // that it needs a model.
+        if (embeddingModelId.trim() === '' && modelsOfKind(models, EMBEDDING_MODEL_TYPES).length > 0) {
+          onError?.(t('kb.embeddingRequired'))
+          return
+        }
         run('knowledge-base-create', {
           name: title,
           description: description.trim() === '' ? undefined : description.trim(),
+          embeddingModelId,
+          summaryModelId: summaryModelId.trim() === '' ? undefined : summaryModelId,
         }, t('kb.created'))
       }
     
@@ -3957,11 +7125,23 @@ window.__ModuleLoader__.load({
           onError?.(t('kb.emptyName'))
           return
         }
+        const modelChanged = embeddingModelId !== (base?.embeddingModelId ?? '')
+          || summaryModelId !== (base?.summaryModelId ?? '')
         run('knowledge-base-update', {
           knowledgeBaseId: base.id,
           name: title,
           description: description.trim(),
-        }, t('kb.updated'))
+          embeddingModelId,
+          summaryModelId,
+        }, t('kb.updated'), () => {
+          if (!modelChanged)
+            return null
+          // A base that failed to parse needs a second pass over its documents
+          // before the new model can take effect.
+          return bridgeRead('knowledge-base-rebuild', { knowledgeBaseId: base.id })
+            .then(() => ({ note: t('kb.modelsRepaired') }))
+            .catch(() => null)
+        })
       }
     
       if (mode === 'create')
@@ -3997,6 +7177,15 @@ window.__ModuleLoader__.load({
             onChange: event => setDescription(event.target.value),
           }),
         ),
+        h(ModelFields, {
+          models,
+          embeddingModelId,
+          onEmbeddingChange: setEmbeddingModelId,
+          summaryModelId,
+          onSummaryChange: setSummaryModelId,
+          error: modelsError,
+          t,
+        }),
         )
     
       return h(PanelModal, {
@@ -4031,6 +7220,18 @@ window.__ModuleLoader__.load({
           onChange: event => setDescription(event.target.value),
         }),
       ),
+      (base?.embeddingModelId ?? '') === ''
+        ? h(Notice, { kind: 'error' }, t('kb.modelMissing'))
+        : null,
+      h(ModelFields, {
+        models,
+        embeddingModelId,
+        onEmbeddingChange: setEmbeddingModelId,
+        summaryModelId,
+        onSummaryChange: setSummaryModelId,
+        error: modelsError,
+        t,
+      }),
       h('div', { className: 'cwkb-kb-ops' },
         h('button', {
           type: 'button',
@@ -4169,53 +7370,146 @@ window.__ModuleLoader__.load({
      * "知识库", so this page only carries the connection settings.
      */
     
+    /**
+     * The settings form's own layout.
+     *
+     * Buttons, fields, chips, notices and cards come from the design system; this
+     * sheet only arranges them into a labelled form and supplies the two controls
+     * that exist nowhere else — the switch and the self-test report.
+     */
     const SETTINGS_CSS = `
-    .cwkb-page { width: 100%; box-sizing: border-box; margin: 0; padding: 4px 0 8px; color: var(--dsw-alias-label-primary); display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
-    .cwkb-page .cwkb-card { display: block; padding: 0; gap: 0; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-card-fill); overflow: hidden; }
-    .cwkb-page .cwkb-card-head { display: block; padding: 14px 16px 10px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-page .cwkb-card-title { margin: 0; padding: 0; border: 0; background: transparent; font-size: 14px; line-height: 20px; font-weight: 600; text-align: left; cursor: default; }
-    .cwkb-page .cwkb-card-desc { margin: 3px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
-    .cwkb-form { padding: 4px 16px 12px; }
-    .cwkb-page .cwkb-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; align-items: start; padding: 11px 0; border-bottom: .5px solid var(--dsw-alias-border-l2); }
+    .cwkb-page {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-3);
+      width: 100%;
+      margin: 0;
+      padding: 4px 0 var(--cwkb-s-2);
+      color: var(--cwkb-text);
+      font-family: var(--cwkb-font);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+    }
+    
+    /* A settings card is a section, not a hoverable tile: it does not react to the
+       pointer, and its head is separated from its body by a hairline. */
+    .cwkb-page .cwkb-card {
+      display: block;
+      gap: 0;
+      padding: 0;
+      border-radius: var(--cwkb-r-card);
+      overflow: hidden;
+    }
+    .cwkb-page .cwkb-card:hover { border-color: var(--cwkb-line); background: var(--cwkb-surface); }
+    .cwkb-page .cwkb-card-head {
+      display: block;
+      padding: var(--cwkb-s-4) var(--cwkb-s-4) var(--cwkb-s-3);
+      border-bottom: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-page .cwkb-card-title {
+      margin: 0;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-section);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-title);
+      white-space: normal;
+    }
+    .cwkb-page .cwkb-card-desc { margin: 4px 0 0; }
+    
+    .cwkb-form { padding: 0 var(--cwkb-s-4) var(--cwkb-s-3); }
+    
+    /* A labelled row: the label is a fixed column so a form of ten rows reads as
+       one table rather than as ten differently indented pairs. */
+    .cwkb-page .cwkb-row {
+      display: grid;
+      grid-template-columns: 136px minmax(0, 1fr);
+      gap: var(--cwkb-s-3);
+      align-items: start;
+      padding: var(--cwkb-s-3) 0;
+      border-bottom: 1px solid var(--cwkb-hairline);
+    }
     .cwkb-page .cwkb-row:last-child { border-bottom: 0; }
-    .cwkb-page .cwkb-label { color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 32px; }
-    .cwkb-control { min-width: 0; }
-    .cwkb-page .cwkb-input, .cwkb-page .cwkb-select { width: 100%; height: 32px; box-sizing: border-box; padding: 0 10px; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
-    .cwkb-page .cwkb-select { appearance: none; -webkit-appearance: none; padding: 0 30px 0 10px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2381858C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 12px 12px; }
-    .cwkb-page .cwkb-input:hover, .cwkb-page .cwkb-select:hover { background-color: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-page .cwkb-input:focus-visible, .cwkb-page .cwkb-select:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; border-color: var(--dsw-alias-state-business-primary); }
-    .cwkb-page .cwkb-hint { margin: 5px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
-    .cwkb-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 32px; cursor: pointer; }
-    .cwkb-switch-row span { color: var(--dsw-alias-label-primary); font-size: 13px; }
-    .cwkb-switch { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: var(--dsw-alias-border-l2); position: relative; cursor: pointer; transition: background .15s ease; flex: none; margin: 0; }
-    .cwkb-switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-bg-layer-1); top: 2px; left: 2px; transition: transform .15s ease, background .15s ease; box-shadow: var(--dsw-elevation-soft); }
-    .cwkb-switch:checked { background: var(--dsw-alias-state-business-primary); }
-    .cwkb-switch:checked::after { transform: translateX(16px); background: var(--dsw-alias-label-on-color); }
-    .cwkb-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 0; }
-    .cwkb-btn { height: 32px; padding: 0 14px; border: .5px solid transparent; border-radius: var(--dsw-radius-sm); font: inherit; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-    .cwkb-btn:disabled { cursor: not-allowed; opacity: .55; }
-    .cwkb-btn-primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); border-color: transparent; }
-    .cwkb-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
-    .cwkb-btn-ghost { border-color: var(--dsw-alias-border-l3); background: transparent; color: var(--dsw-alias-label-primary); }
-    .cwkb-btn-ghost:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-btn:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-    .cwkb-message { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; }
-    .cwkb-message[data-kind="ok"] { color: var(--dsw-alias-state-success-primary); }
-    .cwkb-message[data-kind="err"] { color: var(--dsw-alias-state-error-primary); }
-    .cwkb-alert { border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-2); padding: 12px 14px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
-    .cwkb-alert[data-kind="error"] { color: var(--dsw-alias-state-error-primary); }
-    .cwkb-summary { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--dsw-alias-label-secondary); }
-    .cwkb-page .cwkb-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: .5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: default; }
-    .cwkb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-secondary); flex: none; }
-    .cwkb-dot[data-state="ok"] { background: var(--dsw-alias-state-success-primary); }
-    .cwkb-dot[data-state="warn"] { background: var(--dsw-alias-state-warn-primary); }
-    @media (max-width: 640px) { .cwkb-page .cwkb-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } .cwkb-page .cwkb-label { line-height: 20px; } }
+    .cwkb-page .cwkb-label {
+      padding-top: 8px;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+    }
+    .cwkb-control { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .cwkb-page .cwkb-hint { margin: 0; }
+    
+    .cwkb-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--cwkb-s-4);
+      min-height: var(--cwkb-control-h);
+      cursor: pointer;
+    }
+    .cwkb-switch-row span { color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
+    .cwkb-switch {
+      position: relative;
+      flex: none;
+      width: 36px;
+      height: 20px;
+      margin: 0;
+      border: 0;
+      border-radius: var(--cwkb-r-pill);
+      background: var(--cwkb-line-strong);
+      appearance: none;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--dsw-alias-bg-layer-1);
+      box-shadow: var(--dsw-shadow-lv1);
+      transition: transform var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-switch:checked { background: var(--cwkb-accent); }
+    .cwkb-switch:checked::after { transform: translateX(16px); background: var(--cwkb-on-accent); }
+    .cwkb-switch:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 2px; }
+    
+    .cwkb-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cwkb-s-2); padding-top: 2px; }
+    .cwkb-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-meta);
+    }
+    .cwkb-asr-report {
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-inset);
+      color: var(--cwkb-text-2);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-meta);
+      line-height: var(--cwkb-lh-ui);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    
+    @media (max-width: 640px) {
+      .cwkb-page .cwkb-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+      .cwkb-page .cwkb-label { padding-top: 0; }
+    }
     `
     
     /** Inject the settings styles once, tagged for the plugin's own teardown. */
     function installSettingsStyles() {
       if (typeof document === 'undefined')
         return
+      installDesignStyles()
       const tagId = `${NS}/settings.css`
       if (document.querySelector(`style[data-plugin-css="${tagId}"]`))
         return
@@ -4310,6 +7604,20 @@ window.__ModuleLoader__.load({
       chatTimeoutMs: '300000',
       resourceUrls: 'handle',
       toolPrefix: 'cntokenworld_kb',
+      // The speech recognition service is optional: the microphone button stays
+      // inactive until the address is filled in and the feature is switched on.
+      asrEnabled: false,
+      asrUrl: '',
+      asrMode: '2pass',
+      asrHotwords: '',
+      asrLanguage: 'zh',
+      // The meeting recorder's speaker-separation service: a separate deployment
+      // that decodes the whole recording at once and attributes sentences to
+      // speakers. Off until the address is filled in.
+      asrMeetingEnabled: false,
+      asrMeetingUrl: '',
+      asrMeetingHotwords: '',
+      asrMeetingLanguage: 'zh',
     }
     
     /** Read a text field, falling back to the shipped default. */
@@ -4333,6 +7641,17 @@ window.__ModuleLoader__.load({
         chatTimeoutMs: String(source.chatTimeoutMs ?? SETTINGS_DEFAULTS.chatTimeoutMs),
         resourceUrls: source.resourceUrls === 'public' ? 'public' : SETTINGS_DEFAULTS.resourceUrls,
         toolPrefix: settingsText(source.toolPrefix, SETTINGS_DEFAULTS.toolPrefix),
+        asrEnabled: source.asrEnabled === true,
+        asrUrl: settingsText(source.asrUrl, SETTINGS_DEFAULTS.asrUrl),
+        asrToken: '',
+        asrMode: ASR_MODES.includes(source.asrMode) ? source.asrMode : SETTINGS_DEFAULTS.asrMode,
+        asrHotwords: settingsText(source.asrHotwords, SETTINGS_DEFAULTS.asrHotwords),
+        asrLanguage: settingsText(source.asrLanguage, SETTINGS_DEFAULTS.asrLanguage),
+        asrMeetingEnabled: source.asrMeetingEnabled === true,
+        asrMeetingUrl: settingsText(source.asrMeetingUrl, SETTINGS_DEFAULTS.asrMeetingUrl),
+        asrMeetingToken: '',
+        asrMeetingHotwords: settingsText(source.asrMeetingHotwords, SETTINGS_DEFAULTS.asrMeetingHotwords),
+        asrMeetingLanguage: settingsText(source.asrMeetingLanguage, SETTINGS_DEFAULTS.asrMeetingLanguage),
       }
       for (const tool of TOOL_FIELDS)
         draft[tool.path] = tools[tool.path.slice('tools.'.length)] !== false
@@ -4367,6 +7686,17 @@ window.__ModuleLoader__.load({
       const [apiKeyInput, setApiKeyInput] = useState('')
       const [clearApiKey, setClearApiKey] = useState(false)
       const [secretSet, setSecretSet] = useState(false)
+      const [asrTokenInput, setAsrTokenInput] = useState('')
+      const [clearAsrToken, setClearAsrToken] = useState(false)
+      const [asrTokenSet, setAsrTokenSet] = useState(false)
+      const [asrMeetingSelftest, setAsrMeetingSelftest] = useState(null)
+      const [asrMeetingSelftesting, setAsrMeetingSelftesting] = useState(false)
+      const [asrMeetingReport, setAsrMeetingReport] = useState('')
+      const [asrMeetingTokenInput, setAsrMeetingTokenInput] = useState('')
+      const [clearAsrMeetingToken, setClearAsrMeetingToken] = useState(false)
+      const [asrMeetingTokenSet, setAsrMeetingTokenSet] = useState(false)
+      const [asrReport, setAsrReport] = useState('')
+      const [asrTesting, setAsrTesting] = useState(false)
       const [busy, setBusy] = useState(false)
       const [message, setMessage] = useState(null)
       const dirtyRef = useRef(dirty)
@@ -4404,8 +7734,11 @@ window.__ModuleLoader__.load({
           try {
             const view = forms.describe().getSnapshot()?.view
             const namespace = view?.namespaces?.find(entry => entry.ns === NS)
-            const secret = namespace?.secrets?.find(entry => Array.isArray(entry.path) && entry.path[0] === 'apiKey')
-            setSecretSet(secret?.set === true)
+            const secrets = Array.isArray(namespace?.secrets) ? namespace.secrets : []
+            const findSecret = (name) => secrets.find(entry => Array.isArray(entry.path) && entry.path[0] === name)
+            setSecretSet(findSecret('apiKey')?.set === true)
+            setAsrTokenSet(findSecret('asrToken')?.set === true)
+            setAsrMeetingTokenSet(findSecret('asrMeetingToken')?.set === true)
           }
           catch {
             // A missing mirror must not break the form.
@@ -4458,12 +7791,26 @@ window.__ModuleLoader__.load({
           errors.push(tx('settings.err.toolPrefix', '工具名前缀只能包含小写字母、数字和下划线，且以字母开头'))
         if (!TOOL_FIELDS.some(tool => draft?.[tool.path]))
           errors.push(tx('settings.err.noTool', '至少保留一个工具'))
+        if (draft?.asrEnabled === true) {
+          const asrUrl = String(draft?.asrUrl ?? '').trim()
+          if (asrUrl === '')
+            errors.push(tx('settings.err.asrUrlEmpty', '启用语音识别时必须填写识别服务地址'))
+          else if (!/^wss?:\/\/.+/i.test(asrUrl))
+            errors.push(tx('settings.err.asrUrlInvalid', '识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址'))
+        }
+        if (draft?.asrMeetingEnabled === true) {
+          const asrMeetingUrl = String(draft?.asrMeetingUrl ?? '').trim()
+          if (asrMeetingUrl === '')
+            errors.push(tx('settings.err.asrMeetingUrlEmpty', '启用会议识别时必须填写会议识别服务地址'))
+          else if (!/^wss?:\/\/.+/i.test(asrMeetingUrl))
+            errors.push(tx('settings.err.asrMeetingUrlInvalid', '会议识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址'))
+        }
         return errors
       }
       const buildOps = () => {
         const ops = []
         for (const key of dirty) {
-          if (key === 'apiKey')
+          if (key === 'apiKey' || key === 'asrToken' || key === 'asrMeetingToken')
             continue
           const value = draft?.[key]
           if (key === 'knowledgeBaseIds')
@@ -4472,6 +7819,8 @@ window.__ModuleLoader__.load({
             ops.push({ op: 'set', path: ['tools', key.slice('tools.'.length)], value: Boolean(value) })
           else if (NUMBER_FIELDS.includes(key))
             ops.push({ op: 'set', path: [key], value: Number(value) })
+          else if (key === 'asrEnabled')
+            ops.push({ op: 'set', path: [key], value: Boolean(value) })
           else
             ops.push({ op: 'set', path: [key], value: value ?? '' })
         }
@@ -4479,6 +7828,14 @@ window.__ModuleLoader__.load({
           ops.push({ op: 'unset', path: ['apiKey'] })
         else if (apiKeyInput.trim() !== '')
           ops.push({ op: 'set', path: ['apiKey'], value: apiKeyInput.trim() })
+        if (clearAsrToken)
+          ops.push({ op: 'unset', path: ['asrToken'] })
+        else if (asrTokenInput.trim() !== '')
+          ops.push({ op: 'set', path: ['asrToken'], value: asrTokenInput.trim() })
+        if (clearAsrMeetingToken)
+          ops.push({ op: 'unset', path: ['asrMeetingToken'] })
+        else if (asrMeetingTokenInput.trim() !== '')
+          ops.push({ op: 'set', path: ['asrMeetingToken'], value: asrMeetingTokenInput.trim() })
         return ops
       }
       const save = async () => {
@@ -4502,6 +7859,8 @@ window.__ModuleLoader__.load({
             setDirty([])
             setApiKeyInput('')
             setClearApiKey(false)
+            setAsrTokenInput('')
+            setClearAsrToken(false)
           }
           else {
             setMessage({ kind: 'err', text: tx('settings.conflict', '保存失败：配置已被其他窗口改动，请重试') })
@@ -4519,7 +7878,59 @@ window.__ModuleLoader__.load({
         setDirty([])
         setApiKeyInput('')
         setClearApiKey(false)
+        setAsrTokenInput('')
+        setClearAsrToken(false)
+        setAsrMeetingTokenInput('')
+        setClearAsrMeetingToken(false)
         setMessage(null)
+      }
+    
+      /** Check the meeting (speaker-separation) service on its own. */
+      const runAsrMeetingSelftest = async () => {
+        setAsrMeetingSelftesting(true)
+        setAsrMeetingReport(tx('settings.asrMeetingTesting', '正在自检…'))
+        const lines = []
+        try {
+          const value = await bridgeRead('meeting-selftest', { version: 'meeting' })
+          const host = value?.report ?? {}
+          lines.push(`${tx('settings.asrMeetingHost', '会议识别服务')}：${host.enabled === true ? tx('settings.asrMeetingOn', '已开启') : tx('settings.asrMeetingOff', '未开启')}`)
+          lines.push(`${tx('settings.asrMeetingAddress', '地址')}：${host.url === '' ? '—' : host.url}`)
+          if (host.urlProblem)
+            lines.push(`${tx('settings.asrMeetingAddressProblem', '地址问题')}：${host.urlProblem}`)
+          lines.push(`${tx('settings.asrMeetingConnection', '连接')}：${host.connected === true ? tx('settings.asrOk', '正常') : tx('settings.asrBad', '失败')}${host.detail ? `（${host.detail}）` : ''}`)
+        }
+        catch (error) {
+          lines.push(`${tx('settings.asrMeetingHost', '会议识别服务')}：${String(error?.message ?? error)}`)
+        }
+        setAsrMeetingReport(lines.join('\n'))
+        setAsrMeetingSelftesting(false)
+      }
+    
+      /** Check the recognition service and the browser's capture capability. */
+      const runAsrSelftest = async () => {
+        setAsrTesting(true)
+        setAsrReport(tx('settings.asrTesting', '正在自检…'))
+        const lines = []
+        try {
+          const value = await bridgeRead('meeting-selftest', {})
+          const host = value?.report ?? {}
+          lines.push(`${tx('settings.asrHost', '识别服务')}：${host.enabled === true ? tx('settings.asrOn', '已开启') : tx('settings.asrOff', '未开启')}`)
+          lines.push(`${tx('settings.asrAddress', '地址')}：${host.url === '' ? '—' : host.url}`)
+          if (host.urlProblem)
+            lines.push(`${tx('settings.asrAddressProblem', '地址问题')}：${host.urlProblem}`)
+          lines.push(`${tx('settings.asrConnection', '连接')}：${host.connected === true ? tx('settings.asrOk', '正常') : tx('settings.asrBad', '失败')}${host.detail ? `（${host.detail}）` : ''}`)
+        }
+        catch (error) {
+          lines.push(`${tx('settings.asrHost', '识别服务')}：${String(error?.message ?? error)}`)
+        }
+        const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+        lines.push(`${tx('settings.asrMic', '麦克风')}：${media !== undefined && typeof media.getUserMedia === 'function' ? tx('settings.asrAvailable', '可用') : tx('settings.asrMissing', '不可用')}`)
+        const audioContext = typeof window !== 'undefined' ? (window.AudioContext ?? window.webkitAudioContext) : undefined
+        lines.push(`${tx('settings.asrAudio', '音频引擎')}：${typeof audioContext === 'function' ? tx('settings.asrAvailable', '可用') : tx('settings.asrMissing', '不可用')}`)
+        const capture = typeof audioContext === 'function' && typeof audioContext.prototype?.createScriptProcessor === 'function'
+        lines.push(`${tx('settings.asrCapture', '采集接口')}：${capture ? tx('settings.asrAvailable', '可用') : tx('settings.asrMissing', '不可用')}`)
+        setAsrReport(lines.join('\n'))
+        setAsrTesting(false)
       }
     
       if (loadError)
@@ -4579,6 +7990,174 @@ window.__ModuleLoader__.load({
                 disabled: !writable,
                 placeholder: SETTINGS_DEFAULTS.tenantId,
                 onChange: event => update('tenantId', event.target.value),
+              }),
+            ),
+          ),
+        ),
+        h('section', { className: 'cwkb-card' },
+          h('div', { className: 'cwkb-card-head' },
+            h('h3', { className: 'cwkb-card-title' }, tx('settings.card.asr', '语音识别')),
+            h('p', { className: 'cwkb-card-desc' }, tx('settings.card.asrDesc', '会议录音的实时转写服务地址与凭据。凭据只写入本机配置，不会回显。')),
+            h(SettingsButton, { disabled: asrTesting, onClick: runAsrSelftest }, asrTesting ? tx('settings.asrTesting', '正在自检…') : tx('settings.asrSelftest', '自检识别服务')),
+            asrReport ? h('pre', { className: 'cwkb-asr-report' }, asrReport) : null,
+          ),
+          h('div', { className: 'cwkb-form' },
+            h(SettingsRow, { id: 'cwkb-asr-enabled', label: tx('settings.field.asrEnabled', '启用语音识别'), hint: tx('settings.field.asrEnabledHint', '关闭后，编辑器下方的麦克风按钮不可用。') },
+              h(SettingsSwitch, {
+                label: tx('settings.field.asrEnabled', '启用语音识别'),
+                checked: draft.asrEnabled,
+                disabled: !writable,
+                onChange: (value) => update('asrEnabled', value),
+              }),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-url', label: tx('settings.field.asrUrl', '识别服务地址'), hint: tx('settings.field.asrUrlHint', 'FunASR 在线服务的 WebSocket 地址，例如 wss://asr.example.com/ws。插件会把 http:// 改写为 ws://、https:// 改写为 wss://。') },
+              h('input', {
+                id: 'cwkb-asr-url',
+                className: 'cwkb-input',
+                type: 'text',
+                value: draft.asrUrl,
+                disabled: !writable,
+                placeholder: 'wss://asr.example.com/ws',
+                onChange: event => update('asrUrl', event.target.value),
+              }),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-token', label: tx('settings.field.asrToken', '访问令牌'), hint: asrTokenSet ? tx('settings.field.asrTokenSet', '已配置令牌。留空表示不修改，勾选右侧可清除。') : tx('settings.field.asrTokenUnset', '尚未配置令牌。留空表示不修改。') },
+              h('input', {
+                id: 'cwkb-asr-token',
+                className: 'cwkb-input',
+                type: 'password',
+                value: asrTokenInput,
+                disabled: !writable,
+                autoComplete: 'new-password',
+                placeholder: asrTokenSet ? tx('settings.field.asrTokenSetPlaceholder', '已配置（留空不修改）') : tx('settings.field.asrTokenPlaceholder', '输入访问令牌'),
+                onChange: event => {
+                  setAsrTokenInput(event.target.value)
+                  setClearAsrToken(false)
+                },
+              }),
+              h(SettingsSwitch, {
+                label: tx('settings.field.clearAsrToken', '清除已保存的令牌'),
+                checked: clearAsrToken,
+                disabled: !writable || !asrTokenSet,
+                onChange: (value) => {
+                  setClearAsrToken(value)
+                  if (value)
+                    setAsrTokenInput('')
+                },
+              }),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-mode', label: tx('settings.field.asrMode', '识别模式'), hint: tx('settings.field.asrModeHint', '2pass 边说边出字并在句尾纠错；online 只出实时字；offline 整段转写。') },
+              h('select', {
+                id: 'cwkb-asr-mode',
+                className: 'cwkb-select',
+                value: draft.asrMode,
+                disabled: !writable,
+                onChange: event => update('asrMode', event.target.value),
+              },
+              h('option', { value: '2pass' }, tx('settings.option.asrMode2pass', '2pass（实时 + 纠错）')),
+              h('option', { value: 'online' }, tx('settings.option.asrModeOnline', 'online（仅实时）')),
+              h('option', { value: 'offline' }, tx('settings.option.asrModeOffline', 'offline（整段）')),
+              ),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-hotwords', label: tx('settings.field.asrHotwords', '热词'), hint: tx('settings.field.asrHotwordsHint', '每行一个热词，可跟权重，例如「通义千问 20」。') },
+              h('textarea', {
+                id: 'cwkb-asr-hotwords',
+                className: 'cwkb-textarea',
+                value: draft.asrHotwords,
+                disabled: !writable,
+                rows: 3,
+                placeholder: '通义千问 20\n阿里云',
+                onChange: event => update('asrHotwords', event.target.value),
+              }),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-language', label: tx('settings.field.asrLanguage', '识别语种'), hint: tx('settings.field.asrLanguageHint', '按服务支持的语种填写，例如 zh 或 en。') },
+              h('input', {
+                id: 'cwkb-asr-language',
+                className: 'cwkb-input',
+                type: 'text',
+                value: draft.asrLanguage,
+                disabled: !writable,
+                placeholder: SETTINGS_DEFAULTS.asrLanguage,
+                onChange: event => update('asrLanguage', event.target.value),
+              }),
+            ),
+          ),
+        ),
+        // The meeting recorder's own service: a separate deployment that
+        // separates speakers. The recording version switch in the microphone
+        // panel offers the meeting version only while this is switched on.
+        h('section', { className: 'cwkb-card' },
+          h('div', { className: 'cwkb-card-head' },
+            h('h3', { className: 'cwkb-card-title' }, tx('settings.card.asrMeeting', '会议识别（说话人分离）')),
+            h('p', { className: 'cwkb-card-desc' }, tx('settings.card.asrMeetingDesc', '会议录音的说话人分离服务地址与凭据。录音结束后统一转写，按说话人区分发言。凭据只写入本机配置，不会回显。')),
+            h(SettingsButton, { disabled: asrMeetingSelftesting, onClick: runAsrMeetingSelftest }, asrMeetingSelftesting ? tx('settings.asrMeetingTesting', '正在自检…') : tx('settings.asrMeetingSelftest', '自检会议识别')),
+            asrMeetingReport ? h('pre', { className: 'cwkb-asr-report' }, asrMeetingReport) : null,
+          ),
+          h('div', { className: 'cwkb-form' },
+            h(SettingsRow, { id: 'cwkb-asr-meeting-enabled', label: tx('settings.field.asrMeetingEnabled', '启用会议识别'), hint: tx('settings.field.asrMeetingEnabledHint', '关闭后，录音版本里不能选择「会议录音」。') },
+              h(SettingsSwitch, {
+                label: tx('settings.field.asrMeetingEnabled', '启用会议识别'),
+                checked: draft.asrMeetingEnabled,
+                disabled: !writable,
+                onChange: (value) => update('asrMeetingEnabled', value),
+              }),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-meeting-url', label: tx('settings.field.asrMeetingUrl', '会议识别服务地址'), hint: tx('settings.field.asrMeetingUrlHint', '说话人分离服务的 WebSocket 地址，例如 wss://asr.example.com/meeting。插件会把 http:// 改写为 ws://、https:// 改写为 wss://。') },
+              h('input', {
+                id: 'cwkb-asr-meeting-url',
+                className: 'cwkb-input',
+                type: 'text',
+                value: draft.asrMeetingUrl,
+                disabled: !writable,
+                placeholder: 'wss://asr.example.com/meeting',
+                onChange: event => update('asrMeetingUrl', event.target.value),
+              }),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-meeting-token', label: tx('settings.field.asrMeetingToken', '访问令牌'), hint: asrMeetingTokenSet ? tx('settings.field.asrMeetingTokenSet', '已配置令牌。留空表示不修改，勾选右侧可清除。') : tx('settings.field.asrMeetingTokenUnset', '尚未配置令牌。留空表示不修改。') },
+              h('input', {
+                id: 'cwkb-asr-meeting-token',
+                className: 'cwkb-input',
+                type: 'password',
+                value: asrMeetingTokenInput,
+                disabled: !writable,
+                autoComplete: 'new-password',
+                placeholder: asrMeetingTokenSet ? tx('settings.field.asrMeetingTokenSetPlaceholder', '已配置（留空不修改）') : tx('settings.field.asrMeetingTokenPlaceholder', '输入访问令牌'),
+                onChange: event => {
+                  setAsrMeetingTokenInput(event.target.value)
+                  setClearAsrMeetingToken(false)
+                },
+              }),
+              h(SettingsSwitch, {
+                label: tx('settings.field.clearAsrMeetingToken', '清除已保存的令牌'),
+                checked: clearAsrMeetingToken,
+                disabled: !writable || !asrMeetingTokenSet,
+                onChange: (value) => {
+                  setClearAsrMeetingToken(value)
+                  if (value)
+                    setAsrMeetingTokenInput('')
+                },
+              }),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-meeting-hotwords', label: tx('settings.field.asrMeetingHotwords', '热词'), hint: tx('settings.field.asrMeetingHotwordsHint', '每行一个热词，可跟权重，例如「通义千问 20」。') },
+              h('textarea', {
+                id: 'cwkb-asr-meeting-hotwords',
+                className: 'cwkb-textarea',
+                value: draft.asrMeetingHotwords,
+                disabled: !writable,
+                rows: 3,
+                placeholder: '通义千问 20\n阿里云',
+                onChange: event => update('asrMeetingHotwords', event.target.value),
+              }),
+            ),
+            h(SettingsRow, { id: 'cwkb-asr-meeting-language', label: tx('settings.field.asrMeetingLanguage', '识别语种'), hint: tx('settings.field.asrMeetingLanguageHint', '按服务支持的语种填写，例如 zh 或 en。') },
+              h('input', {
+                id: 'cwkb-asr-meeting-language',
+                className: 'cwkb-input',
+                type: 'text',
+                value: draft.asrMeetingLanguage,
+                disabled: !writable,
+                placeholder: SETTINGS_DEFAULTS.asrMeetingLanguage,
+                onChange: event => update('asrMeetingLanguage', event.target.value),
               }),
             ),
           ),
@@ -5252,36 +8831,135 @@ window.__ModuleLoader__.load({
      * next to the Harness' general and model settings.
      */
     
+    /**
+     * The scope picker's own layout.
+     *
+     * It sits in the composer dock, where every other control is a small neutral
+     * chip, so the trigger is one too: neutral until it is actually scoping the
+     * conversation, and only then does it take the accent.
+     */
     const SCOPE_CSS = `
     .cwkb-scope { display: inline-flex; align-items: center; }
-    .cwkb-scope-trigger { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-state-business-primary); border-radius: 999px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; font-weight: 500; line-height: 22px; cursor: pointer; max-width: 260px; }
-    .cwkb-scope-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-scope-trigger:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-    .cwkb-scope-trigger[data-active="true"] { color: var(--dsw-alias-state-business-primary); }
+    .cwkb-scope-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 260px;
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-scope-trigger:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); color: var(--cwkb-text); }
+    .cwkb-scope-trigger:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 1px; }
+    .cwkb-scope-trigger[data-active="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+    .cwkb-scope-trigger[data-error="true"] { border-color: color-mix(in srgb, var(--cwkb-error) 34%, transparent); color: var(--cwkb-error); }
     .cwkb-scope-trigger svg { flex: none; }
     .cwkb-scope-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-scope-prefix { color: var(--dsw-alias-label-secondary); font-weight: 400; }
-    .cwkb-scope-chevron { margin-left: 2px; opacity: .7; transition: transform .12s ease; }
+    .cwkb-scope-prefix { color: var(--cwkb-text-3); font-weight: var(--cwkb-fw-regular); }
+    .cwkb-scope-chevron { margin-left: 2px; opacity: .7; transition: transform 120ms var(--cwkb-ease); }
     .cwkb-scope-trigger[aria-expanded="true"] .cwkb-scope-chevron { transform: rotate(180deg); }
-    .cwkb-scope-popup { position: fixed; z-index: 2400; width: 300px; max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 10px 12px 12px; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-menu, var(--dsw-alias-card-fill)); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); font-size: 13px; }
-    .cwkb-scope-title { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
-    .cwkb-scope-hint { margin: 0 0 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }
-    .cwkb-scope-modes { display: flex; gap: 6px; margin-bottom: 8px; }
-    .cwkb-scope-mode { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: .5px solid var(--dsw-alias-border-l2); border-radius: 999px; color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; }
-    .cwkb-scope-mode[data-on="true"] { border-color: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-label-primary); }
-    .cwkb-scope-mode input { margin: 0; accent-color: var(--dsw-alias-state-business-primary); }
+    
+    .cwkb-scope-popup {
+      position: fixed;
+      z-index: 2400;
+      box-sizing: border-box;
+      width: 300px;
+      max-height: 60vh;
+      overflow: auto;
+      padding: var(--cwkb-s-3) var(--cwkb-s-3) var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
+      -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+      backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+      box-shadow: var(--cwkb-shadow-modal);
+      color: var(--cwkb-text);
+      font-family: var(--cwkb-font);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+      animation: cwkb-pop 120ms var(--cwkb-ease);
+    }
+    .cwkb-scope-title { margin: 0 0 2px; font-size: var(--cwkb-fs-section); font-weight: var(--cwkb-fw-semibold); line-height: var(--cwkb-lh-title); }
+    .cwkb-scope-hint { margin: 0 0 var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-scope-modes { display: flex; gap: 6px; margin-bottom: var(--cwkb-s-2); }
+    .cwkb-scope-mode {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 26px;
+      padding: 0 8px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-scope-mode:hover { border-color: var(--cwkb-line-strong); color: var(--cwkb-text); }
+    .cwkb-scope-mode[data-on="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+    .cwkb-scope-mode input { margin: 0; accent-color: var(--cwkb-accent); }
     .cwkb-scope-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-    .cwkb-scope-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--dsw-radius-sm); cursor: pointer; }
-    .cwkb-scope-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-scope-item input { margin: 0; accent-color: var(--dsw-alias-state-business-primary); flex: none; }
+    .cwkb-scope-item {
+      display: flex;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+      min-height: 30px;
+      padding: 0 6px;
+      border-radius: var(--cwkb-r-control);
+      cursor: pointer;
+      transition: background-color 100ms var(--cwkb-ease);
+    }
+    .cwkb-scope-item:hover { background: var(--cwkb-hover); }
+    .cwkb-scope-item input { flex: none; margin: 0; accent-color: var(--cwkb-accent); }
     .cwkb-scope-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-scope-count { color: var(--dsw-alias-label-secondary); font-size: 12px; flex: none; }
-    .cwkb-scope-empty { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; padding: 6px 2px; }
-    .cwkb-scope-error { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; padding: 6px 2px; }
-    .cwkb-scope-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: .5px solid var(--dsw-alias-border-l2); }
-    .cwkb-scope-btn { height: 24px; padding: 0 10px; border: .5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; cursor: pointer; }
-    .cwkb-scope-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
-    .cwkb-scope-btn:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
+    .cwkb-scope-count { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-scope-empty { padding: 6px 2px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-scope-error {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--cwkb-s-2);
+      padding: 6px 2px;
+      color: var(--cwkb-error);
+      font-size: var(--cwkb-fs-meta);
+      line-height: var(--cwkb-lh-ui);
+    }
+    .cwkb-scope-error span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .cwkb-scope-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--cwkb-s-2);
+      margin-top: var(--cwkb-s-3);
+      padding-top: var(--cwkb-s-2);
+      border-top: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-scope-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-scope-btn:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); }
+    .cwkb-scope-btn:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 1px; }
     `
     
     /** The host context of the plugin, kept for the slots that cannot receive it. */
@@ -5296,6 +8974,7 @@ window.__ModuleLoader__.load({
     function installScopeStyles() {
       if (typeof document === 'undefined')
         return
+      installDesignStyles()
       const tagId = `${NS}/scope.css`
       if (document.querySelector(`style[data-plugin-css="${tagId}"]`))
         return
@@ -5356,6 +9035,8 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState('')
       const [open, setOpen] = useState(false)
       const [position, setPosition] = useState({ left: 0, top: 0 })
+      const [reload, setReload] = useState(0)
+      const requestedRef = useRef(false)
       const triggerRef = useRef(null)
       const panelRef = useRef(null)
     
@@ -5377,9 +9058,13 @@ window.__ModuleLoader__.load({
       }, [sessionId])
     
       useEffect(() => {
-        if (!open || bases !== null)
+        // The list is fetched as soon as the picker appears, not only when the
+        // popup opens: the trigger label has to name the library the user works
+        // with, and a failed read has to be visible without a second click.
+        if (bases !== null || requestedRef.current)
           return undefined
         let live = true
+        requestedRef.current = true
         setLoading(true)
         bridgeRead('knowledge-bases', {})
           .then(value => {
@@ -5387,9 +9072,7 @@ window.__ModuleLoader__.load({
               return
             const list = Array.isArray(value?.knowledgeBases) ? value.knowledgeBases : []
             setBases(list)
-            // The list arriving ends the wait. The flag has to be cleared here
-            // rather than in a finally block: storing the list re-runs this
-            // effect, which tears the request down before a finally could run.
+            setError('')
             setLoading(false)
           })
           .catch(readError => {
@@ -5401,7 +9084,15 @@ window.__ModuleLoader__.load({
         return () => {
           live = false
         }
-      }, [open, bases])
+      }, [bases, reload])
+    
+      /** Read the library list again, after a failed read. */
+      const reloadBases = () => {
+        setError('')
+        setBases(null)
+        requestedRef.current = false
+        setReload(value => value + 1)
+      }
     
       useEffect(() => {
         if (!open || typeof document === 'undefined')
@@ -5473,8 +9164,12 @@ window.__ModuleLoader__.load({
     
       const list = Array.isArray(bases) ? bases : []
       const names = new Map(list.map(base => [base?.id, base?.name ?? '']))
+      // With one library in sight, "all" and "that library" are the same search.
+      // The label therefore names it, so the trigger never hides which knowledge
+      // the conversation actually reads.
+      const onlyBase = list.length === 1 ? list[0] : null
       const label = scope.mode === 'all'
-        ? tx('scope.all', '全部知识库')
+        ? (onlyBase ? (onlyBase?.name || onlyBase?.id || tx('scope.all', '全部知识库')) : tx('scope.all', '全部知识库'))
         : scope.mode === 'single'
           ? (names.get(scope.knowledgeBaseIds[0]) || scope.knowledgeBaseIds[0] || tx('scope.all', '全部知识库'))
           : tx('scope.selected', '已选 {count} 个', { count: scope.knowledgeBaseIds.length })
@@ -5541,8 +9236,22 @@ window.__ModuleLoader__.load({
         modeOption('multi', tx('scope.multi', '多选')),
       ),
       loading ? h('div', { className: 'cwkb-scope-empty' }, tx('scope.loading', '正在读取知识库…')) : null,
-      error ? h('div', { className: 'cwkb-scope-error' }, error) : null,
+      error
+        ? h('div', { className: 'cwkb-scope-error' },
+          h('span', null, error),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-scope-btn',
+            onClick: () => {
+              reloadBases()
+            },
+          }, tx('scope.retry', '重试')),
+        )
+        : null,
       !loading && !error && list.length === 0 ? h('div', { className: 'cwkb-scope-empty' }, tx('scope.empty', '凭据可见的知识库为空')) : null,
+      onlyBase
+        ? h('div', { className: 'cwkb-scope-hint' }, tx('scope.onlyOne', '当前凭据只可见一个知识库：{name}', { name: onlyBase?.name || onlyBase?.id }))
+        : null,
       list.length > 0 ? h('div', { className: 'cwkb-scope-list' }, list.map(baseOption)) : null,
       h('div', { className: 'cwkb-scope-footer' },
         h('span', { className: 'cwkb-scope-hint' }, tx('scope.label', '知识库')),
@@ -5561,10 +9270,11 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'cwkb-scope-trigger',
           ref: triggerRef,
-          'data-active': scope.mode === 'all' ? 'false' : 'true',
+          'data-active': onlyBase ? 'true' : scope.mode === 'all' ? 'false' : 'true',
+          'data-error': error ? 'true' : 'false',
           'aria-expanded': open ? 'true' : 'false',
           'aria-haspopup': 'dialog',
-          title: tx('scope.picker', '选择本对话使用的知识库'),
+          title: error ? error : tx('scope.picker', '选择本对话使用的知识库'),
           onClick: toggle,
         },
         h(ScopeIcon, { size: 14 }),
@@ -5637,6 +9347,1222 @@ window.__ModuleLoader__.load({
       )
     }
     
+    /* ---- 45-meeting.js ---- */
+    /**
+     * The meeting recorder in the browser.
+     *
+     * The browser owns the microphone: it records 16 kHz mono PCM, hands the
+     * frames to the host bridge and shows the transcript as it grows. The
+     * recognition itself happens on the server, so the gateway token never
+     * reaches this side.
+     */
+    
+    /**
+     * The microphone dock's own layout.
+     *
+     * The dock's trigger sits beside the scope picker in the composer, so it is the
+     * same small neutral chip; the window it opens is a floating card and is the
+     * one place in the plugin that carries a real shadow.
+     */
+    const MEETING_CSS = `
+    .cwkb-mic { position: relative; display: inline-flex; align-items: center; }
+    .cwkb-mic-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-btn:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); color: var(--cwkb-text); }
+    .cwkb-mic-btn:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 1px; }
+    .cwkb-mic-btn[data-recording="true"] { border-color: color-mix(in srgb, var(--cwkb-error) 40%, transparent); background: var(--cwkb-error-soft); color: var(--cwkb-error); }
+    .cwkb-mic-btn[data-busy="true"] { opacity: .6; cursor: progress; }
+    .cwkb-mic-btn[data-disabled="true"] { opacity: .45; cursor: not-allowed; }
+    .cwkb-mic-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    
+    /* The window: one pane at a time, never wider than the viewport. */
+    .cwkb-mic-bubble {
+      position: fixed;
+      bottom: auto;
+      z-index: 2500;
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-3);
+      box-sizing: border-box;
+      width: 600px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      padding: var(--cwkb-s-3) var(--cwkb-s-4);
+      overflow: auto;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
+      -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+      backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+      box-shadow: var(--cwkb-shadow-modal);
+      color: var(--cwkb-text);
+      font-family: var(--cwkb-font);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-ui);
+      animation: cwkb-pop 120ms var(--cwkb-ease);
+    }
+    
+    /* Header: title on the left, time + copy + back on the right. */
+    .cwkb-mic-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); width: 100%; min-width: 0; }
+    .cwkb-mic-title {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      font-size: var(--cwkb-fs-section);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: var(--cwkb-lh-title);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-mic-head-actions { display: flex; flex-shrink: 0; align-items: center; gap: 6px; }
+    .cwkb-mic-back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 26px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-back:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    .cwkb-mic-time { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-mic-live-dot { display: inline-block; flex-shrink: 0; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--cwkb-error); animation: cwkb-mic-pulse 1.2s infinite; }
+    @keyframes cwkb-mic-pulse { 50% { opacity: .3; } }
+    
+    /* Title + knowledge base row. */
+    .cwkb-mic-row { display: flex; align-items: center; gap: var(--cwkb-s-2); width: 100%; min-width: 0; }
+    .cwkb-mic-input,
+    .cwkb-mic-select {
+      box-sizing: border-box;
+      min-width: 0;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-field);
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      outline: none;
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-input { flex: 1 1 auto; }
+    .cwkb-mic-select { flex: 0 1 180px; }
+    .cwkb-mic-input:hover,
+    .cwkb-mic-select:hover { border-color: var(--cwkb-line-strong); }
+    .cwkb-mic-input:focus-visible,
+    .cwkb-mic-select:focus-visible { border-color: var(--cwkb-accent); outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 1px; }
+    
+    /* Tabs: transcript and report share one pane; only one is visible at a time. */
+    .cwkb-mic-tabs { display: flex; align-items: center; gap: 2px; width: 100%; border-bottom: 1px solid var(--cwkb-hairline); }
+    .cwkb-mic-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      cursor: pointer;
+      transition: color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-tab:hover { color: var(--cwkb-text); }
+    .cwkb-mic-tab[data-active="true"] { color: var(--cwkb-text); font-weight: var(--cwkb-fw-semibold); }
+    .cwkb-mic-tab[data-active="true"]::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--cwkb-accent);
+    }
+    .cwkb-mic-tab-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--cwkb-error); }
+    .cwkb-mic-pane { display: flex; flex-direction: column; gap: var(--cwkb-s-2); box-sizing: border-box; width: 100%; min-width: 0; }
+    .cwkb-mic-pane-body {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 160px;
+      max-height: 50vh;
+      padding: var(--cwkb-s-3);
+      overflow: auto;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-inset);
+      font-size: var(--cwkb-fs-body);
+      line-height: var(--cwkb-lh-body);
+      word-break: break-word;
+    }
+    .cwkb-mic-text { white-space: pre-wrap; }
+    .cwkb-mic-text[data-empty="true"],
+    .cwkb-mic-pane-body span[data-empty="true"] { color: var(--cwkb-text-3); }
+    .cwkb-mic-live { color: var(--cwkb-text-2); }
+    
+    /* Actions stay in one tidy row. */
+    .cwkb-mic-actions { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+    .cwkb-mic-btn-text {
+      height: 28px;
+      padding: 0 11px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-btn-text:hover:not(:disabled) { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); }
+    .cwkb-mic-btn-text:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 1px; }
+    .cwkb-mic-btn-text[data-kind="primary"] { border-color: transparent; background: var(--dsw-alias-button-primary-fill); color: var(--cwkb-on-accent); }
+    .cwkb-mic-btn-text[data-kind="primary"]:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); border-color: transparent; }
+    .cwkb-mic-btn-text[data-kind="stop"] { border-color: color-mix(in srgb, var(--cwkb-error) 40%, transparent); color: var(--cwkb-error); }
+    .cwkb-mic-btn-text[data-kind="stop"]:hover:not(:disabled) { background: var(--cwkb-error-soft); border-color: color-mix(in srgb, var(--cwkb-error) 55%, transparent); }
+    .cwkb-mic-btn-text:disabled { opacity: .5; cursor: default; }
+    .cwkb-mic-start {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 34px;
+      border: 1px solid transparent;
+      border-radius: var(--cwkb-r-control);
+      background: var(--dsw-alias-button-primary-fill);
+      color: var(--cwkb-on-accent);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      font-weight: var(--cwkb-fw-semibold);
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-start:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
+    .cwkb-mic-start:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 2px; }
+    .cwkb-mic-start:disabled { opacity: .6; cursor: progress; }
+    
+    /* The recording version switch: the personal recorder streams into the live
+       service, the meeting recorder hands its audio to the speaker-separation
+       service, which decodes everything at once. */
+    .cwkb-mic-version {
+      display: inline-flex;
+      margin-bottom: var(--cwkb-s-2);
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      overflow: hidden;
+    }
+    .cwkb-mic-version-btn {
+      height: 26px;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-version-btn:hover:not(:disabled) { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    .cwkb-mic-version-btn[data-active="true"] { background: var(--cwkb-accent-soft); color: var(--cwkb-accent); font-weight: var(--cwkb-fw-medium); }
+    .cwkb-mic-version-btn:disabled { opacity: .5; cursor: default; }
+    
+    .cwkb-mic-hint { margin: 0 0 var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    
+    /* Speaker-attributed sentences of a meeting recording. */
+    .cwkb-mic-speakers { display: flex; flex-direction: column; gap: 6px; }
+    .cwkb-mic-speaker { display: flex; align-items: baseline; gap: var(--cwkb-s-2); margin: 0; }
+    .cwkb-mic-speaker-tag {
+      flex: none;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: var(--cwkb-r-tag);
+      background: var(--cwkb-inset);
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: 18px;
+      letter-spacing: var(--cwkb-track-tag);
+    }
+    .cwkb-mic-speaker-text { margin: 0; }
+    
+    .cwkb-mic-step { margin: 0; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-mic-error { margin: 0; color: var(--cwkb-error); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-mic-notice { margin: 0; color: var(--cwkb-success); font-size: var(--cwkb-fs-meta); }
+    .cwkb-mic-stack {
+      max-height: 80px;
+      margin: 0;
+      overflow: auto;
+      color: var(--cwkb-text-3);
+      font-family: var(--cwkb-font-mono);
+      font-size: 10px;
+      line-height: 14px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    
+    /* Markdown report typography. */
+    .cwkb-md { color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
+    .cwkb-md > :first-child { margin-top: 0; }
+    .cwkb-md > :last-child { margin-bottom: 0; }
+    .cwkb-md-h { margin: var(--cwkb-s-4) 0 6px; font-weight: var(--cwkb-fw-semibold); line-height: var(--cwkb-lh-title); }
+    .cwkb-md-h:nth-child(1) { margin-top: 0; font-size: var(--cwkb-fs-display); }
+    .cwkb-md h1 { font-size: var(--cwkb-fs-display); }
+    .cwkb-md h2 { font-size: 15px; }
+    .cwkb-md h3 { font-size: var(--cwkb-fs-section); }
+    .cwkb-md h4, .cwkb-md h5, .cwkb-md h6 { font-size: var(--cwkb-fs-ui); }
+    .cwkb-md-p { margin: 0 0 var(--cwkb-s-2); }
+    .cwkb-md-list { margin: 0 0 var(--cwkb-s-2); padding-left: 20px; }
+    .cwkb-md-list li { margin: 2px 0; }
+    .cwkb-md-quote { margin: 0 0 var(--cwkb-s-2); padding: 2px 10px; border-left: 2px solid var(--cwkb-line-strong); color: var(--cwkb-text-2); }
+    .cwkb-md-hr { margin: var(--cwkb-s-3) 0; border: 0; border-top: 1px solid var(--cwkb-hairline); }
+    .cwkb-md-code {
+      padding: 1px 4px;
+      border-radius: var(--cwkb-r-tag);
+      background: var(--cwkb-inset);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-meta);
+    }
+    .cwkb-md-pre { margin: 0 0 var(--cwkb-s-2); padding: var(--cwkb-s-2) 10px; border-radius: var(--cwkb-r-card); background: var(--cwkb-inset); overflow: auto; }
+    .cwkb-md-pre code { font-family: var(--cwkb-font-mono); font-size: var(--cwkb-fs-meta); }
+    .cwkb-md a { color: var(--dsw-alias-link, var(--cwkb-accent)); text-decoration: none; }
+    .cwkb-md a:hover { text-decoration: underline; }
+    `
+    /** Inject the meeting styles once, tagged for the plugin's own teardown. */
+    function installMeetingStyles() {
+      if (typeof document === 'undefined')
+        return
+      installDesignStyles()
+      const tagId = `${NS}/meeting.css`
+      if (document.querySelector(`style[data-plugin-css="${tagId}"]`))
+        return
+      const tag = document.createElement('style')
+      tag.dataset.plugin = NS
+      tag.dataset.pluginCss = tagId
+      tag.textContent = MEETING_CSS
+      document.head.appendChild(tag)
+    }
+    
+    /**
+     * Encode raw bytes as base64, without the argument limit of `apply`.
+     * @param {Uint8Array} bytes - the bytes to encode.
+     * @returns {string} the base64 text.
+     */
+    function bytesToBase64(bytes) {
+      // The recorder hands over 16-bit samples, so the buffer is read as raw
+      // bytes first: `String.fromCharCode` only takes one byte per value.
+      const view = bytes instanceof Uint8Array
+        ? bytes
+        : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+      let binary = ''
+      const step = 0x8000
+      for (let i = 0; i < view.length; i += step)
+        binary += String.fromCharCode.apply(null, view.subarray(i, i + step))
+      return btoa(binary)
+    }
+    
+    /**
+     * Turn floating point samples into 16-bit PCM.
+     * @param {Float32Array} samples - the samples, between -1 and 1.
+     * @returns {Int16Array} the PCM bytes.
+     */
+    function samplesToInt16(samples) {
+      const out = new Int16Array(samples.length)
+      for (let i = 0; i < samples.length; i++) {
+        const value = Math.max(-1, Math.min(1, samples[i]))
+        out[i] = value < 0 ? value * 0x8000 : value * 0x7FFF
+      }
+      return out
+    }
+    
+    /**
+     * The microphone recorder.
+     *
+     * The recognition service wants 16 kHz mono PCM, so the recorder resamples
+     * whatever the browser's audio context produces and hands the frames out in
+     * fixed pieces.
+     */
+    class PcmRecorder {
+      /**
+       * @param {object} options - the recorder options.
+       * @param {number} [options.sampleRate] - the wanted sample rate.
+       * @param {number} [options.frameMs] - the length of one frame in milliseconds.
+       * @param {(bytes: Int16Array) => void} [options.onFrame] - the frame sink.
+       */
+      constructor(options) {
+        this.sampleRate = typeof options?.sampleRate === 'number' ? options.sampleRate : 16000
+        this.frameMs = typeof options?.frameMs === 'number' ? options.frameMs : 600
+        this.onFrame = typeof options?.onFrame === 'function' ? options.onFrame : () => { }
+        this.context = null
+        this.stream = null
+        this.source = null
+        this.processor = null
+        this.silence = null
+        this.pending = new Float32Array(0)
+        this.running = false
+      }
+    
+      /**
+       * Ask for the microphone and start the capture.
+       * @returns {Promise<void>} resolved once the recorder runs.
+       */
+      async start() {
+        if (this.running)
+          return
+        const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+        if (!media || typeof media.getUserMedia !== 'function')
+          throw new Error('这个浏览器不支持麦克风录音')
+        this.stream = await media.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+        })
+        const AudioContextClass = typeof window !== 'undefined'
+          ? (window.AudioContext ?? window.webkitAudioContext)
+          : undefined
+        if (typeof AudioContextClass !== 'function')
+          throw new Error('这个浏览器不支持 Web Audio')
+        try {
+          this.context = new AudioContextClass({ sampleRate: this.sampleRate })
+        }
+        catch {
+          this.context = new AudioContextClass()
+        }
+        if (this.context.state === 'suspended')
+          await this.context.resume()
+        this.source = this.context.createMediaStreamSource(this.stream)
+        // The capture node is the one API that can be missing from a hardened or
+        // embedded browser; failing here names the problem instead of failing
+        // later with a generic "not a function".
+        if (typeof this.context.createScriptProcessor !== 'function')
+          throw new Error('这个浏览器不支持 ScriptProcessor 采集接口（请用最新版 Chrome / Edge）')
+        this.processor = this.context.createScriptProcessor(4096, 1, 1)
+        this.processor.onaudioprocess = (event) => this._onAudio(event)
+        this.source.connect(this.processor)
+        // The processor only runs when it is connected to the destination; a
+        // muted gain keeps the microphone out of the speakers.
+        this.silence = this.context.createGain()
+        this.silence.gain.value = 0
+        this.processor.connect(this.silence)
+        this.silence.connect(this.context.destination)
+        this.running = true
+      }
+    
+      /**
+       * Stop the capture and release the microphone.
+       * @returns {void} nothing.
+       */
+      stop() {
+        this.running = false
+        if (this.processor !== null) {
+          this.processor.onaudioprocess = null
+          try {
+            this.processor.disconnect()
+          }
+          catch {
+            // The node is already disconnected.
+          }
+          this.processor = null
+        }
+        if (this.source !== null) {
+          try {
+            this.source.disconnect()
+          }
+          catch {
+            // The node is already disconnected.
+          }
+          this.source = null
+        }
+        if (this.stream !== null) {
+          for (const track of this.stream.getTracks())
+            track.stop()
+          this.stream = null
+        }
+        if (this.context !== null) {
+          const context = this.context
+          this.context = null
+          context.close().catch(() => { })
+        }
+      }
+    
+      /** Resample one block of audio to the wanted rate. */
+      _resample(input) {
+        const from = this.context?.sampleRate ?? this.sampleRate
+        if (from === this.sampleRate)
+          return input
+        const ratio = from / this.sampleRate
+        const length = Math.floor(input.length / ratio)
+        const out = new Float32Array(length)
+        for (let i = 0; i < length; i++) {
+          const position = i * ratio
+          const index = Math.floor(position)
+          const frac = position - index
+          const first = input[index] ?? 0
+          const second = input[index + 1] ?? first
+          out[i] = first + (second - first) * frac
+        }
+        return out
+      }
+    
+      /** Read one block of recorded audio and hand the finished frames out. */
+      _onAudio(event) {
+        const input = event.inputBuffer.getChannelData(0)
+        const resampled = this._resample(input)
+        const merged = new Float32Array(this.pending.length + resampled.length)
+        merged.set(this.pending, 0)
+        merged.set(resampled, this.pending.length)
+        this.pending = merged
+        const frameSamples = Math.round(this.sampleRate * this.frameMs / 1000)
+        while (this.pending.length >= frameSamples) {
+          const frame = this.pending.subarray(0, frameSamples)
+          this.pending = this.pending.slice(frameSamples)
+          this.onFrame(samplesToInt16(frame))
+        }
+      }
+    }
+    
+    /**
+     * The one live recording, kept outside the component so a recording survives
+     * switching sessions or closing the bubble: the host owns the session, and
+     * coming back to any composer reattaches the panel to it.
+     */
+    const live = {
+      recorder: null,
+      sessionId: '',
+      startedAt: 0,
+      chain: Promise.resolve(),
+      listener: null,
+    }
+    
+    /** Hand a recorded frame to the host without depending on a mounted panel. */
+    function pushChunk(sessionId, bytes) {
+      live.chain = live.chain.then(async () => {
+        const reply = await bridgeRead('meeting-chunk', { sessionId, chunk: bytesToBase64(bytes) })
+        if (reply?.session && typeof live.listener === 'function')
+          live.listener(reply.session)
+      }).catch((error) => {
+        console.error('[dsh-cntokenworld-kb] meeting-chunk:', error)
+      })
+      return live.chain
+    }
+    
+    /** Drop every reference to a finished recording. */
+    function forgetLive() {
+      live.recorder = null
+      live.sessionId = ''
+      live.startedAt = 0
+    }
+    
+    /**
+     * The microphone button under the composer.
+     *
+     * Clicking the button only opens the panel; recording starts when the user
+     * presses the explicit button inside it. Closing the panel never stops a
+     * running recording, so the user can come back to it at any time.
+     * @param {object} props - the slot's props.
+     * @returns {object} the rendered button.
+     */
+    function MeetingDock(props) {
+      const tx = (key, fallback, params) => translate(props.t, key, fallback, params)
+      const [state, setState] = useState(() => live.sessionId === '' ? 'idle' : 'recording')
+      const [sessionId, setSessionId] = useState(() => live.sessionId)
+      const [version, setVersion] = useState('personal')
+      const [online, setOnline] = useState('')
+      const [text, setText] = useState('')
+      const [speakers, setSpeakers] = useState([])
+      const [personalAvailable, setPersonalAvailable] = useState(false)
+      const [meetingAvailable, setMeetingAvailable] = useState(false)
+      const [statusDetail, setStatusDetail] = useState('')
+      const [error, setError] = useState('')
+      const [startedAt, setStartedAt] = useState(() => live.startedAt)
+      const [elapsed, setElapsed] = useState(0)
+      const [panelOpen, setPanelOpen] = useState(false)
+      const [bases, setBases] = useState([])
+      const [knowledgeBaseId, setKnowledgeBaseId] = useState('')
+      const [title, setTitle] = useState('')
+      const [notice, setNotice] = useState('')
+      const [step, setStep] = useState('')
+      const [stack, setStack] = useState('')
+      const [report, setReport] = useState('')
+      const [reporting, setReporting] = useState(false)
+      const [activeTab, setActiveTab] = useState('transcript')
+      const [position, setPosition] = useState(null)
+      const buttonRef = useRef(null)
+    
+      const fail = (where, error) => {
+        console.error(`[dsh-cntokenworld-kb] ${where}:`, error)
+        setStep('')
+        const message = String(error?.message ?? error)
+        setError(message)
+        const trace = String(error?.stack ?? '')
+        setStack(trace === '' ? '' : trace)
+        if (trace !== '' && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(`${where}: ${message}\n${trace}`).catch(() => { })
+        }
+      }
+    
+      const defaultTitle = () => {
+        const now = new Date()
+        const pad = value => String(value).padStart(2, '0')
+        return `会议纪要 ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
+      }
+    
+      // Keep the mounted panel in step with frames arriving while it is open.
+      useEffect(() => {
+        const listener = current => {
+          setOnline(current.online ?? '')
+          setText(current.text ?? '')
+          setSpeakers(Array.isArray(current.speakers) ? current.speakers : [])
+        }
+        live.listener = listener
+        return () => {
+          if (live.listener === listener)
+            live.listener = null
+        }
+      }, [])
+    
+      // Reattach to a recording that was left running in a previous panel.
+      useEffect(() => {
+        if (live.sessionId === '')
+          return
+        bridgeRead('meeting-state', { sessionId: live.sessionId })
+          .then(value => {
+            const current = value?.session
+            if (!current) {
+              forgetLive()
+              setState('idle')
+              setSessionId('')
+              return
+            }
+            setOnline(current.online ?? '')
+            setText(current.text ?? '')
+            setSpeakers(Array.isArray(current.speakers) ? current.speakers : [])
+            if (current.status !== 'recording') {
+              forgetLive()
+              setState('idle')
+              setSessionId('')
+            }
+          })
+          .catch(() => { })
+      }, [])
+    
+      useEffect(() => {
+        if (state !== 'recording')
+          return undefined
+        const timer = setInterval(() => setElapsed(Date.now() - startedAt), 500)
+        return () => clearInterval(timer)
+      }, [state, startedAt])
+    
+      useEffect(() => {
+        if (state !== 'recording' || sessionId === '')
+          return undefined
+        const refresh = () => {
+          bridgeRead('meeting-state', { sessionId })
+            .then(value => {
+              const current = value?.session
+              if (!current)
+                return
+              setOnline(current.online ?? '')
+              setText(current.text ?? '')
+              setSpeakers(Array.isArray(current.speakers) ? current.speakers : [])
+            })
+            .catch(() => { })
+        }
+        const timer = setInterval(refresh, 500)
+        return () => clearInterval(timer)
+      }, [state, sessionId])
+    
+      // Whether the recorder may run at all: the recognition service has to be
+      // switched on and carry a usable address. The host reads its own
+      // configuration here, so the button stays off until the addresses are set.
+      useEffect(() => {
+        let live = true
+        /** Turn one version's report into the state the client works with. */
+        const read = (report, version) => {
+          const usable = report?.enabled === true && String(report?.urlProblem ?? '') === ''
+          return {
+            version,
+            usable,
+            detail: usable ? '' : String(report?.detail ?? ''),
+          }
+        }
+        const apply = (personal, meeting) => {
+          if (!live)
+            return
+          setPersonalAvailable(personal.usable)
+          setMeetingAvailable(meeting.usable)
+          setStatusDetail(personal.detail || meeting.detail)
+          // A version that cannot run must not stay selected: fall back to the
+          // one the configuration allows.
+          setVersion(current => {
+            const usable = value => value === 'meeting' ? meeting.usable : personal.usable
+            if (usable(current))
+              return current
+            if (usable('personal'))
+              return 'personal'
+            if (usable('meeting'))
+              return 'meeting'
+            return current
+          })
+        }
+        const readStatus = () => {
+          bridgeRead('asr-status', {})
+            .then(value => {
+              if (!live)
+                return
+              const status = value?.status
+              if (!status)
+                throw new Error('the host did not report the recognition state')
+              const personal = status.personal ?? {}
+              const meeting = status.meeting ?? {}
+              apply(
+                { usable: personal.usable === true, detail: personal.usable === true ? '' : String(personal.detail ?? '') },
+                { usable: meeting.usable === true, detail: meeting.usable === true ? '' : String(meeting.detail ?? '') },
+              )
+            })
+            .catch(() => {
+              // A host that does not know the new route yet still answers the
+              // self-test, which carries the same switch: fall back to it.
+              Promise.all([
+                bridgeRead('meeting-selftest', { version: 'personal' }).catch(() => null),
+                bridgeRead('meeting-selftest', { version: 'meeting' }).catch(() => null),
+              ]).then(([personalReport, meetingReport]) => {
+                if (!live || personalReport?.report === undefined)
+                  return
+                apply(read(personalReport.report, 'personal'), read(meetingReport?.report, 'meeting'))
+              })
+            })
+        }
+        readStatus()
+        return () => {
+          live = false
+        }
+      }, [panelOpen])
+    
+      useEffect(() => {
+        if (!panelOpen || bases.length > 0)
+          return undefined
+        let mounted = true
+        bridgeRead('knowledge-bases', {})
+          .then(value => {
+            if (!mounted)
+              return
+            const list = Array.isArray(value?.knowledgeBases) ? value.knowledgeBases : []
+            setBases(list)
+            if (list.length > 0)
+              setKnowledgeBaseId(current => current || list[0].id)
+          })
+          .catch(() => { })
+        return () => { mounted = false }
+      }, [panelOpen, bases.length])
+    
+      useEffect(() => {
+        if (typeof window === 'undefined')
+          return undefined
+        const onError = event => {
+          const detail = event?.error ?? event?.message ?? 'unknown error'
+          console.error('[dsh-cntokenworld-kb] uncaught:', detail)
+          setError(String(detail?.message ?? detail))
+          const trace = String(detail?.stack ?? '')
+          if (trace !== '') {
+            setStack(trace)
+            if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText)
+              navigator.clipboard.writeText(`uncaught: ${String(detail?.message ?? detail)}\n${trace}`).catch(() => { })
+          }
+        }
+        window.addEventListener('error', onError)
+        window.addEventListener('unhandledrejection', onError)
+        return () => {
+          window.removeEventListener('error', onError)
+          window.removeEventListener('unhandledrejection', onError)
+        }
+      }, [])
+    
+      /** Put the bubble just above the mic button, in viewport coordinates. */
+      const placeBubble = () => {
+        const rect = buttonRef.current?.getBoundingClientRect?.()
+        if (!rect)
+          return
+        const width = Math.min(600, typeof window !== 'undefined' ? window.innerWidth - 24 : rect.left + 600)
+        const vw = typeof window !== 'undefined' ? window.innerWidth : rect.left + width
+        const vh = typeof window !== 'undefined' ? window.innerHeight : rect.bottom + 240
+        const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, vw - width - 8))
+        const bottom = Math.min(vh - 8, Math.max(8, vh - rect.top + 8))
+        setPosition({ left, bottom })
+      }
+    
+      /** The explicit start button: opening the panel never turns on the mic. */
+      const start = async () => {
+        setError('')
+        setNotice('')
+        setStack('')
+        setReport('')
+        setState('starting')
+        try {
+          setStep(tx('meeting.step.host', '正在连接识别服务…'))
+          const value = await bridgeRead('meeting-start', {
+            title: title.trim() === '' ? defaultTitle() : title.trim(),
+            version,
+          })
+          const session = value?.session
+          const id = session?.id
+          if (typeof id !== 'string' || id === '')
+            throw new Error('宿主没有返回录音会话')
+          live.sessionId = id
+          live.startedAt = Date.now()
+          setSessionId(id)
+          setTitle(session?.title ?? defaultTitle())
+          setStartedAt(live.startedAt)
+          setElapsed(0)
+          setSpeakers(Array.isArray(session?.speakers) ? session.speakers : [])
+          const recorder = new PcmRecorder({
+            sampleRate: 16000,
+            frameMs: 600,
+            onFrame: bytes => pushChunk(id, bytes),
+          })
+          setStep(tx('meeting.step.mic', '正在打开麦克风…'))
+          await recorder.start()
+          live.recorder = recorder
+          setStep('')
+          setState('recording')
+        }
+        catch (startError) {
+          forgetLive()
+          setState('idle')
+          fail('meeting-start', startError)
+        }
+      }
+    
+      /** Continue a finished meeting: reconnect and keep recording into it. */
+      const resume = async () => {
+        const id = live.sessionId || sessionId
+        if (id === '') {
+          setError(tx('meeting.noSession', '录音会话已结束，无法继续录制'))
+          return
+        }
+        setError('')
+        setNotice('')
+        setStack('')
+        setStep(tx('meeting.step.host', '正在连接识别服务…'))
+        setState('starting')
+        try {
+          const value = await bridgeRead('meeting-resume', { sessionId: id })
+          const session = value?.session
+          if (!session)
+            throw new Error('宿主没有返回录音会话')
+          setText(session.text ?? '')
+          setOnline('')
+          setSpeakers(Array.isArray(session?.speakers) ? session.speakers : [])
+          const recorder = new PcmRecorder({
+            sampleRate: 16000,
+            frameMs: 600,
+            onFrame: bytes => pushChunk(id, bytes),
+          })
+          setStep(tx('meeting.step.mic', '正在打开麦克风…'))
+          await recorder.start()
+          live.recorder = recorder
+          live.sessionId = id
+          live.startedAt = Date.now()
+          setSessionId(id)
+          setStartedAt(live.startedAt)
+          setElapsed(0)
+          setStep('')
+          setState('recording')
+        }
+        catch (resumeError) {
+          setState('idle')
+          fail('meeting-resume', resumeError)
+        }
+      }
+    
+      /** Discard the current meeting and start a fresh recording from scratch. */
+      const rerecord = async () => {
+        forgetLive()
+        setSessionId('')
+        setText('')
+        setOnline('')
+        setReport('')
+        setNotice('')
+        setError('')
+        setStack('')
+        setElapsed(0)
+        setActiveTab('transcript')
+        await start()
+      }
+    
+      const stop = async () => {
+        const recorder = live.recorder
+        live.recorder = null
+        recorder?.stop()
+        const id = live.sessionId || sessionId
+        setState('finalizing')
+        try {
+          await live.chain
+          // The meeting service decodes the whole recording on CPU: give the
+          // request far more than the bridge's default window.
+          const value = await bridgeRead('meeting-stop', { sessionId: id }, version === 'meeting' ? 125000 : undefined)
+          const session = value?.session
+          if (session) {
+            setText(session.text ?? '')
+            setOnline('')
+            setSpeakers(Array.isArray(session?.speakers) ? session.speakers : [])
+            if (session.error)
+              setError(String(session.error))
+          }
+        }
+        catch (stopError) {
+          fail('meeting-stop', stopError)
+        }
+        // Keep the local session id after the recording ends: the report button
+        // appears only once there is a transcript, and it needs this id to ask the
+        // host to write the report. `forgetLive` drops the running recorder but
+        // the finished session stays addressable here.
+        forgetLive()
+        setState('idle')
+      }
+    
+      const generateReport = async () => {
+        const id = live.sessionId || sessionId
+        if (id === '') {
+          // No session to write a report for: surface it instead of silently
+          // doing nothing (this used to happen right after stopping).
+          setError(tx('meeting.noSession', '录音会话已结束，无法生成报告'))
+          return
+        }
+        // The dock slot gets no session props; read the current conversation from
+        // the surrounding DOM so the host can pick that session's model first.
+        const conversation = buttonRef.current?.closest?.('[data-conversation-session]')
+        const dshSessionId = conversation?.dataset?.conversationSession ?? ''
+        setError('')
+        setReport('')
+        setReporting(true)
+        try {
+          const value = await bridgeRead('meeting-report', { sessionId: id, title, dshSessionId })
+          setReport(value?.report ?? '')
+        }
+        catch (reportError) {
+          fail('meeting-report', reportError)
+        }
+        setReporting(false)
+      }
+    
+      const save = async () => {
+        const transcript = `${text}${online}`.trim()
+        if (transcript === '') {
+          setError(tx('meeting.empty', '还没有可保存的文字'))
+          return
+        }
+        if (knowledgeBaseId === '') {
+          setError(tx('meeting.noBase', '请先选择知识库'))
+          return
+        }
+        setNotice('')
+        const content = report.trim() === ''
+          ? transcript
+          : `${transcript}\n\n${tx('meeting.reportTitle', '会议报告')}\n${report.trim()}`
+        try {
+          await bridgeRead('manual-document', {
+            knowledgeBaseId,
+            title: title.trim() === '' ? defaultTitle() : title.trim(),
+            content,
+          })
+          setNotice(tx('meeting.saved', '已保存到知识库'))
+        }
+        catch (saveError) {
+          fail('manual-document', saveError)
+        }
+      }
+    
+      const copy = async () => {
+        // The report is the finished, shareable artifact. Copy that when it
+        // exists; fall back to the raw transcript before a report is generated.
+        const transcript = `${text}${online}`.trim()
+        const content = report.trim() === '' ? transcript : report.trim()
+        if (content === '') {
+          setError(tx('meeting.empty', '还没有可复制的内容'))
+          return
+        }
+        try {
+          await navigator.clipboard.writeText(content)
+          setNotice(tx('meeting.copied', '已复制到剪贴板'))
+        }
+        catch (copyError) {
+          fail('clipboard', copyError)
+        }
+      }
+    
+      const recording = state === 'recording'
+      const busy = state === 'starting' || state === 'finalizing' || reporting
+      const inSession = recording || state === 'starting' || state === 'finalizing'
+      // The selected version has to be usable before the recorder may start.
+      const versionAvailable = version === 'meeting' ? meetingAvailable : personalAvailable
+      const anyVersionAvailable = personalAvailable || meetingAvailable
+      const seconds = Math.floor(elapsed / 1000)
+      const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+      const transcript = `${text}${online}`
+      // The meeting version decodes the whole recording at once: nothing
+      // appears while recording, and the attributed sentences replace the
+      // plain transcript once they arrive.
+      const showSpeakers = version === 'meeting' && speakers.length > 0
+    
+      // Two tabs share the pane: the raw transcript and the finished report.
+      // Each tab owns the actions that make sense for it, so the panel reads as a
+      // simple two-step flow: record → read → report → save.
+      const onTranscript = activeTab === 'transcript'
+      const tabs = h('div', { className: 'cwkb-mic-tabs', role: 'tablist' },
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          className: 'cwkb-mic-tab',
+          'data-active': onTranscript ? 'true' : 'false',
+          onClick: () => setActiveTab('transcript'),
+        },
+          recording ? h('span', { className: 'cwkb-mic-tab-dot' }) : null,
+          tx('meeting.tabTranscript', '录音原文'),
+        ),
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          className: 'cwkb-mic-tab',
+          'data-active': onTranscript ? 'false' : 'true',
+          onClick: () => setActiveTab('report'),
+        }, tx('meeting.tabReport', '会议报告')),
+      )
+    
+      const pane = onTranscript
+        ? h('div', { className: 'cwkb-mic-pane' },
+            h('div', {
+              className: 'cwkb-mic-pane-body cwkb-mic-text',
+              'data-empty': transcript === '' ? 'true' : 'false',
+            },
+              transcript === ''
+                ? version === 'meeting'
+                  ? tx('meeting.meetingHint', '会议录音：录音结束后统一转写，并区分说话人')
+                  : tx('meeting.placeholder', '开始说话，文字会实时出现在这里')
+                : showSpeakers
+                  ? h('div', { className: 'cwkb-mic-speakers' },
+                      speakers.map(speaker => h('p', { className: 'cwkb-mic-speaker' },
+                        h('span', { className: 'cwkb-mic-speaker-tag' },
+                          tx('meeting.speaker', '说话人 {n}', { n: Number(speaker.spk) + 1 })),
+                        h('span', { className: 'cwkb-mic-speaker-text' }, speaker.text),
+                      )),
+                    )
+                  : h('span', null, text, h('span', { className: 'cwkb-mic-live' }, online)),
+            ),
+          )
+        : h('div', { className: 'cwkb-mic-pane' },
+            h('div', { className: 'cwkb-mic-pane-body' },
+              report === ''
+                ? h('span', { 'data-empty': 'true' }, tx('meeting.reportEmpty', '录音结束后点「生成会议报告」，报告会显示在这里'))
+                : h(MarkdownView, { text: report }),
+            ),
+          )
+    
+      const transcriptActions = inSession
+        ? h('button', {
+            type: 'button',
+            className: 'cwkb-mic-btn-text',
+            'data-kind': 'stop',
+            disabled: state !== 'recording',
+            onClick: stop,
+          }, tx('meeting.stop', '停止录音'))
+        : transcript === ''
+          ? h('button', {
+              type: 'button',
+              className: 'cwkb-mic-start',
+              disabled: busy || !versionAvailable,
+              title: versionAvailable ? '' : statusDetail,
+              onClick: start,
+            }, tx('meeting.start', '开始录音'))
+          : h('div', { className: 'cwkb-mic-actions' },
+              h('button', {
+                type: 'button',
+                className: 'cwkb-mic-btn-text',
+                disabled: busy,
+                onClick: resume,
+              }, tx('meeting.resume', '继续录制')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-mic-btn-text',
+                disabled: busy,
+                onClick: rerecord,
+              }, tx('meeting.rerecord', '重新录制')),
+            )
+    
+      const reportActions = h('div', { className: 'cwkb-mic-actions' },
+        h('button', {
+          type: 'button',
+          className: 'cwkb-mic-btn-text',
+          'data-kind': 'primary',
+          disabled: transcript === '' || reporting,
+          onClick: generateReport,
+        }, reporting ? tx('meeting.reporting', '正在生成会议报告…') : tx('meeting.report', '生成会议报告')),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-mic-btn-text',
+          disabled: knowledgeBaseId === '' || transcript === '',
+          onClick: save,
+        }, tx('meeting.save', '存入知识库')),
+      )
+    
+      const bubble = h('div', { className: 'cwkb-mic-bubble', style: position ? { left: position.left, bottom: position.bottom } : undefined },
+        h('div', { className: 'cwkb-mic-head' },
+          h('h3', { className: 'cwkb-mic-title' },
+            inSession ? h('span', { className: 'cwkb-mic-live-dot' }) : null,
+            inSession ? tx('meeting.live', '正在录音') : tx('meeting.done', '会议记录'),
+          ),
+          h('div', { className: 'cwkb-mic-head-actions' },
+            inSession ? h('span', { className: 'cwkb-mic-time' }, clock) : null,
+            h('button', {
+              type: 'button',
+              className: 'cwkb-mic-btn-text',
+              disabled: transcript === '' && report === '',
+              title: tx('meeting.copyHint', '复制会议报告'),
+              onClick: copy,
+            }, tx('meeting.copy', '复制')),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-mic-back',
+              title: tx('meeting.back', '返回'),
+              onClick: () => setPanelOpen(false),
+            }, `‹ ${tx('meeting.back', '返回')}`),
+          ),
+        ),
+        // The recording version: the personal one streams into the live service,
+        // the meeting one records for the speaker-separation service. Only
+        // offered when nothing is running, and the meeting option only when that
+        // service is turned on in the plugin settings.
+        state === 'idle' && !busy
+          ? h('div', { className: 'cwkb-mic-version', role: 'tablist' },
+              h('button', {
+                type: 'button',
+                role: 'tab',
+                className: 'cwkb-mic-version-btn',
+                'data-active': version === 'personal' ? 'true' : 'false',
+                disabled: !personalAvailable,
+                title: personalAvailable
+                  ? tx('meeting.versionPersonalHint', '个人录音：边说边出实时字幕')
+                  : tx('meeting.versionPersonalUnavailable', '语音识别服务未启用，请先在插件设置里开启'),
+                onClick: () => setVersion('personal'),
+              }, tx('meeting.versionPersonal', '个人录音')),
+              h('button', {
+                type: 'button',
+                role: 'tab',
+                className: 'cwkb-mic-version-btn',
+                'data-active': version === 'meeting' ? 'true' : 'false',
+                disabled: !meetingAvailable,
+                title: meetingAvailable
+                  ? tx('meeting.versionMeetingHint', '会议录音：录音结束后统一转写，并区分说话人')
+                  : tx('meeting.versionUnavailable', '会议识别服务未启用，请先在插件设置里开启'),
+                onClick: () => setVersion('meeting'),
+              }, tx('meeting.versionMeeting', '会议录音')),
+            )
+          : null,
+        // The recorder stays switched off until the recognition service is
+        // configured; the reason is written out, so the button is not a mystery.
+        !versionAvailable && !inSession
+          ? h('p', { className: 'cwkb-mic-hint' }, statusDetail || tx('meeting.versionUnavailable', '语音识别服务未启用，请先在插件设置里开启'))
+          : null,
+        h('div', { className: 'cwkb-mic-row' },
+          h('input', {
+            className: 'cwkb-mic-input',
+            type: 'text',
+            value: title,
+            placeholder: tx('meeting.title', '会议标题'),
+            onChange: event => setTitle(event.target.value),
+          }),
+          h('select', {
+            className: 'cwkb-mic-select',
+            value: knowledgeBaseId,
+            onChange: event => setKnowledgeBaseId(event.target.value),
+          },
+            bases.length === 0
+              ? h('option', { value: '' }, tx('meeting.noBases', '没有可选知识库'))
+              : bases.map(base => h('option', { key: base.id, value: base.id }, base.name || base.id)),
+          ),
+        ),
+        tabs,
+        pane,
+        step ? h('p', { className: 'cwkb-mic-step' }, step) : null,
+        error ? h('p', { className: 'cwkb-mic-error' }, error) : null,
+        stack ? h('pre', { className: 'cwkb-mic-stack' }, stack) : null,
+        notice ? h('p', { className: 'cwkb-mic-notice' }, notice) : null,
+        onTranscript ? transcriptActions : reportActions,
+      )
+    
+      return h('div', { className: 'cwkb-mic' },
+        h('button', {
+          type: 'button',
+          ref: buttonRef,
+          className: 'cwkb-mic-btn',
+          'data-recording': recording ? 'true' : 'false',
+          'data-busy': busy ? 'true' : 'false',
+          'data-disabled': anyVersionAvailable ? 'false' : 'true',
+          disabled: !anyVersionAvailable,
+          title: anyVersionAvailable
+            ? tx('meeting.hint', '会议录音：录音后文字实时转写，可存入知识库')
+            : (statusDetail || tx('meeting.versionUnavailable', '语音识别服务未启用，请先在插件设置里开启')),
+          'aria-label': tx('meeting.hint', '会议录音：录音后文字实时转写，可存入知识库'),
+          onClick: () => {
+            placeBubble()
+            setPanelOpen(current => !current)
+          },
+        }, recording
+          ? h('span', { className: 'cwkb-mic-dot' })
+          : h('svg', {
+            width: 13,
+            height: 13,
+            viewBox: '0 0 16 16',
+            fill: 'none',
+            'aria-hidden': true,
+          },
+            h('path', {
+              d: 'M8 2.2a1.9 1.9 0 0 1 1.9 1.9v3.8a1.9 1.9 0 0 1-3.8 0V4.1A1.9 1.9 0 0 1 8 2.2Z',
+              stroke: 'currentColor',
+              strokeWidth: '1.2',
+            }),
+            h('path', {
+              d: 'M3.8 7.6a4.2 4.2 0 0 0 8.4 0M8 11.8V14',
+              stroke: 'currentColor',
+              strokeWidth: '1.2',
+              strokeLinecap: 'round',
+            }),
+          )),
+        panelOpen && typeof document !== 'undefined'
+          ? (typeof ReactDOM !== 'undefined' && ReactDOM !== null && typeof ReactDOM.createPortal === 'function'
+            ? ReactDOM.createPortal(bubble, document.body)
+            : bubble)
+          : null,
+      )
+    }
+    
     /* ---- 90-entry.js ---- */
     /**
      * The plugin's browser half.
@@ -5662,6 +10588,7 @@ window.__ModuleLoader__.load({
       installSettingsStyles()
       installPanelStyles()
       installScopeStyles()
+      installMeetingStyles()
       setHostContext(ctx)
       ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-cntokenworld-kb: dictionary')
       const bound = ctx.locale.bind(NS)
@@ -5718,6 +10645,15 @@ window.__ModuleLoader__.load({
         label: () => bound('scope.label'),
         locale: NS,
       }, (props) => h(KnowledgeScopePicker, { ...props, t: props?.t ?? bound })))
+      // The microphone under the composer: it records the meeting, shows the live
+      // transcript and files the minutes into a knowledge base.
+      ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+        name: 'conversation.composer.dock',
+        id: `${PANEL_ID}-meeting`,
+        order: 3,
+        label: () => bound('meeting.label'),
+        locale: NS,
+      }, (props) => h(MeetingDock, { ...props, t: props?.t ?? bound })))
     }
     
     return { name: NS, inject: ['slots', 'configForms', 'locale'], apply }

@@ -9,6 +9,8 @@ const NS = 'dsh-cntokenworld-kb'
 /** The panel id: the sidebar entry, the main panel key and the bridge prefix share it. */
 const PANEL_ID = 'cntokenworld-kb'
 const BRIDGE_PATH = 'api/dsh-cntokenworld-kb'
+/** The recognition modes the FunASR online service understands. */
+const ASR_MODES = ['2pass', 'online', 'offline']
 /** The React hooks the panel uses, taken from the browser's React instance. */
 const { useEffect, useMemo, useRef, useState } = React
 
@@ -28,6 +30,7 @@ const DICT = {
     'header.settings': '插件配置',
     'kb.back': '知识库列表',
     'kb.empty': '还没有可见的知识库',
+    'kb.emptyHint': '点右上角的「新建知识库」，或者让管理员给你开通一个',
     'kb.noDescription': '暂无描述',
     'kb.documents': '{count} 个文档',
     'kb.open': '打开',
@@ -37,6 +40,8 @@ const DICT = {
     'kb.cap.keyword': '关键词检索',
     'kb.cap.faq': '问答',
     'kb.new': '新建知识库',
+    'kb.quota': '空间额度',
+    'kb.quotaUnavailable': '暂时读不到额度',
     'kb.newTitle': '新建知识库',
     'kb.editTitle': '管理知识库',
     'kb.name': '名称',
@@ -54,7 +59,26 @@ const DICT = {
     'kb.deleteConfirm': '确定删除知识库「{name}」吗？其中的文档会一并删除，且不可恢复。',
     'kb.deleted': '知识库已删除',
     'kb.manage': '管理知识库',
+    'kb.embeddingModel': '嵌入模型',
+    'kb.embeddingModelHint': '没有嵌入模型的知识库，文档无法解析入库',
+    'kb.summaryModel': '摘要模型',
+    'kb.noEmbeddingModel': '（没有可用的嵌入模型）',
+    'kb.noSummaryModel': '不使用',
+    'kb.embeddingRequired': '请先选择嵌入模型',
+    'kb.modelsUnavailable': '读取模型列表失败，请检查服务地址与密钥',
+    'kb.modelMissing': '该知识库没有配置嵌入模型，文档会解析失败。请选择模型后保存，失败的文档会自动重建索引。',
+    'kb.modelMissingShort': '未配置嵌入模型，文档无法解析',
+    'kb.modelsRepaired': '模型已更新，正在重建索引',
+    'kb.modelRepair': '一键补上模型并重建索引',
     'common.loading': '加载中…',
+    'common.cancel': '取消',
+    'conn.title': '连不上知识库服务',
+    'conn.hint': '服务没有响应。可能是地址填错了、服务没启动，或者网络不通。',
+    'conn.configure': '去配置',
+    'conn.dialogTitle': '连接设置',
+    'conn.saveAndRetry': '保存并重试',
+    'conn.saveFailed': '保存失败，配置可能已被其他窗口改动，请重试。',
+    'conn.clearKey': '清除已保存的 API Key',
     'common.retry': '重试',
     'common.empty': '暂无内容',
     'common.close': '关闭',
@@ -81,7 +105,9 @@ const DICT = {
     'docs.folder': '目录',
     'docs.segments': '共 {count} 个分段',
     'docs.empty': '这个知识库里还没有文件',
+    'docs.emptyHint': '用「添加文档」上传文件、导入网页，或者直接在线编辑一篇',
     'docs.noSelection': '在左侧选择一个文件查看详情',
+    'docs.noSelectionHint': '点列表里的任意一行，这里会显示预览、摘要和分段内容',
     'docs.add': '添加文档',
     'docs.addFile': '上传文档',
     'docs.addFolder': '上传文件夹',
@@ -90,6 +116,8 @@ const DICT = {
     'docs.uploading': '正在上传 {current}/{total}：{name}',
     'docs.uploaded': '已上传 {count} 个文件',
     'docs.uploadFailed': '上传失败：{name} — {reason}',
+    'docs.failedNotice': '有 {count} 个文档解析失败：',
+    'docs.failedRetry': '重新解析',
     'docs.tooLarge': '文件超过 50 MB，无法上传',
     'docs.urlTitle': '导入网页',
     'docs.urlLabel': '网页地址',
@@ -102,6 +130,32 @@ const DICT = {
     'docs.manualPublish': '发布入库',
     'docs.manualEmpty': '请先输入标题和内容',
     'docs.inProgress': '正在上传…',
+    'docs.uploadTitle': '上传文档确认',
+    'docs.uploadFiles': '待上传文件',
+    'docs.uploadFilesCount': '共 {count} 个文件',
+    'docs.uploadConfig': '解析配置',
+    'docs.uploadConfigHint': '只有改动过的设置会被保存，其余设置保持知识库当前的值',
+    'docs.uploadChunkSize': '分块大小',
+    'docs.uploadChunkOverlap': '分块重叠',
+    'docs.uploadExtract': '文档摘要',
+    'docs.uploadQuestion': 'AI 问题生成',
+    'docs.uploadQuestionCount': '生成数量',
+    'docs.uploadOcr': '图像处理 / OCR',
+    'docs.uploadAsr': '音频处理',
+    'docs.uploadTags': '文档标签',
+    'docs.uploadTagsHint': '选中的标签会写到这次上传的新文档上',
+    'docs.uploadNoTags': '这个知识库还没有标签，先在「标签」里创建吧',
+    'docs.uploadCancel': '取消',
+    'docs.uploadStart': '确认上传并解析',
+    'docs.uploadConfigFailed': '解析配置没有保存成功，将按知识库原有配置继续上传：{reason}',
+    'docs.uploadTagFailed': '标签没有设置成功：{reason}',
+    'docs.progressUploading': '正在上传 {current}/{total}',
+    'docs.progressParsing': '正在解析 {current}/{total}',
+    'docs.progressDone': '解析完成，共 {count} 个文档',
+    'docs.progressFailed': '有 {count} 个文档解析失败',
+    'docs.progressFileUploading': '上传中',
+    'docs.progressFileUploaded': '已上传',
+    'docs.progressFileFailed': '上传失败',
     'docs.status.completed': '已解析',
     'docs.status.parsing': '解析中',
     'docs.status.processing': '解析中',
@@ -159,6 +213,7 @@ const DICT = {
     'docs.noTags': '暂无标签',
     'docs.source': '来源',
     'docs.emptyFilter': '没有符合筛选条件的文档',
+    'docs.emptyFilterHint': '换个筛选条件，或者把搜索词清空',
     'docs.done': '操作已完成',
     'search.placeholder': '输入要检索的内容',
     'search.run': '检索',
@@ -196,6 +251,11 @@ const DICT = {
     'wiki.slugHint': '只能用小写字母、数字和连字符',
     'wiki.content': '正文',
     'wiki.type': '页面类型',
+    'wiki.type.index': '索引',
+    'wiki.type.summary': '摘要',
+    'wiki.type.entity': '实体',
+    'wiki.type.concept': '概念',
+    'wiki.type.other': '其他',
     'wiki.status': '状态',
     'wiki.published': '已发布',
     'wiki.draft': '草稿',
@@ -298,6 +358,125 @@ const DICT = {
     'scope.selected': '已选 {count} 个',
     'scope.hint': '本次对话的检索范围；恢复默认后回到插件设置里的检索范围',
     'scope.reset': '恢复默认',
+    'scope.retry': '重试',
+    'scope.onlyOne': '当前凭据只可见一个知识库：{name}',
+    'meeting.label': '会议录音',
+    'meeting.hint': '会议录音：录音后文字实时转写，可存入知识库',
+    'meeting.live': '正在录音',
+    'meeting.done': '会议记录',
+    'meeting.placeholder': '开始说话，文字会实时出现在这里',
+    'meeting.stop': '停止录音',
+    'meeting.start': '开始录音',
+    'meeting.report': '生成会议报告',
+    'meeting.reporting': '正在生成会议报告…',
+    'meeting.reportTitle': '会议报告',
+    'meeting.transcript': '录音原文',
+    'meeting.tabTranscript': '录音原文',
+    'meeting.tabReport': '会议报告',
+    'meeting.resume': '继续录制',
+    'meeting.rerecord': '重新录制',
+    'meeting.reportEmpty': '录音结束后点「生成会议报告」，报告会显示在这里',
+    'meeting.copy': '复制',
+    'meeting.copyHint': '复制会议报告（未生成报告时复制录音原文）',
+    'meeting.save': '存入知识库',
+    'meeting.close': '关闭',
+    'meeting.back': '返回',
+    'meeting.noSession': '录音会话已结束，无法生成报告',
+    'meeting.title': '会议标题',
+    'meeting.empty': '还没有可保存的文字',
+    'meeting.noBase': '请先选择知识库',
+    'meeting.noBases': '没有可选知识库',
+    'meeting.saved': '已保存到知识库',
+    'meeting.copied': '已复制到剪贴板',
+    'meeting.step.host': '正在连接识别服务…',
+    'meeting.step.mic': '正在打开麦克风…',
+    'meeting.selftest': '自检',
+    'meeting.selftest.running': '正在自检…',
+    'meeting.selftest.host': '识别服务',
+    'meeting.selftest.mic': '麦克风',
+    'meeting.selftest.audio': '音频引擎',
+    'meeting.selftest.capture': '采集接口',
+    'meeting.selftest.on': '已开启',
+    'meeting.selftest.off': '未开启',
+    'meeting.selftest.ok': '正常',
+    'meeting.selftest.bad': '失败',
+    'meeting.selftest.available': '可用',
+    'meeting.selftest.missing': '不可用',
+    'meeting.versionPersonal': '个人录音',
+    'meeting.versionMeeting': '会议录音',
+    'meeting.versionSwitch': '录音版本',
+    'meeting.versionPersonalHint': '个人录音：边说边出字，调用实时识别服务',
+    'meeting.versionMeetingHint': '会议录音：录音结束后统一转写，并区分说话人',
+    'meeting.versionPersonalUnavailable': '语音识别服务未启用，请先在插件设置里开启',
+    'meeting.meetingHint': '会议录音：边说边出实时字幕，录音结束后统一转写并区分说话人',
+    'meeting.transcribing': '正在转写，请稍候…',
+    'meeting.speakers': '说话人',
+    'meeting.speaker': '说话人 {n}',
+    'meeting.speakerEmpty': '说话人信息不可用',
+    'meeting.versionUnavailable': '会议识别服务未启用，请先在插件设置里开启',
+    'settings.card.asr': '语音识别',
+    'settings.card.asrDesc': '会议录音的实时转写服务地址与凭据。凭据只写入本机配置，不会回显。',
+    'settings.field.asrEnabled': '启用语音识别',
+    'settings.field.asrEnabledHint': '关闭后，编辑器下方的麦克风按钮不可用。',
+    'settings.field.asrUrl': '识别服务地址',
+    'settings.field.asrUrlHint': 'FunASR 在线服务的 WebSocket 地址，例如 wss://asr.example.com/ws。插件会把 http:// 改写为 ws://、https:// 改写为 wss://。',
+    'settings.field.asrToken': '访问令牌',
+    'settings.field.asrTokenSet': '已配置令牌。留空表示不修改，勾选右侧可清除。',
+    'settings.field.asrTokenUnset': '尚未配置令牌。留空表示不修改。',
+    'settings.field.asrTokenPlaceholder': '输入访问令牌',
+    'settings.field.asrTokenSetPlaceholder': '已配置（留空不修改）',
+    'settings.field.clearAsrToken': '清除已保存的令牌',
+    'settings.field.asrMode': '识别模式',
+    'settings.field.asrModeHint': '2pass 边说边出字并在句尾纠错；online 只出实时字；offline 整段转写。',
+    'settings.field.asrHotwords': '热词',
+    'settings.field.asrHotwordsHint': '每行一个热词，可跟权重，例如「通义千问 20」。',
+    'settings.field.asrLanguage': '识别语种',
+    'settings.field.asrLanguageHint': '按服务支持的语种填写，例如 zh 或 en。',
+    'settings.option.asrMode2pass': '2pass（实时 + 纠错）',
+    'settings.option.asrModeOnline': 'online（仅实时）',
+    'settings.option.asrModeOffline': 'offline（整段）',
+    'settings.err.asrUrlInvalid': '识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址',
+    'settings.asrSelftest': '自检识别服务',
+    'settings.asrTesting': '正在自检…',
+    'settings.asrHost': '识别服务',
+    'settings.asrOn': '已开启',
+    'settings.asrOff': '未开启',
+    'settings.asrAddress': '地址',
+    'settings.asrAddressProblem': '地址问题',
+    'settings.asrConnection': '连接',
+    'settings.asrOk': '正常',
+    'settings.asrBad': '失败',
+    'settings.asrMic': '麦克风',
+    'settings.asrAudio': '音频引擎',
+    'settings.asrCapture': '采集接口',
+    'settings.asrAvailable': '可用',
+    'settings.asrMissing': '不可用',
+    'settings.card.asrMeeting': '会议识别（说话人分离）',
+    'settings.card.asrMeetingDesc': '会议录音的说话人分离服务地址与凭据。录音结束后统一转写，按说话人区分发言。凭据只写入本机配置，不会回显。',
+    'settings.field.asrMeetingEnabled': '启用会议识别',
+    'settings.field.asrMeetingEnabledHint': '关闭后，录音版本里不能选择「会议录音」。',
+    'settings.field.asrMeetingUrl': '会议识别服务地址',
+    'settings.field.asrMeetingUrlHint': '说话人分离服务的 WebSocket 地址，例如 wss://asr.example.com/meeting。插件会把 http:// 改写为 ws://、https:// 改写为 wss://。',
+    'settings.field.asrMeetingToken': '会议识别访问令牌',
+    'settings.field.asrMeetingTokenSet': '已配置令牌。留空表示不修改，勾选右侧可清除。',
+    'settings.field.asrMeetingTokenUnset': '尚未配置令牌。留空表示不修改。',
+    'settings.field.asrMeetingTokenPlaceholder': '输入访问令牌',
+    'settings.field.asrMeetingTokenSetPlaceholder': '已配置（留空不修改）',
+    'settings.field.clearAsrMeetingToken': '清除已保存的令牌',
+    'settings.field.asrMeetingHotwords': '热词',
+    'settings.field.asrMeetingHotwordsHint': '每行一个热词，可跟权重，例如「通义千问 20」。',
+    'settings.field.asrMeetingLanguage': '识别语种',
+    'settings.field.asrMeetingLanguageHint': '按服务支持的语种填写，例如 zh 或 en。',
+    'settings.err.asrMeetingUrlInvalid': '会议识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址',
+    'settings.err.asrMeetingUrlEmpty': '启用会议识别时必须填写会议识别服务地址',
+    'settings.asrMeetingSelftest': '自检会议识别',
+    'settings.asrMeetingTesting': '正在自检…',
+    'settings.asrMeetingHost': '会议识别服务',
+    'settings.asrMeetingOn': '已开启',
+    'settings.asrMeetingOff': '未开启',
+    'settings.asrMeetingAddress': '地址',
+    'settings.asrMeetingAddressProblem': '地址问题',
+    'settings.asrMeetingConnection': '连接',
   },
   en: {
     'panel.label': 'Knowledge base',
@@ -313,8 +492,11 @@ const DICT = {
     'header.settings': 'Plugin settings',
     'kb.back': 'Knowledge bases',
     'kb.empty': 'No knowledge base is visible yet',
+    'kb.emptyHint': 'Create one with the button in the top right, or ask an admin to share one with you',
     'kb.noDescription': 'No description',
     'kb.documents': '{count} documents',
+    'kb.quota': 'Storage',
+    'kb.quotaUnavailable': 'Quota unavailable',
     'kb.open': 'Open',
     'kb.cap.wiki': 'Wiki',
     'kb.cap.graph': 'Graph',
@@ -339,7 +521,26 @@ const DICT = {
     'kb.deleteConfirm': 'Delete the knowledge base "{name}"? Its documents are deleted as well and this cannot be undone.',
     'kb.deleted': 'Knowledge base deleted',
     'kb.manage': 'Manage the knowledge base',
+    'kb.embeddingModel': 'Embedding model',
+    'kb.embeddingModelHint': 'A knowledge base without an embedding model cannot parse its documents',
+    'kb.summaryModel': 'Summary model',
+    'kb.noEmbeddingModel': '(no embedding model available)',
+    'kb.noSummaryModel': 'Not used',
+    'kb.embeddingRequired': 'Pick an embedding model first',
+    'kb.modelsUnavailable': 'The model list cannot be read; check the service address and the key',
+    'kb.modelMissing': 'This knowledge base has no embedding model, so its documents fail to parse. Pick a model and save it; the failed documents are indexed again.',
+    'kb.modelMissingShort': 'No embedding model: the documents cannot be parsed',
+    'kb.modelsRepaired': 'The models changed; the index is being rebuilt',
+    'kb.modelRepair': 'Add the model and rebuild the index',
     'common.loading': 'Loading…',
+    'common.cancel': 'Cancel',
+    'conn.title': 'Cannot reach the knowledge base service',
+    'conn.hint': 'The service did not answer. The address may be wrong, the service may be down, or the network may be blocking it.',
+    'conn.configure': 'Configure',
+    'conn.dialogTitle': 'Connection settings',
+    'conn.saveAndRetry': 'Save and retry',
+    'conn.saveFailed': 'Saving failed; the configuration may have changed in another window. Try again.',
+    'conn.clearKey': 'Clear the stored API key',
     'common.retry': 'Retry',
     'common.empty': 'Nothing here yet',
     'common.close': 'Close',
@@ -366,7 +567,9 @@ const DICT = {
     'docs.folder': 'Folder',
     'docs.segments': '{count} segments',
     'docs.empty': 'This knowledge base has no files yet',
+    'docs.emptyHint': 'Use “Add document” to upload files, import a web page or write one in place',
     'docs.noSelection': 'Pick a file on the left to see its details',
+    'docs.noSelectionHint': 'Click any row in the list to see its preview, summary and segments here',
     'docs.add': 'Add document',
     'docs.addFile': 'Upload a file',
     'docs.addFolder': 'Upload a folder',
@@ -375,6 +578,8 @@ const DICT = {
     'docs.uploading': 'Uploading {current}/{total}: {name}',
     'docs.uploaded': '{count} file(s) uploaded',
     'docs.uploadFailed': 'Upload failed: {name} — {reason}',
+    'docs.failedNotice': '{count} document(s) failed to parse: ',
+    'docs.failedRetry': 'Parse again',
     'docs.tooLarge': 'The file is larger than 50 MB and cannot be uploaded',
     'docs.urlTitle': 'Import a web page',
     'docs.urlLabel': 'Page address',
@@ -387,6 +592,32 @@ const DICT = {
     'docs.manualPublish': 'Publish',
     'docs.manualEmpty': 'Enter a title and some content first',
     'docs.inProgress': 'Uploading…',
+    'docs.uploadTitle': 'Confirm the upload',
+    'docs.uploadFiles': 'Files to upload',
+    'docs.uploadFilesCount': '{count} file(s)',
+    'docs.uploadConfig': 'Parsing settings',
+    'docs.uploadConfigHint': 'Only the settings you change are saved, the others keep the values of the knowledge base',
+    'docs.uploadChunkSize': 'Chunk size',
+    'docs.uploadChunkOverlap': 'Chunk overlap',
+    'docs.uploadExtract': 'Document summary',
+    'docs.uploadQuestion': 'AI question generation',
+    'docs.uploadQuestionCount': 'Question count',
+    'docs.uploadOcr': 'Image processing / OCR',
+    'docs.uploadAsr': 'Audio processing',
+    'docs.uploadTags': 'Document tags',
+    'docs.uploadTagsHint': 'The tags you pick are written to the documents of this upload',
+    'docs.uploadNoTags': 'This knowledge base has no tags yet, create one under “Tags” first',
+    'docs.uploadCancel': 'Cancel',
+    'docs.uploadStart': 'Upload and parse',
+    'docs.uploadConfigFailed': 'The parsing settings could not be saved, the upload continues with the current settings: {reason}',
+    'docs.uploadTagFailed': 'The tags could not be applied: {reason}',
+    'docs.progressUploading': 'Uploading {current}/{total}',
+    'docs.progressParsing': 'Parsing {current}/{total}',
+    'docs.progressDone': 'Parsing finished, {count} document(s)',
+    'docs.progressFailed': '{count} document(s) failed to parse',
+    'docs.progressFileUploading': 'Uploading',
+    'docs.progressFileUploaded': 'Uploaded',
+    'docs.progressFileFailed': 'Upload failed',
     'docs.status.completed': 'Parsed',
     'docs.status.parsing': 'Parsing',
     'docs.status.processing': 'Parsing',
@@ -444,6 +675,7 @@ const DICT = {
     'docs.noTags': 'No tags yet',
     'docs.source': 'Source',
     'docs.emptyFilter': 'No document matches the filters',
+    'docs.emptyFilterHint': 'Try another filter, or clear the search box',
     'docs.done': 'Done',
     'search.placeholder': 'Type what to look for',
     'search.run': 'Search',
@@ -481,6 +713,11 @@ const DICT = {
     'wiki.slugHint': 'Only lower case letters, digits and hyphens',
     'wiki.content': 'Content',
     'wiki.type': 'Page type',
+    'wiki.type.index': 'Index',
+    'wiki.type.summary': 'Summary',
+    'wiki.type.entity': 'Entity',
+    'wiki.type.concept': 'Concept',
+    'wiki.type.other': 'Other',
     'wiki.status': 'Status',
     'wiki.published': 'Published',
     'wiki.draft': 'Draft',
@@ -583,6 +820,125 @@ const DICT = {
     'scope.selected': '{count} selected',
     'scope.hint': 'The retrieval scope of this conversation; the default comes back when it is restored',
     'scope.reset': 'Back to the default',
+    'scope.retry': 'Retry',
+    'scope.onlyOne': 'The credential sees one knowledge base: {name}',
+    'meeting.label': 'Meeting recording',
+    'meeting.hint': 'Meeting recording: the transcript arrives live and can be filed into a knowledge base',
+    'meeting.live': 'Recording',
+    'meeting.done': 'Meeting notes',
+    'meeting.placeholder': 'Start speaking, the words show up here as they are recognised',
+    'meeting.stop': 'Stop recording',
+    'meeting.start': 'Start recording',
+    'meeting.report': 'Generate meeting report',
+    'meeting.reporting': 'Generating the report…',
+    'meeting.reportTitle': 'Meeting report',
+    'meeting.transcript': 'Transcript',
+    'meeting.tabTranscript': 'Transcript',
+    'meeting.tabReport': 'Meeting report',
+    'meeting.resume': 'Resume',
+    'meeting.rerecord': 'Re-record',
+    'meeting.reportEmpty': 'Stop recording and click "Generate report" to see it here',
+    'meeting.copy': 'Copy',
+    'meeting.copyHint': 'Copy the meeting report (or the transcript if no report yet)',
+    'meeting.save': 'File into knowledge base',
+    'meeting.close': 'Close',
+    'meeting.back': 'Back',
+    'meeting.noSession': 'The recording session has ended; a report cannot be generated',
+    'meeting.title': 'Meeting title',
+    'meeting.empty': 'There is nothing to file yet',
+    'meeting.noBase': 'Pick a knowledge base first',
+    'meeting.noBases': 'No knowledge base to pick',
+    'meeting.saved': 'Filed into the knowledge base',
+    'meeting.copied': 'Copied to the clipboard',
+    'meeting.step.host': 'Connecting to the recognition service…',
+    'meeting.step.mic': 'Opening the microphone…',
+    'meeting.selftest': 'Self test',
+    'meeting.selftest.running': 'Running the self test…',
+    'meeting.selftest.host': 'Recognition service',
+    'meeting.selftest.mic': 'Microphone',
+    'meeting.selftest.audio': 'Audio engine',
+    'meeting.selftest.capture': 'Capture API',
+    'meeting.selftest.on': 'Enabled',
+    'meeting.selftest.off': 'Disabled',
+    'meeting.selftest.ok': 'OK',
+    'meeting.selftest.bad': 'Failed',
+    'meeting.selftest.available': 'Available',
+    'meeting.selftest.missing': 'Unavailable',
+    'meeting.versionPersonal': 'Personal recording',
+    'meeting.versionMeeting': 'Meeting recording',
+    'meeting.versionSwitch': 'Recording version',
+    'meeting.versionPersonalHint': 'Personal recording: the words appear while you talk, against the live service',
+    'meeting.versionMeetingHint': 'Meeting recording: transcribed in one pass after the recording ends, with speakers separated',
+    'meeting.versionPersonalUnavailable': 'The speech recognition service is not enabled; turn it on in the plugin settings first',
+    'meeting.meetingHint': 'Meeting recording: transcribed in one pass after the recording ends, with speakers separated',
+    'meeting.transcribing': 'Transcribing, please wait…',
+    'meeting.speakers': 'Speakers',
+    'meeting.speaker': 'Speaker {n}',
+    'meeting.speakerEmpty': 'Speaker information unavailable',
+    'meeting.versionUnavailable': 'The meeting recognition service is not enabled; turn it on in the plugin settings first',
+    'settings.card.asr': 'Speech recognition',
+    'settings.card.asrDesc': 'The address and the credential of the live transcription service. The credential is written to the local configuration only and is never shown again.',
+    'settings.field.asrEnabled': 'Enable speech recognition',
+    'settings.field.asrEnabledHint': 'The microphone button under the composer is inactive while this is off.',
+    'settings.field.asrUrl': 'Service address',
+    'settings.field.asrUrlHint': 'The WebSocket address of the FunASR online service, for example wss://asr.example.com/ws. The plugin rewrites http:// to ws:// and https:// to wss://.',
+    'settings.field.asrToken': 'Access token',
+    'settings.field.asrTokenSet': 'A token is configured. Leave it empty to keep it, tick the box to clear it.',
+    'settings.field.asrTokenUnset': 'No token yet. Leave it empty to keep it.',
+    'settings.field.asrTokenPlaceholder': 'Enter the access token',
+    'settings.field.asrTokenSetPlaceholder': 'Configured (empty keeps it)',
+    'settings.field.clearAsrToken': 'Clear the saved token',
+    'settings.field.asrMode': 'Recognition mode',
+    'settings.field.asrModeHint': '2pass writes while you talk and corrects at the end of the sentence; online only writes live; offline transcribes the whole recording.',
+    'settings.field.asrHotwords': 'Hot words',
+    'settings.field.asrHotwordsHint': 'One hot word per line, optionally with a weight, for example "通义千问 20".',
+    'settings.field.asrLanguage': 'Language',
+    'settings.field.asrLanguageHint': 'The language the service supports, for example zh or en.',
+    'settings.option.asrMode2pass': '2pass (live and corrected)',
+    'settings.option.asrModeOnline': 'online (live only)',
+    'settings.option.asrModeOffline': 'offline (whole recording)',
+    'settings.err.asrUrlInvalid': 'The service address must be an absolute ws:// or wss:// address',
+    'settings.asrSelftest': 'Self-test recognition',
+    'settings.asrTesting': 'Running self-test…',
+    'settings.asrHost': 'Recognition service',
+    'settings.asrOn': 'Enabled',
+    'settings.asrOff': 'Disabled',
+    'settings.asrAddress': 'Address',
+    'settings.asrAddressProblem': 'Address problem',
+    'settings.asrConnection': 'Connection',
+    'settings.asrOk': 'OK',
+    'settings.asrBad': 'Failed',
+    'settings.asrMic': 'Microphone',
+    'settings.asrAudio': 'Audio engine',
+    'settings.asrCapture': 'Capture API',
+    'settings.asrAvailable': 'Available',
+    'settings.asrMissing': 'Unavailable',
+    'settings.card.asrMeeting': 'Meeting recognition (speaker separation)',
+    'settings.card.asrMeetingDesc': 'The address and the credential of the speaker-separation service. The recording is transcribed in one pass when it ends and the sentences are attributed to speakers. The credential is written to the local configuration only and is never shown again.',
+    'settings.field.asrMeetingEnabled': 'Enable meeting recognition',
+    'settings.field.asrMeetingEnabledHint': 'The meeting recording version is not offered while this is off.',
+    'settings.field.asrMeetingUrl': 'Meeting recognition service address',
+    'settings.field.asrMeetingUrlHint': 'The WebSocket address of the speaker-separation service, for example wss://asr.example.com/meeting. The plugin rewrites http:// to ws:// and https:// to wss://.',
+    'settings.field.asrMeetingToken': 'Meeting recognition access token',
+    'settings.field.asrMeetingTokenSet': 'A token is configured. Leave it empty to keep it, tick the box to clear it.',
+    'settings.field.asrMeetingTokenUnset': 'No token yet. Leave it empty to keep it.',
+    'settings.field.asrMeetingTokenPlaceholder': 'Enter the access token',
+    'settings.field.asrMeetingTokenSetPlaceholder': 'Configured (empty keeps it)',
+    'settings.field.clearAsrMeetingToken': 'Clear the saved token',
+    'settings.field.asrMeetingHotwords': 'Hot words',
+    'settings.field.asrMeetingHotwordsHint': 'One hot word per line, optionally with a weight, for example "通义千问 20".',
+    'settings.field.asrMeetingLanguage': 'Language',
+    'settings.field.asrMeetingLanguageHint': 'The language the service supports, for example zh or en.',
+    'settings.err.asrMeetingUrlInvalid': 'The meeting recognition service address must be an absolute ws:// or wss:// address',
+    'settings.err.asrMeetingUrlEmpty': 'The meeting recognition service address is required when meeting recognition is enabled',
+    'settings.asrMeetingSelftest': 'Self-test meeting recognition',
+    'settings.asrMeetingTesting': 'Running self-test…',
+    'settings.asrMeetingHost': 'Meeting recognition service',
+    'settings.asrMeetingOn': 'Enabled',
+    'settings.asrMeetingOff': 'Disabled',
+    'settings.asrMeetingAddress': 'Address',
+    'settings.asrMeetingAddressProblem': 'Address problem',
+    'settings.asrMeetingConnection': 'Connection',
   },
 }
 
@@ -591,27 +947,43 @@ const DICT = {
  * browser: the host performs the request with the saved credential.
  * @param {string} endpoint - the bridge endpoint, without the prefix.
  * @param {object} body - the request payload.
+ * @param {number} [timeoutMs] - how long to wait for the host; defaults to
+ *   30 seconds. The meeting recorder's final transcription can need longer
+ *   (the speaker-separation service decodes the whole recording on CPU).
  * @returns {Promise<object>} the endpoint's value.
  */
-async function bridgeRead(endpoint, body) {
-  const response = await fetch(new URL(`${BRIDGE_PATH}/${endpoint}`, document.baseURI).toString(), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
-    signal: AbortSignal.timeout(30000),
-  })
-  const text = await response.text()
+async function bridgeRead(endpoint, body, timeoutMs = 30000) {
+  const url = new URL(`${BRIDGE_PATH}/${endpoint}`, document.baseURI).toString()
+  let response
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+  }
+  catch (error) {
+    throw new Error(`宿主桥接请求失败（${url}）：${error?.message ?? error}`)
+  }
+  let text
+  try {
+    text = await response.text()
+  }
+  catch (error) {
+    throw new Error(`宿主桥接读取响应失败（${url}）：${error?.message ?? error}`)
+  }
   let payload
   try {
     payload = JSON.parse(text)
   }
   catch {
-    throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}）`)
+    throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}，${url}）`)
   }
   if (!response.ok)
-    throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}）`)
+    throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}，${url}）`)
   if (payload?.ok === false)
-    throw new Error(payload?.error ?? '宿主桥接请求失败')
+    throw new Error(payload?.error ?? `宿主桥接请求失败（${url}）`)
   return payload?.value ?? {}
 }
 
@@ -756,6 +1128,26 @@ function formatTime(value) {
   return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`
 }
 
+/**
+ * A compact time for dense lists: the day and the clock, and the year only
+ * when it is not the current one, so a row is not cut off by a date nobody
+ * needs.
+ * @param {string} value - the ISO time the service reports.
+ * @returns {string} the short label.
+ */
+function formatTimeShort(value) {
+  if (typeof value !== 'string' || value === '')
+    return '—'
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime()))
+    return value
+  const pad = number => String(number).padStart(2, '0')
+  const day = `${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`
+  const clock = `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`
+  const year = parsed.getFullYear()
+  return year === new Date().getFullYear() ? `${day} ${clock}` : `${year}-${day}`
+}
+
 /** The human label of a document's parse status. */
 function statusLabel(status) {
   const map = {
@@ -836,6 +1228,20 @@ function fileExtension(fileType) {
 
 /** The wiki page types the panel knows, in the order the filters show them. */
 const WIKI_TYPES = ['index', 'summary', 'entity', 'concept']
+
+/**
+ * The display name of a wiki page type, falling back to the raw value for a type
+ * the build does not know about.
+ * @param {Function} t - the locale function.
+ * @param {string} pageType - the page type as the service reports it.
+ * @returns {string} the label to show.
+ */
+function wikiTypeLabel(t, pageType) {
+  const type = String(pageType ?? '')
+  if (type === '')
+    return ''
+  return t(`wiki.type.${type}`) === `wiki.type.${type}` ? type : t(`wiki.type.${type}`)
+}
 
 /** The CSS custom property that carries a wiki page type's colour. */
 const WIKI_TYPE_COLORS = {

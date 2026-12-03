@@ -73,11 +73,11 @@ export function isBridgeRequestAllowed(request) {
     }
     return false;
 }
-function writeJson(res, status, body) {
+export function writeJson(res, status, body) {
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'referrer-policy': 'no-referrer' });
     res.end(JSON.stringify(body));
 }
-async function readJsonBody(req) {
+export async function readJsonBody(req) {
     const chunks = [];
     let size = 0;
     for await (const chunk of req) {
@@ -171,6 +171,16 @@ function toKnowledgeBaseView(base) {
         knowledgeCount: typeof base?.knowledge_count === 'number' ? base.knowledge_count : 0,
         type: String(base?.type ?? 'document'),
         embeddingModelId: String(base?.embedding_model_id ?? ''),
+        summaryModelId: String(base?.summary_model_id ?? ''),
+        // The parse configuration of the base: the knobs the panel shows in
+        // the parse settings dialog. The service owns their shape, so they
+        // travel through unchanged.
+        chunkingConfig: base?.chunking_config ?? {},
+        extractConfig: base?.extract_config ?? {},
+        questionGenerationConfig: base?.question_generation_config ?? {},
+        imageProcessingConfig: base?.image_processing_config ?? {},
+        asrConfig: base?.asr_config ?? {},
+        autoTagConfig: base?.auto_tag_config ?? {},
         capabilities: {
             wiki: base?.capabilities?.wiki === true,
             graph: base?.capabilities?.graph === true,
@@ -180,6 +190,18 @@ function toKnowledgeBaseView(base) {
         },
         createdAt: base?.created_at ?? null,
     };
+}
+/**
+ * One parse configuration of a knowledge base, when the request carries one.
+ * The panel sends the whole object, so it travels to the service unchanged.
+ * @param {unknown} value - the request field.
+ * @returns {object|undefined} the configuration, or undefined when the
+ * request does not carry one.
+ */
+function optionalConfig(value) {
+    if (value === undefined || value === null || typeof value !== 'object' || Array.isArray(value))
+        return undefined;
+    return value;
 }
 /** Project one tag onto the fields the panel shows. */
 function toTagView(tag) {
@@ -268,6 +290,37 @@ function optionalText(value) {
 /** Storage handles the bridge may read on the browser's behalf. */
 const STORAGE_PATH = /^(resource|local|minio|cos|oss|s3|file):\/\/[^\s]+$/;
 /**
+ * Build the fence every bridge route stands behind: the host connection
+ * decides who may talk to the plugin at all, only a same-origin request from
+ * this machine is accepted afterwards, and the plugin only answers POST.
+ *
+ * The meeting routes use the same fence, so the guard is shared.
+ * @param {() => object} connection - accessor for the host connection service.
+ * @returns {(req: object, res: object) => boolean} the guard.
+ */
+export function makeBridgeGuard(connection) {
+    return (req, res) => {
+        const rejection = bridgeAuthRejection(req, connection());
+        if (rejection !== undefined) {
+            writeJson(res, rejection, {
+                error: rejection === 401 || rejection === 403
+                    ? 'host authentication required'
+                    : 'bridge admission unavailable',
+            });
+            return false;
+        }
+        if (!isBridgeRequestAllowed(req)) {
+            writeJson(res, 403, { error: 'requests must come from the local host or a configured trusted host' });
+            return false;
+        }
+        if (req.method !== 'POST') {
+            writeJson(res, 405, { error: `method not allowed: ${req.method ?? ''}` });
+            return false;
+        }
+        return true;
+    };
+}
+/**
  * Build the bridge routes. `getClient` returns a client built from the live
  * configuration, so a key saved in the plugin page takes effect immediately.
  * @param getClient - factory for a client bound to the current settings.
@@ -299,11 +352,86 @@ export function makeBridgeRoutes(getClient, connection) {
             });
             return { ok: true, value: { scope } };
         },
+        /**
+         * The workspace behind the key: its name and its storage quota.
+         *
+         * The quota lives on the service, so the panel reads it instead of
+         * guessing from the size of the documents it can see.
+         * @returns {Promise<{ok: true, value: object} | {ok: false, error: string}>} the account.
+         */
+        async account() {
+            try {
+                const client = getClient();
+                const account = await client.getAccount();
+                return { ok: true, value: { account } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * The models this credential may use.
+         *
+         * The browser cannot reach the service, so the panel asks the host
+         * for the list and offers the models when a base is created.
+         */
+        async models() {
+            try {
+                const client = getClient();
+                const models = await client.listModels();
+                return { ok: true, value: { models } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
         async knowledgeBases() {
             try {
                 const client = getClient();
                 const bases = await client.listKnowledgeBases();
                 return { ok: true, value: { knowledgeBases: bases.map(toKnowledgeBaseView) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * The documents of every knowledge base, grouped by base.
+         *
+         * The panel opens on the knowledge bases themselves, so a catalog over
+         * all of them is what answers "which documents do I have?" without
+         * walking into every base first.
+         * @param {object} request - the request payload.
+         * @returns {Promise<{ok: true, value: object} | {ok: false, error: string}>} the answer.
+         */
+        async allDocuments(request) {
+            const requested = Array.isArray(request?.knowledgeBaseIds)
+                ? request.knowledgeBaseIds.filter(id => typeof id === 'string' && id !== '')
+                : [];
+            const keyword = optionalText(request?.keyword);
+            const pageSize = Math.min(positiveInt(request?.pageSize, 20), 50);
+            try {
+                const client = getClient();
+                const bases = await client.listKnowledgeBases();
+                const wanted = requested.length > 0
+                    ? bases.filter(base => requested.includes(base.id))
+                    : bases;
+                const groups = [];
+                for (const base of wanted.slice(0, 20)) {
+                    const result = await client.listKnowledge({
+                        knowledgeBaseId: base.id,
+                        page: 1,
+                        pageSize,
+                        ...keyword === undefined ? {} : { keyword },
+                    });
+                    groups.push({
+                        knowledgeBaseId: base.id,
+                        knowledgeBaseName: base.name ?? base.id,
+                        total: result.total,
+                        documents: result.documents.map(toDocumentView),
+                    });
+                }
+                return { ok: true, value: { groups } };
             }
             catch (error) {
                 return failure(error);
@@ -888,23 +1016,43 @@ export function makeBridgeRoutes(getClient, connection) {
             if (name === undefined)
                 return { ok: false, error: 'name is required' };
             const description = optionalText(request?.description);
+            const embeddingModelId = optionalText(request?.embeddingModelId);
+            const summaryModelId = optionalText(request?.summaryModelId);
             try {
                 const client = getClient();
-                const base = await client.createKnowledgeBase({ name, ...description === undefined ? {} : { description } });
+                const base = await client.createKnowledgeBase({
+                    name,
+                    ...description === undefined ? {} : { description },
+                    ...embeddingModelId === undefined ? {} : { embeddingModelId },
+                    ...summaryModelId === undefined ? {} : { summaryModelId },
+                });
                 return { ok: true, value: { base: toKnowledgeBaseView(base) } };
             }
             catch (error) {
                 return failure(error);
             }
         },
-        /** Rename a knowledge base or change its description. */
+        /**
+         * Rename a knowledge base, change its description, repair its models
+         * or change the way its documents are parsed.
+         */
         async knowledgeBaseUpdate(request) {
             const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
             if (knowledgeBaseId === '')
                 return { ok: false, error: 'knowledgeBaseId is required' };
             const name = optionalText(request?.name);
             const description = optionalText(request?.description);
-            if (name === undefined && description === undefined)
+            const embeddingModelId = optionalText(request?.embeddingModelId);
+            const summaryModelId = optionalText(request?.summaryModelId);
+            const chunkingConfig = optionalConfig(request?.chunkingConfig);
+            const extractConfig = optionalConfig(request?.extractConfig);
+            const questionGenerationConfig = optionalConfig(request?.questionGenerationConfig);
+            const imageProcessingConfig = optionalConfig(request?.imageProcessingConfig);
+            const asrConfig = optionalConfig(request?.asrConfig);
+            const autoTagConfig = optionalConfig(request?.autoTagConfig);
+            if (name === undefined && description === undefined && embeddingModelId === undefined && summaryModelId === undefined
+                && chunkingConfig === undefined && extractConfig === undefined && questionGenerationConfig === undefined
+                && imageProcessingConfig === undefined && asrConfig === undefined && autoTagConfig === undefined)
                 return { ok: false, error: 'nothing to change' };
             try {
                 const client = getClient();
@@ -912,6 +1060,14 @@ export function makeBridgeRoutes(getClient, connection) {
                     knowledgeBaseId,
                     ...name === undefined ? {} : { name },
                     ...description === undefined ? {} : { description },
+                    ...embeddingModelId === undefined ? {} : { embeddingModelId },
+                    ...summaryModelId === undefined ? {} : { summaryModelId },
+                    ...chunkingConfig === undefined ? {} : { chunkingConfig },
+                    ...extractConfig === undefined ? {} : { extractConfig },
+                    ...questionGenerationConfig === undefined ? {} : { questionGenerationConfig },
+                    ...imageProcessingConfig === undefined ? {} : { imageProcessingConfig },
+                    ...asrConfig === undefined ? {} : { asrConfig },
+                    ...autoTagConfig === undefined ? {} : { autoTagConfig },
                 });
                 return { ok: true, value: { base: toKnowledgeBaseView(base) } };
             }
@@ -1155,26 +1311,7 @@ export function makeBridgeRoutes(getClient, connection) {
             }
         },
     };
-    const guard = (req, res) => {
-        const rejection = bridgeAuthRejection(req, connection());
-        if (rejection !== undefined) {
-            writeJson(res, rejection, {
-                error: rejection === 401 || rejection === 403
-                    ? 'host authentication required'
-                    : 'bridge admission unavailable',
-            });
-            return false;
-        }
-        if (!isBridgeRequestAllowed(req)) {
-            writeJson(res, 403, { error: 'requests must come from the local host or a configured trusted host' });
-            return false;
-        }
-        if (req.method !== 'POST') {
-            writeJson(res, 405, { error: `method not allowed: ${req.method ?? ''}` });
-            return false;
-        }
-        return true;
-    };
+    const guard = makeBridgeGuard(connection);
     /** One JSON route: the guard, the body, and the handler's answer. */
     const jsonRoute = (name, handler) => ({
         kind: 'exact',
@@ -1201,7 +1338,10 @@ export function makeBridgeRoutes(getClient, connection) {
             },
         },
         jsonRoute('session-scope', handlers.sessionScope),
+        jsonRoute('account', handlers.account),
+        jsonRoute('models', handlers.models),
         jsonRoute('documents', handlers.documents),
+        jsonRoute('all-documents', handlers.allDocuments),
         jsonRoute('document', handlers.document),
         jsonRoute('wiki-pages', handlers.wikiPages),
         jsonRoute('wiki-index', handlers.wikiIndex),

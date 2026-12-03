@@ -9,53 +9,146 @@
  * "知识库", so this page only carries the connection settings.
  */
 
+/**
+ * The settings form's own layout.
+ *
+ * Buttons, fields, chips, notices and cards come from the design system; this
+ * sheet only arranges them into a labelled form and supplies the two controls
+ * that exist nowhere else — the switch and the self-test report.
+ */
 const SETTINGS_CSS = `
-.cwkb-page { width: 100%; box-sizing: border-box; margin: 0; padding: 4px 0 8px; color: var(--dsw-alias-label-primary); display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
-.cwkb-page .cwkb-card { display: block; padding: 0; gap: 0; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-card-fill); overflow: hidden; }
-.cwkb-page .cwkb-card-head { display: block; padding: 14px 16px 10px; border-bottom: .5px solid var(--dsw-alias-border-l2); }
-.cwkb-page .cwkb-card-title { margin: 0; padding: 0; border: 0; background: transparent; font-size: 14px; line-height: 20px; font-weight: 600; text-align: left; cursor: default; }
-.cwkb-page .cwkb-card-desc { margin: 3px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
-.cwkb-form { padding: 4px 16px 12px; }
-.cwkb-page .cwkb-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; align-items: start; padding: 11px 0; border-bottom: .5px solid var(--dsw-alias-border-l2); }
+.cwkb-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cwkb-s-3);
+  width: 100%;
+  margin: 0;
+  padding: 4px 0 var(--cwkb-s-2);
+  color: var(--cwkb-text);
+  font-family: var(--cwkb-font);
+  font-size: var(--cwkb-fs-ui);
+  line-height: var(--cwkb-lh-ui);
+}
+
+/* A settings card is a section, not a hoverable tile: it does not react to the
+   pointer, and its head is separated from its body by a hairline. */
+.cwkb-page .cwkb-card {
+  display: block;
+  gap: 0;
+  padding: 0;
+  border-radius: var(--cwkb-r-card);
+  overflow: hidden;
+}
+.cwkb-page .cwkb-card:hover { border-color: var(--cwkb-line); background: var(--cwkb-surface); }
+.cwkb-page .cwkb-card-head {
+  display: block;
+  padding: var(--cwkb-s-4) var(--cwkb-s-4) var(--cwkb-s-3);
+  border-bottom: 1px solid var(--cwkb-hairline);
+}
+.cwkb-page .cwkb-card-title {
+  margin: 0;
+  color: var(--cwkb-text);
+  font-size: var(--cwkb-fs-section);
+  font-weight: var(--cwkb-fw-semibold);
+  line-height: var(--cwkb-lh-title);
+  white-space: normal;
+}
+.cwkb-page .cwkb-card-desc { margin: 4px 0 0; }
+
+.cwkb-form { padding: 0 var(--cwkb-s-4) var(--cwkb-s-3); }
+
+/* A labelled row: the label is a fixed column so a form of ten rows reads as
+   one table rather than as ten differently indented pairs. */
+.cwkb-page .cwkb-row {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: var(--cwkb-s-3);
+  align-items: start;
+  padding: var(--cwkb-s-3) 0;
+  border-bottom: 1px solid var(--cwkb-hairline);
+}
 .cwkb-page .cwkb-row:last-child { border-bottom: 0; }
-.cwkb-page .cwkb-label { color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 32px; }
-.cwkb-control { min-width: 0; }
-.cwkb-page .cwkb-input, .cwkb-page .cwkb-select { width: 100%; height: 32px; box-sizing: border-box; padding: 0 10px; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1)); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
-.cwkb-page .cwkb-select { appearance: none; -webkit-appearance: none; padding: 0 30px 0 10px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2381858C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 12px 12px; }
-.cwkb-page .cwkb-input:hover, .cwkb-page .cwkb-select:hover { background-color: var(--dsw-alias-interactive-bg-hover); }
-.cwkb-page .cwkb-input:focus-visible, .cwkb-page .cwkb-select:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; border-color: var(--dsw-alias-state-business-primary); }
-.cwkb-page .cwkb-hint { margin: 5px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
-.cwkb-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 32px; cursor: pointer; }
-.cwkb-switch-row span { color: var(--dsw-alias-label-primary); font-size: 13px; }
-.cwkb-switch { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: var(--dsw-alias-border-l2); position: relative; cursor: pointer; transition: background .15s ease; flex: none; margin: 0; }
-.cwkb-switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-bg-layer-1); top: 2px; left: 2px; transition: transform .15s ease, background .15s ease; box-shadow: var(--dsw-elevation-soft); }
-.cwkb-switch:checked { background: var(--dsw-alias-state-business-primary); }
-.cwkb-switch:checked::after { transform: translateX(16px); background: var(--dsw-alias-label-on-color); }
-.cwkb-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 0; }
-.cwkb-btn { height: 32px; padding: 0 14px; border: .5px solid transparent; border-radius: var(--dsw-radius-sm); font: inherit; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.cwkb-btn:disabled { cursor: not-allowed; opacity: .55; }
-.cwkb-btn-primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); border-color: transparent; }
-.cwkb-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
-.cwkb-btn-ghost { border-color: var(--dsw-alias-border-l3); background: transparent; color: var(--dsw-alias-label-primary); }
-.cwkb-btn-ghost:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
-.cwkb-btn:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-.cwkb-message { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; }
-.cwkb-message[data-kind="ok"] { color: var(--dsw-alias-state-success-primary); }
-.cwkb-message[data-kind="err"] { color: var(--dsw-alias-state-error-primary); }
-.cwkb-alert { border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-2); padding: 12px 14px; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
-.cwkb-alert[data-kind="error"] { color: var(--dsw-alias-state-error-primary); }
-.cwkb-summary { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--dsw-alias-label-secondary); }
-.cwkb-page .cwkb-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: .5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: default; }
-.cwkb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-secondary); flex: none; }
-.cwkb-dot[data-state="ok"] { background: var(--dsw-alias-state-success-primary); }
-.cwkb-dot[data-state="warn"] { background: var(--dsw-alias-state-warn-primary); }
-@media (max-width: 640px) { .cwkb-page .cwkb-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } .cwkb-page .cwkb-label { line-height: 20px; } }
+.cwkb-page .cwkb-label {
+  padding-top: 8px;
+  color: var(--cwkb-text-2);
+  font-size: var(--cwkb-fs-ui);
+  line-height: var(--cwkb-lh-ui);
+}
+.cwkb-control { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cwkb-page .cwkb-hint { margin: 0; }
+
+.cwkb-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cwkb-s-4);
+  min-height: var(--cwkb-control-h);
+  cursor: pointer;
+}
+.cwkb-switch-row span { color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
+.cwkb-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--cwkb-r-pill);
+  background: var(--cwkb-line-strong);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-shadow-lv1);
+  transition: transform var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-switch:checked { background: var(--cwkb-accent); }
+.cwkb-switch:checked::after { transform: translateX(16px); background: var(--cwkb-on-accent); }
+.cwkb-switch:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 2px; }
+
+.cwkb-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cwkb-s-2); padding-top: 2px; }
+.cwkb-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--cwkb-text-2);
+  font-size: var(--cwkb-fs-meta);
+}
+.cwkb-asr-report {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-card);
+  background: var(--cwkb-inset);
+  color: var(--cwkb-text-2);
+  font-family: var(--cwkb-font-mono);
+  font-size: var(--cwkb-fs-meta);
+  line-height: var(--cwkb-lh-ui);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .cwkb-page .cwkb-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .cwkb-page .cwkb-label { padding-top: 0; }
+}
 `
 
 /** Inject the settings styles once, tagged for the plugin's own teardown. */
 function installSettingsStyles() {
   if (typeof document === 'undefined')
     return
+  installDesignStyles()
   const tagId = `${NS}/settings.css`
   if (document.querySelector(`style[data-plugin-css="${tagId}"]`))
     return
@@ -150,6 +243,20 @@ const SETTINGS_DEFAULTS = {
   chatTimeoutMs: '300000',
   resourceUrls: 'handle',
   toolPrefix: 'cntokenworld_kb',
+  // The speech recognition service is optional: the microphone button stays
+  // inactive until the address is filled in and the feature is switched on.
+  asrEnabled: false,
+  asrUrl: '',
+  asrMode: '2pass',
+  asrHotwords: '',
+  asrLanguage: 'zh',
+  // The meeting recorder's speaker-separation service: a separate deployment
+  // that decodes the whole recording at once and attributes sentences to
+  // speakers. Off until the address is filled in.
+  asrMeetingEnabled: false,
+  asrMeetingUrl: '',
+  asrMeetingHotwords: '',
+  asrMeetingLanguage: 'zh',
 }
 
 /** Read a text field, falling back to the shipped default. */
@@ -173,6 +280,17 @@ function toDraft(value) {
     chatTimeoutMs: String(source.chatTimeoutMs ?? SETTINGS_DEFAULTS.chatTimeoutMs),
     resourceUrls: source.resourceUrls === 'public' ? 'public' : SETTINGS_DEFAULTS.resourceUrls,
     toolPrefix: settingsText(source.toolPrefix, SETTINGS_DEFAULTS.toolPrefix),
+    asrEnabled: source.asrEnabled === true,
+    asrUrl: settingsText(source.asrUrl, SETTINGS_DEFAULTS.asrUrl),
+    asrToken: '',
+    asrMode: ASR_MODES.includes(source.asrMode) ? source.asrMode : SETTINGS_DEFAULTS.asrMode,
+    asrHotwords: settingsText(source.asrHotwords, SETTINGS_DEFAULTS.asrHotwords),
+    asrLanguage: settingsText(source.asrLanguage, SETTINGS_DEFAULTS.asrLanguage),
+    asrMeetingEnabled: source.asrMeetingEnabled === true,
+    asrMeetingUrl: settingsText(source.asrMeetingUrl, SETTINGS_DEFAULTS.asrMeetingUrl),
+    asrMeetingToken: '',
+    asrMeetingHotwords: settingsText(source.asrMeetingHotwords, SETTINGS_DEFAULTS.asrMeetingHotwords),
+    asrMeetingLanguage: settingsText(source.asrMeetingLanguage, SETTINGS_DEFAULTS.asrMeetingLanguage),
   }
   for (const tool of TOOL_FIELDS)
     draft[tool.path] = tools[tool.path.slice('tools.'.length)] !== false
@@ -207,6 +325,17 @@ function SettingsPage(props) {
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [clearApiKey, setClearApiKey] = useState(false)
   const [secretSet, setSecretSet] = useState(false)
+  const [asrTokenInput, setAsrTokenInput] = useState('')
+  const [clearAsrToken, setClearAsrToken] = useState(false)
+  const [asrTokenSet, setAsrTokenSet] = useState(false)
+  const [asrMeetingSelftest, setAsrMeetingSelftest] = useState(null)
+  const [asrMeetingSelftesting, setAsrMeetingSelftesting] = useState(false)
+  const [asrMeetingReport, setAsrMeetingReport] = useState('')
+  const [asrMeetingTokenInput, setAsrMeetingTokenInput] = useState('')
+  const [clearAsrMeetingToken, setClearAsrMeetingToken] = useState(false)
+  const [asrMeetingTokenSet, setAsrMeetingTokenSet] = useState(false)
+  const [asrReport, setAsrReport] = useState('')
+  const [asrTesting, setAsrTesting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
   const dirtyRef = useRef(dirty)
@@ -244,8 +373,11 @@ function SettingsPage(props) {
       try {
         const view = forms.describe().getSnapshot()?.view
         const namespace = view?.namespaces?.find(entry => entry.ns === NS)
-        const secret = namespace?.secrets?.find(entry => Array.isArray(entry.path) && entry.path[0] === 'apiKey')
-        setSecretSet(secret?.set === true)
+        const secrets = Array.isArray(namespace?.secrets) ? namespace.secrets : []
+        const findSecret = (name) => secrets.find(entry => Array.isArray(entry.path) && entry.path[0] === name)
+        setSecretSet(findSecret('apiKey')?.set === true)
+        setAsrTokenSet(findSecret('asrToken')?.set === true)
+        setAsrMeetingTokenSet(findSecret('asrMeetingToken')?.set === true)
       }
       catch {
         // A missing mirror must not break the form.
@@ -298,12 +430,26 @@ function SettingsPage(props) {
       errors.push(tx('settings.err.toolPrefix', '工具名前缀只能包含小写字母、数字和下划线，且以字母开头'))
     if (!TOOL_FIELDS.some(tool => draft?.[tool.path]))
       errors.push(tx('settings.err.noTool', '至少保留一个工具'))
+    if (draft?.asrEnabled === true) {
+      const asrUrl = String(draft?.asrUrl ?? '').trim()
+      if (asrUrl === '')
+        errors.push(tx('settings.err.asrUrlEmpty', '启用语音识别时必须填写识别服务地址'))
+      else if (!/^wss?:\/\/.+/i.test(asrUrl))
+        errors.push(tx('settings.err.asrUrlInvalid', '识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址'))
+    }
+    if (draft?.asrMeetingEnabled === true) {
+      const asrMeetingUrl = String(draft?.asrMeetingUrl ?? '').trim()
+      if (asrMeetingUrl === '')
+        errors.push(tx('settings.err.asrMeetingUrlEmpty', '启用会议识别时必须填写会议识别服务地址'))
+      else if (!/^wss?:\/\/.+/i.test(asrMeetingUrl))
+        errors.push(tx('settings.err.asrMeetingUrlInvalid', '会议识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址'))
+    }
     return errors
   }
   const buildOps = () => {
     const ops = []
     for (const key of dirty) {
-      if (key === 'apiKey')
+      if (key === 'apiKey' || key === 'asrToken' || key === 'asrMeetingToken')
         continue
       const value = draft?.[key]
       if (key === 'knowledgeBaseIds')
@@ -312,6 +458,8 @@ function SettingsPage(props) {
         ops.push({ op: 'set', path: ['tools', key.slice('tools.'.length)], value: Boolean(value) })
       else if (NUMBER_FIELDS.includes(key))
         ops.push({ op: 'set', path: [key], value: Number(value) })
+      else if (key === 'asrEnabled')
+        ops.push({ op: 'set', path: [key], value: Boolean(value) })
       else
         ops.push({ op: 'set', path: [key], value: value ?? '' })
     }
@@ -319,6 +467,14 @@ function SettingsPage(props) {
       ops.push({ op: 'unset', path: ['apiKey'] })
     else if (apiKeyInput.trim() !== '')
       ops.push({ op: 'set', path: ['apiKey'], value: apiKeyInput.trim() })
+    if (clearAsrToken)
+      ops.push({ op: 'unset', path: ['asrToken'] })
+    else if (asrTokenInput.trim() !== '')
+      ops.push({ op: 'set', path: ['asrToken'], value: asrTokenInput.trim() })
+    if (clearAsrMeetingToken)
+      ops.push({ op: 'unset', path: ['asrMeetingToken'] })
+    else if (asrMeetingTokenInput.trim() !== '')
+      ops.push({ op: 'set', path: ['asrMeetingToken'], value: asrMeetingTokenInput.trim() })
     return ops
   }
   const save = async () => {
@@ -342,6 +498,8 @@ function SettingsPage(props) {
         setDirty([])
         setApiKeyInput('')
         setClearApiKey(false)
+        setAsrTokenInput('')
+        setClearAsrToken(false)
       }
       else {
         setMessage({ kind: 'err', text: tx('settings.conflict', '保存失败：配置已被其他窗口改动，请重试') })
@@ -359,7 +517,59 @@ function SettingsPage(props) {
     setDirty([])
     setApiKeyInput('')
     setClearApiKey(false)
+    setAsrTokenInput('')
+    setClearAsrToken(false)
+    setAsrMeetingTokenInput('')
+    setClearAsrMeetingToken(false)
     setMessage(null)
+  }
+
+  /** Check the meeting (speaker-separation) service on its own. */
+  const runAsrMeetingSelftest = async () => {
+    setAsrMeetingSelftesting(true)
+    setAsrMeetingReport(tx('settings.asrMeetingTesting', '正在自检…'))
+    const lines = []
+    try {
+      const value = await bridgeRead('meeting-selftest', { version: 'meeting' })
+      const host = value?.report ?? {}
+      lines.push(`${tx('settings.asrMeetingHost', '会议识别服务')}：${host.enabled === true ? tx('settings.asrMeetingOn', '已开启') : tx('settings.asrMeetingOff', '未开启')}`)
+      lines.push(`${tx('settings.asrMeetingAddress', '地址')}：${host.url === '' ? '—' : host.url}`)
+      if (host.urlProblem)
+        lines.push(`${tx('settings.asrMeetingAddressProblem', '地址问题')}：${host.urlProblem}`)
+      lines.push(`${tx('settings.asrMeetingConnection', '连接')}：${host.connected === true ? tx('settings.asrOk', '正常') : tx('settings.asrBad', '失败')}${host.detail ? `（${host.detail}）` : ''}`)
+    }
+    catch (error) {
+      lines.push(`${tx('settings.asrMeetingHost', '会议识别服务')}：${String(error?.message ?? error)}`)
+    }
+    setAsrMeetingReport(lines.join('\n'))
+    setAsrMeetingSelftesting(false)
+  }
+
+  /** Check the recognition service and the browser's capture capability. */
+  const runAsrSelftest = async () => {
+    setAsrTesting(true)
+    setAsrReport(tx('settings.asrTesting', '正在自检…'))
+    const lines = []
+    try {
+      const value = await bridgeRead('meeting-selftest', {})
+      const host = value?.report ?? {}
+      lines.push(`${tx('settings.asrHost', '识别服务')}：${host.enabled === true ? tx('settings.asrOn', '已开启') : tx('settings.asrOff', '未开启')}`)
+      lines.push(`${tx('settings.asrAddress', '地址')}：${host.url === '' ? '—' : host.url}`)
+      if (host.urlProblem)
+        lines.push(`${tx('settings.asrAddressProblem', '地址问题')}：${host.urlProblem}`)
+      lines.push(`${tx('settings.asrConnection', '连接')}：${host.connected === true ? tx('settings.asrOk', '正常') : tx('settings.asrBad', '失败')}${host.detail ? `（${host.detail}）` : ''}`)
+    }
+    catch (error) {
+      lines.push(`${tx('settings.asrHost', '识别服务')}：${String(error?.message ?? error)}`)
+    }
+    const media = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+    lines.push(`${tx('settings.asrMic', '麦克风')}：${media !== undefined && typeof media.getUserMedia === 'function' ? tx('settings.asrAvailable', '可用') : tx('settings.asrMissing', '不可用')}`)
+    const audioContext = typeof window !== 'undefined' ? (window.AudioContext ?? window.webkitAudioContext) : undefined
+    lines.push(`${tx('settings.asrAudio', '音频引擎')}：${typeof audioContext === 'function' ? tx('settings.asrAvailable', '可用') : tx('settings.asrMissing', '不可用')}`)
+    const capture = typeof audioContext === 'function' && typeof audioContext.prototype?.createScriptProcessor === 'function'
+    lines.push(`${tx('settings.asrCapture', '采集接口')}：${capture ? tx('settings.asrAvailable', '可用') : tx('settings.asrMissing', '不可用')}`)
+    setAsrReport(lines.join('\n'))
+    setAsrTesting(false)
   }
 
   if (loadError)
@@ -419,6 +629,174 @@ function SettingsPage(props) {
             disabled: !writable,
             placeholder: SETTINGS_DEFAULTS.tenantId,
             onChange: event => update('tenantId', event.target.value),
+          }),
+        ),
+      ),
+    ),
+    h('section', { className: 'cwkb-card' },
+      h('div', { className: 'cwkb-card-head' },
+        h('h3', { className: 'cwkb-card-title' }, tx('settings.card.asr', '语音识别')),
+        h('p', { className: 'cwkb-card-desc' }, tx('settings.card.asrDesc', '会议录音的实时转写服务地址与凭据。凭据只写入本机配置，不会回显。')),
+        h(SettingsButton, { disabled: asrTesting, onClick: runAsrSelftest }, asrTesting ? tx('settings.asrTesting', '正在自检…') : tx('settings.asrSelftest', '自检识别服务')),
+        asrReport ? h('pre', { className: 'cwkb-asr-report' }, asrReport) : null,
+      ),
+      h('div', { className: 'cwkb-form' },
+        h(SettingsRow, { id: 'cwkb-asr-enabled', label: tx('settings.field.asrEnabled', '启用语音识别'), hint: tx('settings.field.asrEnabledHint', '关闭后，编辑器下方的麦克风按钮不可用。') },
+          h(SettingsSwitch, {
+            label: tx('settings.field.asrEnabled', '启用语音识别'),
+            checked: draft.asrEnabled,
+            disabled: !writable,
+            onChange: (value) => update('asrEnabled', value),
+          }),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-url', label: tx('settings.field.asrUrl', '识别服务地址'), hint: tx('settings.field.asrUrlHint', 'FunASR 在线服务的 WebSocket 地址，例如 wss://asr.example.com/ws。插件会把 http:// 改写为 ws://、https:// 改写为 wss://。') },
+          h('input', {
+            id: 'cwkb-asr-url',
+            className: 'cwkb-input',
+            type: 'text',
+            value: draft.asrUrl,
+            disabled: !writable,
+            placeholder: 'wss://asr.example.com/ws',
+            onChange: event => update('asrUrl', event.target.value),
+          }),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-token', label: tx('settings.field.asrToken', '访问令牌'), hint: asrTokenSet ? tx('settings.field.asrTokenSet', '已配置令牌。留空表示不修改，勾选右侧可清除。') : tx('settings.field.asrTokenUnset', '尚未配置令牌。留空表示不修改。') },
+          h('input', {
+            id: 'cwkb-asr-token',
+            className: 'cwkb-input',
+            type: 'password',
+            value: asrTokenInput,
+            disabled: !writable,
+            autoComplete: 'new-password',
+            placeholder: asrTokenSet ? tx('settings.field.asrTokenSetPlaceholder', '已配置（留空不修改）') : tx('settings.field.asrTokenPlaceholder', '输入访问令牌'),
+            onChange: event => {
+              setAsrTokenInput(event.target.value)
+              setClearAsrToken(false)
+            },
+          }),
+          h(SettingsSwitch, {
+            label: tx('settings.field.clearAsrToken', '清除已保存的令牌'),
+            checked: clearAsrToken,
+            disabled: !writable || !asrTokenSet,
+            onChange: (value) => {
+              setClearAsrToken(value)
+              if (value)
+                setAsrTokenInput('')
+            },
+          }),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-mode', label: tx('settings.field.asrMode', '识别模式'), hint: tx('settings.field.asrModeHint', '2pass 边说边出字并在句尾纠错；online 只出实时字；offline 整段转写。') },
+          h('select', {
+            id: 'cwkb-asr-mode',
+            className: 'cwkb-select',
+            value: draft.asrMode,
+            disabled: !writable,
+            onChange: event => update('asrMode', event.target.value),
+          },
+          h('option', { value: '2pass' }, tx('settings.option.asrMode2pass', '2pass（实时 + 纠错）')),
+          h('option', { value: 'online' }, tx('settings.option.asrModeOnline', 'online（仅实时）')),
+          h('option', { value: 'offline' }, tx('settings.option.asrModeOffline', 'offline（整段）')),
+          ),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-hotwords', label: tx('settings.field.asrHotwords', '热词'), hint: tx('settings.field.asrHotwordsHint', '每行一个热词，可跟权重，例如「通义千问 20」。') },
+          h('textarea', {
+            id: 'cwkb-asr-hotwords',
+            className: 'cwkb-textarea',
+            value: draft.asrHotwords,
+            disabled: !writable,
+            rows: 3,
+            placeholder: '通义千问 20\n阿里云',
+            onChange: event => update('asrHotwords', event.target.value),
+          }),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-language', label: tx('settings.field.asrLanguage', '识别语种'), hint: tx('settings.field.asrLanguageHint', '按服务支持的语种填写，例如 zh 或 en。') },
+          h('input', {
+            id: 'cwkb-asr-language',
+            className: 'cwkb-input',
+            type: 'text',
+            value: draft.asrLanguage,
+            disabled: !writable,
+            placeholder: SETTINGS_DEFAULTS.asrLanguage,
+            onChange: event => update('asrLanguage', event.target.value),
+          }),
+        ),
+      ),
+    ),
+    // The meeting recorder's own service: a separate deployment that
+    // separates speakers. The recording version switch in the microphone
+    // panel offers the meeting version only while this is switched on.
+    h('section', { className: 'cwkb-card' },
+      h('div', { className: 'cwkb-card-head' },
+        h('h3', { className: 'cwkb-card-title' }, tx('settings.card.asrMeeting', '会议识别（说话人分离）')),
+        h('p', { className: 'cwkb-card-desc' }, tx('settings.card.asrMeetingDesc', '会议录音的说话人分离服务地址与凭据。录音结束后统一转写，按说话人区分发言。凭据只写入本机配置，不会回显。')),
+        h(SettingsButton, { disabled: asrMeetingSelftesting, onClick: runAsrMeetingSelftest }, asrMeetingSelftesting ? tx('settings.asrMeetingTesting', '正在自检…') : tx('settings.asrMeetingSelftest', '自检会议识别')),
+        asrMeetingReport ? h('pre', { className: 'cwkb-asr-report' }, asrMeetingReport) : null,
+      ),
+      h('div', { className: 'cwkb-form' },
+        h(SettingsRow, { id: 'cwkb-asr-meeting-enabled', label: tx('settings.field.asrMeetingEnabled', '启用会议识别'), hint: tx('settings.field.asrMeetingEnabledHint', '关闭后，录音版本里不能选择「会议录音」。') },
+          h(SettingsSwitch, {
+            label: tx('settings.field.asrMeetingEnabled', '启用会议识别'),
+            checked: draft.asrMeetingEnabled,
+            disabled: !writable,
+            onChange: (value) => update('asrMeetingEnabled', value),
+          }),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-meeting-url', label: tx('settings.field.asrMeetingUrl', '会议识别服务地址'), hint: tx('settings.field.asrMeetingUrlHint', '说话人分离服务的 WebSocket 地址，例如 wss://asr.example.com/meeting。插件会把 http:// 改写为 ws://、https:// 改写为 wss://。') },
+          h('input', {
+            id: 'cwkb-asr-meeting-url',
+            className: 'cwkb-input',
+            type: 'text',
+            value: draft.asrMeetingUrl,
+            disabled: !writable,
+            placeholder: 'wss://asr.example.com/meeting',
+            onChange: event => update('asrMeetingUrl', event.target.value),
+          }),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-meeting-token', label: tx('settings.field.asrMeetingToken', '访问令牌'), hint: asrMeetingTokenSet ? tx('settings.field.asrMeetingTokenSet', '已配置令牌。留空表示不修改，勾选右侧可清除。') : tx('settings.field.asrMeetingTokenUnset', '尚未配置令牌。留空表示不修改。') },
+          h('input', {
+            id: 'cwkb-asr-meeting-token',
+            className: 'cwkb-input',
+            type: 'password',
+            value: asrMeetingTokenInput,
+            disabled: !writable,
+            autoComplete: 'new-password',
+            placeholder: asrMeetingTokenSet ? tx('settings.field.asrMeetingTokenSetPlaceholder', '已配置（留空不修改）') : tx('settings.field.asrMeetingTokenPlaceholder', '输入访问令牌'),
+            onChange: event => {
+              setAsrMeetingTokenInput(event.target.value)
+              setClearAsrMeetingToken(false)
+            },
+          }),
+          h(SettingsSwitch, {
+            label: tx('settings.field.clearAsrMeetingToken', '清除已保存的令牌'),
+            checked: clearAsrMeetingToken,
+            disabled: !writable || !asrMeetingTokenSet,
+            onChange: (value) => {
+              setClearAsrMeetingToken(value)
+              if (value)
+                setAsrMeetingTokenInput('')
+            },
+          }),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-meeting-hotwords', label: tx('settings.field.asrMeetingHotwords', '热词'), hint: tx('settings.field.asrMeetingHotwordsHint', '每行一个热词，可跟权重，例如「通义千问 20」。') },
+          h('textarea', {
+            id: 'cwkb-asr-meeting-hotwords',
+            className: 'cwkb-textarea',
+            value: draft.asrMeetingHotwords,
+            disabled: !writable,
+            rows: 3,
+            placeholder: '通义千问 20\n阿里云',
+            onChange: event => update('asrMeetingHotwords', event.target.value),
+          }),
+        ),
+        h(SettingsRow, { id: 'cwkb-asr-meeting-language', label: tx('settings.field.asrMeetingLanguage', '识别语种'), hint: tx('settings.field.asrMeetingLanguageHint', '按服务支持的语种填写，例如 zh 或 en。') },
+          h('input', {
+            id: 'cwkb-asr-meeting-language',
+            className: 'cwkb-input',
+            type: 'text',
+            value: draft.asrMeetingLanguage,
+            disabled: !writable,
+            placeholder: SETTINGS_DEFAULTS.asrMeetingLanguage,
+            onChange: event => update('asrMeetingLanguage', event.target.value),
           }),
         ),
       ),

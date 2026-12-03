@@ -1,0 +1,229 @@
+# =====================================================================
+# dsh-cntokenworld-kb —— 语音识别（ASR）服务编排
+# ---------------------------------------------------------------------
+# 本文件是本项目专属的 compose，最终会拷到：
+#     /Users/weber/worksapce/fs2y-mem/docker/dsh-cntokenworld-kb.yml
+# 因此本文件内 **一律使用绝对路径**（宿主机数据目录），不使用 ../hotwords
+# 这类相对路径；只有 nginx 配置文件走 ./nginx/dsh-asr.conf（与本文件同目录）。
+#
+# 【三个服务】
+#   asr         个人录音：C++ FunASR 2pass 实时服务（现役配置的副本，换端口）
+#   asr-spk     会议录音：Python FunASR 说话人分离（spk）服务，profile=spk
+#   asr-gateway nginx 单端口分流网关，profile=gw
+#
+# 【启动命令】（在本文件所在目录执行）
+#   # 1) 只跑个人录音 asr（默认，唯一无 profile 的服务）
+#   docker compose -f dsh-cntokenworld-kb.yml up -d
+#
+#   # 2) 再加会议录音 spk 服务
+#   docker compose -f dsh-cntokenworld-kb.yml --profile spk up -d
+#
+#   # 3) 再加 nginx 单端口网关（个人 + 会议都走 10098）
+#   docker compose -f dsh-cntokenworld-kb.yml --profile spk --profile gw up -d
+#
+#   # 停止 / 查看
+#   docker compose -f dsh-cntokenworld-kb.yml --profile spk --profile gw down
+#   docker compose -f dsh-cntokenworld-kb.yml --profile spk --profile gw logs -f
+#
+# 【端口表】（宿主机端口都可用环境变量覆盖）
+#   10095  现役 fs2y-mem 的 asr 容器已占用 —— 本项目 **绝对不能**再占用
+#   10096  本项目个人 asr      DSHKB_ASR_PORT=10096      ws://host:10096
+#   10097  本项目会议 asr-spk  DSHKB_ASR_SPK_PORT=10097  ws://host:10097
+#   10098  nginx 单端口网关   DSHKB_ASR_GW_PORT=10098    ws://host:10098/personal
+#                                                          ws://host:10098/meeting
+#   容器内端口统一是 10095（三个后端都在容器内监听 10095）。
+#
+# 【nginx 分流路径】（deploy/nginx/dsh-asr.conf）
+#   /personal  ->  asr:10095       个人录音（2pass 实时，带热词/标点）
+#   /meeting   ->  asr-spk:10095   会议录音（spk 说话人分离，结束时一次性返回）
+#
+# 【离线服务器搬运】
+#   本项目依赖两个镜像：
+#     registry.webertl.top:33399/funasr:funasr-runtime-sdk-online-cpu-0.1.13  (arm64)
+#     registry.webertl.top:33399/library/nginx:1.30.6-arm                     (arm64)
+#   以及 asr-spk 需要本地构建（Dockerfile.asr-spk.arm，基于私有仓库镜像
+#   registry.webertl.top:33399/library/python:3.11-slim-arm，本机 docker.io 不可达）。
+#   1) 在有网的 arm64 机器上导出镜像：
+#        docker pull registry.webertl.top:33399/funasr:funasr-runtime-sdk-online-cpu-0.1.13
+#        docker pull registry.webertl.top:33399/library/nginx:1.30.6-arm
+#        docker save -o funasr-runtime.tar  registry.webertl.top:33399/funasr:funasr-runtime-sdk-online-cpu-0.1.13
+#        docker save -o nginx-arm.tar      registry.webertl.top:33399/library/nginx:1.30.6-arm
+#        docker save -o python-slim.tar  registry.webertl.top:33399/library/python:3.11-slim-arm
+#        docker save -o dshkb-asr-spk.tar   dshkb-asr-spk:1.0.0   # 构建好后再 save
+#   2) 把 tar 拷到离线机后导入：
+#        docker load -i funasr-runtime.tar
+#        docker load -i nginx-arm.tar
+#        docker load -i python-3.10-slim.tar
+#        docker load -i dshkb-asr-spk.tar
+#   3) 离线机 **必须** 有宿主机模型目录 /Users/weber/worksapce/models
+#      （内含 damo/ iic/ thuduj12/ BAAI/ microsoft/ sentence-transformers/），
+#      否则 C++ 运行时与 spk 服务都会启动失败。
+#   4) 离线机没有公网时，asr-spk 的 pip 依赖请见 Dockerfile.asr-spk.arm 里的
+#      `pip download` 离线做法（先在有网机下载 wheel 再拷过去离线安装）。
+#
+# =====================================================================
+
+name: dsh-cntokenworld-kb
+
+services:
+  # -------------------------------------------------------------------
+  # asr：个人录音。C++ FunASR 2pass 实时服务（2pass-online + 2pass-offline）
+  # 参数照抄现役 fs2y-mem/docker/docker-compose.yml 的 asr 服务（现场实测可用），
+  # 只改了 container_name 与宿主机端口：10095 已被现役 asr 容器占用，故用 10096。
+  # -------------------------------------------------------------------
+  asr:
+    user: "0:0"
+    image: ${ASR_IMAGE:-registry.webertl.top:33399/funasr:funasr-runtime-sdk-online-cpu-0.1.13}
+    container_name: dshkb-asr
+    restart: unless-stopped
+    init: true
+    mem_limit: 8g
+    memswap_limit: 8g
+    shm_size: "2gb"
+    environment:
+      PATH: "/workspace/ffmpeg-master-latest-linuxarm64-gpl-shared/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      TZ: "Asia/Shanghai"
+      LANG: "C.UTF-8"
+      LC_ALL: "C.UTF-8"
+    volumes:
+      - /Users/weber/worksapce/models:/workspace/models
+      - /Users/weber/worksapce/fs2y-mem/hotwords:/workspace/hotwords:ro
+    command:
+      - bash
+      - -c
+      - |
+        cd /workspace/FunASR/runtime/websocket/build/bin
+        exec ./funasr-wss-server-2pass \
+          --download-model-dir /workspace/models \
+          --model-dir        damo/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-onnx \
+          --online-model-dir damo/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-online-onnx \
+          --vad-dir          damo/speech_fsmn_vad_zh-cn-16k-common-onnx \
+          --punc-dir         damo/punc_ct-transformer_zh-cn-common-vad_realtime-vocab272727-onnx \
+          --lm-dir           damo/speech_ngram_lm_zh-cn-ai-wesp-fst \
+          --itn-dir          thuduj12/fst_itn_zh \
+          --hotword          /workspace/hotwords/hotwords.txt \
+          --fst-inc-wts      40 \
+          --decoder-thread-num 4 \
+          --port 10095 --certfile 0
+    ports:
+      # 容器内仍是 10095；宿主机端口用 10096，避开现役 asr 的 10095
+      - "${DSHKB_ASR_PORT:-10096}:10095"
+    networks:
+      - dshkb-net
+    healthcheck:
+      # 276F = 0x276F = 10095，监听态 0A；沿用现役配置的探活方式
+      test: [ "CMD-SHELL", "grep -qE ':276F [0-9A-F]+:0000 0A' /proc/net/tcp /proc/net/tcp6" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+  # -------------------------------------------------------------------
+  # asr-spk：会议录音，说话人分离（spk）。
+  # FunASR C++ 运行时不支持 spk（没有命令行开关，onnx 版 spk 模型在
+  # ModelScope 也不存在），所以这里用 Python FunASR 另起一个服务。
+  #
+  # 限制（务必写进插件侧文档）：
+  #   * 这是 **离线** 模型（pytorch 长音频 paraformer），只在收到结束帧
+  #     （{"is_speaking":false}）后一次性返回 2pass-offline 结果；
+  #     过程中只会回一帧空的 2pass-online 占位帧。
+  #   * CPU 推理很重（模型加载 10-30s，单次识别与音频长度线性相关），
+  #     服务内部用锁串行化推理。
+  #
+  # 默认不启动，需要 `--profile spk`：
+  #   docker compose -f dsh-cntokenworld-kb.yml --profile spk up -d
+  # -------------------------------------------------------------------
+  asr-spk:
+    # 构建上下文 = 本 compose 所在目录（Dockerfile.asr-spk.arm 与 asr_spk_server.py 同目录）
+    # 基础镜像走私有仓库镜像 registry.webertl.top:33399/library/python:3.11-slim-arm
+    # （本机 docker.io 不可达；arm64 版由镜像名后缀 -arm 标识）
+    build:
+      context: .
+      dockerfile: Dockerfile.asr-spk.arm
+    image: dshkb-asr-spk:1.0.0
+    container_name: dshkb-asr-spk
+    restart: unless-stopped
+    init: true
+    profiles: [ "spk" ]
+    mem_limit: 8g
+    memswap_limit: 8g
+    shm_size: "2gb"
+    environment:
+      TZ: "Asia/Shanghai"
+      LANG: "C.UTF-8"
+      LC_ALL: "C.UTF-8"
+      # 容器内监听端口（网关按 asr-spk:10095 找它）
+      PORT: "10095"
+      HOST: "0.0.0.0"
+      # 模型全部来自宿主机目录，禁止联网下载
+      MODELSCOPE_CACHE: "/workspace/models"
+      ASR_SPK_MODEL: "/workspace/models/iic/speech_paraformer-large-vad-punc-spk_asr_nat-zh-cn"
+      ASR_VAD_MODEL: "/workspace/models/iic/speech_fsmn_vad_zh-cn-16k-common-pytorch"
+      ASR_PUNC_MODEL: "/workspace/models/iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch"
+      ASR_SPK_CAMP_MODEL: "/workspace/models/iic/speech_campplus_sv_zh-cn_16k-common"
+      ASR_DEVICE: "cpu"
+      ASR_LOG_LEVEL: "INFO"
+      # CPU 线程数（与现役 C++ 服务的 --decoder-thread-num 4 保持一致）
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+    volumes:
+      - /Users/weber/worksapce/models:/workspace/models
+    ports:
+      # 容器内 10095 -> 宿主机 10097
+      - "${DSHKB_ASR_SPK_PORT:-10097}:10095"
+    networks:
+      - dshkb-net
+    healthcheck:
+      # 走 HTTP GET /health（同一端口，web 服务的 process_request 回调处理）
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:10095/health', timeout=5)" ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+  # -------------------------------------------------------------------
+  # asr-gateway：nginx 单端口分流。
+  # /personal -> asr:10095        （个人录音）
+  # /meeting  -> asr-spk:10095    （会议录音，spk）
+  # 启动：docker compose -f dsh-cntokenworld-kb.yml --profile spk --profile gw up -d
+  # -------------------------------------------------------------------
+  asr-gateway:
+    image: registry.webertl.top:33399/library/nginx:1.30.6-arm
+    container_name: dshkb-asr-gw
+    restart: unless-stopped
+    profiles: [ "gw" ]
+    depends_on:
+      - asr
+    volumes:
+      # 与本 compose 同目录下的 nginx/dsh-asr.conf
+      - ./nginx/dsh-asr.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${DSHKB_ASR_GW_PORT:-10098}:80"
+    networks:
+      - dshkb-net
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/health || exit 1" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+networks:
+  dshkb-net:
+    name: dshkb-net
+    driver: bridge

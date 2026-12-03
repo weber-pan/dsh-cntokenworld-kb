@@ -37,15 +37,88 @@ function PanelIcon(props) {
   )
 }
 
-/** The file badge of one document: its extension on a coloured card. */
+/** The file badge of one document: a page in the colour of its type. */
 function FileIcon(props) {
-  const type = props?.fileType ?? ''
-  return h('span', { className: 'cwkb-file-icon', 'data-kind': fileKind(type) }, fileBadge(type))
+  return h(FileTypeIcon, { fileType: props?.fileType, size: props?.size })
+}
+
+/** The glyph that carries a notice's tone, so the tone is not colour alone. */
+const NOTICE_ICONS = {
+  error: 'circleAlert',
+  warning: 'triangleAlert',
+  success: 'circleCheck',
+  info: 'info',
 }
 
 /** A short notice used for empty and error states. */
 function Notice(props) {
-  return h('div', { className: 'cwkb-notice', 'data-kind': props?.kind ?? 'info' }, props?.children)
+  const kind = props?.kind ?? 'info'
+  return h('div', { className: 'cwkb-notice', 'data-kind': kind },
+    h(Icon, { name: NOTICE_ICONS[kind] ?? 'info', size: 15, className: 'cwkb-notice-icon' }),
+    props?.children)
+}
+
+/** The glyph of an empty state, from the icon set. */
+function EmptyGlyph(props) {
+  // The empty states speak of a "document"; the icon set calls that glyph
+  // "file", so the name is translated here rather than duplicated there.
+  const kind = props?.kind ?? 'folder'
+  return h(Icon, { name: kind === 'document' ? 'file' : kind, size: 20 })
+}
+
+/**
+ * An empty state: the glyph of what is missing, a line that names it and a
+ * hint that says what to do next. A blank screen leaves the user guessing.
+ * @param {object} props - the component's properties.
+ * @returns {object} the React element of the empty state.
+ */
+function EmptyState(props) {
+  const { kind, title, hint, action } = props
+  return h('div', { className: 'cwkb-empty' },
+    h('span', { className: 'cwkb-empty-icon' }, h(EmptyGlyph, { kind })),
+    h('span', { className: 'cwkb-empty-title' }, title),
+    hint ? h('span', { className: 'cwkb-empty-hint' }, hint) : null,
+    action ?? null,
+  )
+}
+
+/**
+ * The placeholder cards of the folder list, shown while it is still loading.
+ * They are shaped like the real cards, so the layout does not jump when the
+ * knowledge bases arrive.
+ * @param {object} props - the component's properties; `count` is the number of
+ * placeholders to draw.
+ * @returns {object} the React element of the placeholders.
+ */
+function KnowledgeBaseSkeletons(props) {
+  const count = typeof props?.count === 'number' ? props.count : 6
+  return h('div', { className: 'cwkb-kb-grid', 'aria-hidden': 'true' },
+    Array.from({ length: count }, (unused, index) => h('div', { key: index, className: 'cwkb-skeleton-card' },
+      h('span', { className: 'cwkb-skeleton cwkb-skeleton-head' }),
+      h('span', { className: 'cwkb-skeleton cwkb-skeleton-line' }),
+      h('span', { className: 'cwkb-skeleton cwkb-skeleton-line' }),
+      h('span', { className: 'cwkb-skeleton cwkb-skeleton-foot' }),
+    )),
+  )
+}
+
+/**
+ * The placeholder rows of the document list, shown while it is still loading.
+ * @param {object} props - the component's properties; `count` is the number of
+ * placeholders to draw.
+ * @returns {object} the React element of the placeholders.
+ */
+function DocumentSkeletons(props) {
+  const count = typeof props?.count === 'number' ? props.count : 6
+  return h('div', { 'aria-hidden': 'true' },
+    Array.from({ length: count }, (unused, index) => h('div', { key: index, className: 'cwkb-skeleton-row' },
+      h('span', { className: 'cwkb-skeleton cwkb-skeleton-icon' }),
+      h('span', { className: 'cwkb-skeleton-main' },
+        h('span', { className: 'cwkb-skeleton cwkb-skeleton-line' }),
+        h('span', { className: 'cwkb-skeleton cwkb-skeleton-line' }),
+      ),
+    )),
+  )
 }
 
 /**
@@ -62,10 +135,11 @@ function PanelModal(props) {
         h('h3', { className: 'cwkb-modal-title' }, title),
         h('button', {
           type: 'button',
-          className: 'cwkb-panel-button',
+          className: 'cwkb-panel-button cwkb-modal-close',
           title: props.t?.('common.close'),
+          'aria-label': props.t?.('common.close'),
           onClick: onClose,
-        }, '×'),
+        }, h(Icon, { name: 'close', size: 15 })),
       ),
       h('div', { className: 'cwkb-modal-body' }, children),
       footer ? h('div', { className: 'cwkb-modal-foot' }, footer) : null,
@@ -82,12 +156,14 @@ function PanelHeader(props) {
         className: 'cwkb-panel-button',
         title: t('kb.back'),
         onClick: onBack,
-      }, `‹ ${t('kb.back')}`)
+      }, h(Icon, { name: 'chevronLeft', size: 15 }), t('kb.back'))
       : null,
-    h('h2', { className: 'cwkb-panel-title' }, base ? (base.name || base.id) : t('panel.label')),
+    // With a knowledge base open the picker is the heading: a second copy of
+    // the same name next to it only crowds the row.
+    base ? null : h('h2', { className: 'cwkb-panel-title' }, t('panel.label')),
     base
       ? h('select', {
-        className: 'cwkb-panel-select',
+        className: 'cwkb-panel-select cwkb-panel-select-heading',
         value: baseId,
         'aria-label': t('header.base'),
         onChange: event => onBaseChange(event.target.value),
@@ -104,28 +180,16 @@ function PanelHeader(props) {
     h('span', { className: 'cwkb-panel-spacer' }),
     h('button', {
       type: 'button',
-      className: 'cwkb-panel-button',
+      className: 'cwkb-panel-button cwkb-panel-button-ghost',
       disabled: loading,
       onClick: onRefresh,
-    }, t('header.refresh')),
+    }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
   )
 }
 
 /** The folder glyph of a knowledge base card. */
 function FolderIcon(props) {
-  return h('svg', {
-    className: 'cwkb-kb-icon',
-    viewBox: '0 0 24 24',
-    width: props?.size ?? 22,
-    height: props?.size ?? 22,
-    'aria-hidden': 'true',
-  }, h('path', {
-    d: 'M3 6.8A1.8 1.8 0 0 1 4.8 5h3.9c.5 0 1 .2 1.3.6l1.1 1.1c.3.4.8.6 1.3.6h6.8A1.8 1.8 0 0 1 21 9.1v8.1a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 17.2V6.8Z',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: '1.4',
-    strokeLinejoin: 'round',
-  }))
+  return h(Icon, { name: 'folder', size: props?.size ?? 20 })
 }
 
 /** The capability badges of one knowledge base. */
@@ -162,10 +226,14 @@ function KnowledgeBaseGrid(props) {
         type: 'button',
         className: 'cwkb-panel-button cwkb-panel-button-primary',
         onClick: onCreate,
-      }, `+ ${t('kb.new')}`),
+      }, h(Icon, { name: 'plus', size: 15 }), t('kb.new')),
     ),
     list.length === 0
-      ? h('div', { className: 'cwkb-center' }, t('kb.empty'))
+      ? h(EmptyState, {
+        kind: 'folder',
+        title: t('kb.empty'),
+        hint: needle === '' ? t('kb.emptyHint') : null,
+      })
       : h('div', { className: 'cwkb-kb-grid' },
         list.map(base => h('div', {
           key: base.id,
@@ -178,10 +246,13 @@ function KnowledgeBaseGrid(props) {
             onClick: () => onOpen(base.id),
           },
             h('div', { className: 'cwkb-kb-card-head' },
-              h(FolderIcon, null),
+              h('span', { className: 'cwkb-kb-icon-tile' }, h(FolderIcon, { size: 18 })),
               h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
             ),
             h('div', { className: 'cwkb-kb-desc' }, base.description || t('kb.noDescription')),
+            (base.embeddingModelId ?? '') === ''
+              ? h('div', { className: 'cwkb-kb-warn' }, t('kb.modelMissingShort'))
+              : null,
             h('div', { className: 'cwkb-kb-meta' },
               h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
               h('span', { className: 'cwkb-panel-spacer' }),
@@ -196,10 +267,58 @@ function KnowledgeBaseGrid(props) {
               event.stopPropagation()
               onAction?.(base)
             },
-          }, '⋯'),
+          }, h(Icon, { name: 'more', size: 16 })),
         )),
       ),
   )
+}
+
+/**
+ * The storage quota of the workspace, pinned to the bottom of the panel.
+ *
+ * The quota lives on the service: it reports how much of the workspace
+ * allowance the documents already take, which the panel cannot work out from
+ * the document list alone.
+ * @param {object} props - the component's props.
+ * @returns {object} the rendered footer.
+ */
+function UsageFooter(props) {
+  const { revision, t } = props
+  const [account, setAccount] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let live = true
+    bridgeRead('account', {})
+      .then(value => {
+        if (!live)
+          return
+        setAccount(value?.account ?? null)
+        setFailed(false)
+      })
+      .catch(() => {
+        if (live)
+          setFailed(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [revision])
+  if (failed)
+    return h('div', { className: 'cwkb-panel-footer' },
+      h('span', { className: 'cwkb-foot-label' }, t('kb.quota', '空间额度')),
+      h('span', { className: 'cwkb-hint' }, t('kb.quotaUnavailable', '暂时读不到额度')))
+  if (!account)
+    return null
+  const quota = Number(account.storageQuota) || 0
+  const used = Number(account.storageUsed) || 0
+  const percent = quota > 0 ? Math.min(100, Math.max(0, (used / quota) * 100)) : 0
+  return h('div', { className: 'cwkb-panel-footer' },
+    h('span', { className: 'cwkb-foot-label' }, t('kb.quota', '空间额度')),
+    h('span', { className: 'cwkb-foot-meter' },
+      h('span', { className: 'cwkb-foot-meter-fill', style: { width: `${percent.toFixed(1)}%` } })),
+    h('span', { className: 'cwkb-foot-value' }, `${formatSize(used)} / ${formatSize(quota)}`),
+    h('span', { className: 'cwkb-panel-spacer' }),
+    account.tenantName ? h('span', { className: 'cwkb-hint' }, account.tenantName) : null)
 }
 
 /** The tab row of the panel. */
@@ -385,7 +504,7 @@ function WikiTab(props) {
           ? h('span', { style: { marginLeft: 'auto' } }, `${stats.total_links} ${t('wiki.links')}`)
           : null,
       ),
-      h('div', { className: 'cwkb-filters' },
+      h('div', { className: 'cwkb-list-tools' },
         h('span', { className: 'cwkb-panel-spacer' }),
         h('button', {
           type: 'button',
@@ -402,7 +521,9 @@ function WikiTab(props) {
         error ? h(Notice, { kind: 'error' }, error) : null,
         !error && notice ? h(Notice, null, notice) : null,
         !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
-        !error && !loading && list.length === 0 ? h(Notice, null, t('wiki.empty')) : null,
+        !error && !loading && list.length === 0
+          ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+          : null,
         list.map(item => h('button', {
           key: item.slug,
           type: 'button',
@@ -416,7 +537,7 @@ function WikiTab(props) {
         }),
         h('span', { className: 'cwkb-row-main' },
           h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
-          h('span', { className: 'cwkb-row-meta' }, `${item.pageType} · ${item.slug}`),
+          h('span', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, item.pageType)),
         ),
         )),
       ),
@@ -444,7 +565,7 @@ function WikiTab(props) {
           h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
             h('div', { style: { minWidth: 0 } },
               h('h3', { className: 'cwkb-detail-title' }, selected.title || selected.slug),
-              h('div', { className: 'cwkb-row-meta' }, `${selected.pageType} · ${selected.slug}`),
+              h('div', { className: 'cwkb-row-meta' }, [wikiTypeLabel(t, selected.pageType), selected.slug].filter(Boolean).join(' · ')),
             ),
             h('div', { className: 'cwkb-detail-actions' },
               h('button', {
@@ -504,7 +625,7 @@ function WikiTab(props) {
             )
             : null,
           !index?.intro && (!index?.groups || index.groups.length === 0)
-            ? h('div', { className: 'cwkb-center' }, t('wiki.noSelection'))
+            ? h(EmptyState, { kind: 'document', title: t('wiki.noSelection') })
             : null,
         ),
     ),
@@ -1013,7 +1134,8 @@ function GraphTab(props) {
         className: 'cwkb-panel-button',
         onClick: () => simApi.current?.reheat?.(),
       }, t('graph.relayout')),
-      h('span', { className: 'cwkb-row-meta' }, t('graph.hint')),
+      h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
+        `${t('graph.nodes', { count: shown.length })} ﾷ ${t('graph.edges', { count: shownEdges.length })}`),
     ),
     error
       ? h(Notice, { kind: 'error' }, error)
@@ -1027,14 +1149,10 @@ function GraphTab(props) {
         (entity.entities ?? []).map(item => h('div', { key: item.id, className: 'cwkb-row-meta' }, `${item.name} · ${item.knowledge_id ?? ''}`)),
       )
       : null,
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 16px' } },
-      h('span', { className: 'cwkb-row-meta' }, t('graph.nodes', { count: shown.length })),
-      h('span', { className: 'cwkb-row-meta' }, t('graph.edges', { count: shownEdges.length })),
-    ),
     loading
       ? h('div', { className: 'cwkb-center' }, t('common.loading'))
       : shown.length === 0
-        ? h('div', { className: 'cwkb-center' }, t('graph.empty'))
+        ? h(EmptyState, { kind: 'search', title: t('graph.empty') })
         : h(GraphCanvas, {
           nodes: shown,
           edges: shownEdges,
@@ -1048,6 +1166,7 @@ function GraphTab(props) {
         h('span', { className: 'cwkb-graph-dot', style: { background: typeColor(type) } }),
         h('span', null, t(`graph.legend.${type}`)),
       )),
+      h('span', { className: 'cwkb-row-meta cwkb-graph-hint' }, t('graph.hint')),
     ),
   )
 }
@@ -1136,7 +1255,9 @@ function GalleryTab(props) {
     ),
     error ? h(Notice, { kind: 'error' }, error) : null,
     loading && list.length === 0 ? h(Notice, null, t('gallery.loading')) : null,
-    !loading && list.length === 0 ? h(Notice, null, t('gallery.empty')) : null,
+    !loading && list.length === 0
+      ? h(EmptyState, { kind: 'image', title: t('gallery.empty') })
+      : null,
     h('div', { className: 'cwkb-gallery' },
       list.map(image => h('button', {
         key: image.id,
@@ -1174,6 +1295,192 @@ function GalleryTab(props) {
 }
 
 /**
+ * The panel's answer to a service it cannot reach.
+ *
+ * An unreachable service is the one failure the user cannot fix from where
+ * they are standing, so this state does more than report it: it names the
+ * likely cause, offers to try again, and opens the connection form right here
+ * instead of sending the user off to hunt for the settings window. The raw
+ * message is kept, in a monospace block, because it is what makes a bug report
+ * useful.
+ * @param {object} props - `message` is the failure, `onRetry` tries again,
+ * `onConfigure` opens the connection form, `retrying` disables the retry.
+ * @returns {object} the rendered state.
+ */
+function ConnectionError(props) {
+  const { message, onRetry, onConfigure, retrying, t } = props
+  return h('div', { className: 'cwkb-conn' },
+    h('div', { className: 'cwkb-conn-icon' }, h(Icon, { name: 'wifiOff', size: 22 })),
+    h('h3', { className: 'cwkb-conn-title' }, t('conn.title')),
+    h('p', { className: 'cwkb-conn-hint' }, t('conn.hint')),
+    message ? h('pre', { className: 'cwkb-conn-detail' }, message) : null,
+    h('div', { className: 'cwkb-conn-actions' },
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button',
+        disabled: retrying === true,
+        onClick: onRetry,
+      },
+      h(Icon, { name: 'refresh', size: 14 }),
+      retrying === true ? t('common.loading') : t('common.retry')),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button cwkb-panel-button-primary',
+        onClick: onConfigure,
+      }, h(Icon, { name: 'settings', size: 14 }), t('conn.configure'))),
+  )
+}
+
+/**
+ * The connection form, opened from the panel when the service is unreachable.
+ *
+ * It writes the same two fields the plugin's settings page writes — the
+ * service address and the API key — through the same host config service, so
+ * there is one source of truth and no second place for a key to be typed. The
+ * key is write-only: the form says whether one is set, never what it is.
+ * @param {object} props - `ctx` is the browser context, `onClose` dismisses
+ * the dialog, `onSaved` runs after a successful save, `t` translates.
+ * @returns {object} the rendered dialog.
+ */
+function ConnectionDialog(props) {
+  const { ctx, onClose, onSaved, t } = props
+  const [baseUrl, setBaseUrl] = useState('')
+  const [apiKey, setApiKey] = useState('')
+  const [keyIsSet, setKeyIsSet] = useState(false)
+  const [clearKey, setClearKey] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState(null)
+  const [revision, setRevision] = useState(null)
+
+  useEffect(() => {
+    let off
+    try {
+      const form = ctx?.configForms?.get?.(NS)
+      if (!form)
+        return undefined
+      const read = () => {
+        const snapshot = form.getSnapshot()
+        setRevision(snapshot?.revision ?? null)
+        setBaseUrl(String(snapshot?.value?.baseUrl ?? ''))
+      }
+      read()
+      off = form.subscribe?.(read)
+    }
+    catch {
+      // A form that is not ready yet leaves the fields empty; the user can
+      // still type an address and save it.
+    }
+    return () => {
+      if (typeof off === 'function')
+        off()
+    }
+  }, [ctx])
+
+  useEffect(() => {
+    try {
+      const view = ctx?.configForms?.describe?.().getSnapshot()?.view
+      const secrets = view?.namespaces?.find(entry => entry.ns === NS)?.secrets
+      const entry = Array.isArray(secrets)
+        ? secrets.find(item => Array.isArray(item.path) && item.path[0] === 'apiKey')
+        : null
+      setKeyIsSet(entry?.set === true)
+    }
+    catch {
+      // Without the mirror the form simply does not claim a key is set.
+    }
+  }, [ctx])
+
+  const save = async () => {
+    const address = baseUrl.trim()
+    if (address === '') {
+      setMessage({ kind: 'err', text: t('settings.err.baseUrlEmpty') })
+      return
+    }
+    if (!/^https?:\/\/.+/i.test(address)) {
+      setMessage({ kind: 'err', text: t('settings.err.baseUrlInvalid') })
+      return
+    }
+    const ops = [{ op: 'set', path: ['baseUrl'], value: address }]
+    if (clearKey)
+      ops.push({ op: 'unset', path: ['apiKey'] })
+    else if (apiKey.trim() !== '')
+      ops.push({ op: 'set', path: ['apiKey'], value: apiKey.trim() })
+    setBusy(true)
+    try {
+      const form = ctx?.configForms?.get?.(NS)
+      if (!form)
+        throw new Error(t('settings.loadError'))
+      const ok = await form.mutate(ops, revision)
+      if (!ok)
+        throw new Error(t('conn.saveFailed'))
+      setApiKey('')
+      setClearKey(false)
+      onSaved?.()
+      onClose?.()
+    }
+    catch (failure) {
+      setMessage({ kind: 'err', text: failure?.message ?? String(failure) })
+    }
+    finally {
+      setBusy(false)
+    }
+  }
+
+  return h(PanelModal, {
+    title: t('conn.dialogTitle'),
+    onClose,
+    t,
+    footer: h(React.Fragment, null,
+      message ? h('span', { className: 'cwkb-message', 'data-kind': message.kind === 'err' ? 'err' : 'ok' }, message.text) : null,
+      h('div', { className: 'cwkb-modal-actions' },
+        h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.cancel')),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button cwkb-panel-button-primary',
+          disabled: busy,
+          onClick: save,
+        }, busy ? t('common.loading') : t('conn.saveAndRetry'))),
+    ),
+  },
+  h('div', { className: 'cwkb-conn-form' },
+    h('label', { className: 'cwkb-field' },
+      h('span', { className: 'cwkb-field-label' }, t('settings.field.baseUrl')),
+      h('input', {
+        className: 'cwkb-input',
+        type: 'url',
+        inputMode: 'url',
+        spellCheck: false,
+        autoComplete: 'off',
+        placeholder: 'http://127.0.0.1:8080',
+        value: baseUrl,
+        onChange: event => setBaseUrl(event.target.value),
+      }),
+      h('span', { className: 'cwkb-hint' }, t('settings.field.baseUrlHint'))),
+    h('label', { className: 'cwkb-field' },
+      h('span', { className: 'cwkb-field-label' }, t('settings.field.apiKey')),
+      h('input', {
+        className: 'cwkb-input',
+        type: 'password',
+        autoComplete: 'off',
+        placeholder: keyIsSet ? t('settings.field.apiKeySetPlaceholder') : t('settings.field.apiKeyPlaceholder'),
+        value: apiKey,
+        onChange: event => setApiKey(event.target.value),
+      }),
+      h('span', { className: 'cwkb-hint' }, keyIsSet ? t('settings.field.apiKeySet') : t('settings.field.apiKeyUnset'))),
+    keyIsSet
+      ? h('label', { className: 'cwkb-upload-check' },
+          h('input', {
+            type: 'checkbox',
+            className: 'cwkb-check',
+            checked: clearKey,
+            onChange: event => setClearKey(event.target.checked),
+          }),
+          h('span', null, t('conn.clearKey')))
+      : null,
+  ))
+}
+
+/**
  * The panel page: the global panel the sidebar entry opens.
  * @param {object} props - the panel's own props; `t` translates its copy.
  * @returns {object} the rendered panel.
@@ -1197,6 +1504,10 @@ function KnowledgePanelPage(props) {
   const [kbError, setKbError] = useState('')
   /** The document another tab asked the documents tab to open. */
   const [focusId, setFocusId] = useState('')
+  /** The repair of a knowledge base that has no embedding model is running. */
+  const [repairing, setRepairing] = useState(false)
+  /** The connection form is open, which the unreachable state offers. */
+  const [connOpen, setConnOpen] = useState(false)
 
   // A language switch must repaint the panel's copy.
   useEffect(() => {
@@ -1249,6 +1560,40 @@ function KnowledgePanelPage(props) {
     setBaseId('')
     setSearch('')
   }
+  /**
+   * A knowledge base without an embedding model cannot parse a single
+   * document. The repair takes the embedding model the service offers, writes
+   * it to the base and rebuilds the index, so the documents that failed
+   * earlier are parsed again.
+   */
+  const repairBase = async () => {
+    if (repairing || base === null)
+      return
+    setRepairing(true)
+    setKbError('')
+    try {
+      const value = await bridgeRead('models', {})
+      const models = Array.isArray(value?.models) ? value.models : []
+      const embedding = models.find(model => String(model?.type ?? '').toLowerCase() === 'embedding')
+      if (!embedding)
+        throw new Error(t('kb.noEmbeddingModel'))
+      await bridgeRead('knowledge-base-update', {
+        knowledgeBaseId: base.id,
+        name: base.name,
+        description: base.description ?? '',
+        embeddingModelId: embedding.id,
+      })
+      await bridgeRead('knowledge-base-rebuild', { knowledgeBaseId: base.id })
+      setKbNotice(t('kb.modelsRepaired'))
+      setRevision(current => current + 1)
+    }
+    catch (failure) {
+      setKbError(failure?.message ?? String(failure))
+    }
+    finally {
+      setRepairing(false)
+    }
+  }
 
   return h('div', { className: 'cwkb-panel' },
     h(PanelHeader, {
@@ -1264,29 +1609,55 @@ function KnowledgePanelPage(props) {
       searchPlaceholder,
       t,
     }),
-    base === null ? null : h(PanelTabs, { tab, onTab: setTab, t }),
+    base === null || error ? null : h(PanelTabs, { tab, onTab: setTab, t }),
     error
-      ? h(Notice, { kind: 'error' }, `${t('error.title')}: ${error}`)
-      : null,
-    kbNotice ? h(Notice, null, kbNotice) : null,
-    kbError ? h(Notice, { kind: 'error' }, kbError) : null,
-    bases === null
-      ? h('div', { className: 'cwkb-center' }, t('common.loading'))
-      : base === null
-        ? h(KnowledgeBaseGrid, {
-          bases: bases ?? [],
-          keyword: search,
-          onOpen: openBase,
-          onCreate: () => {
-            setKbTarget(null)
-            setKbAction('create')
-          },
-          onAction: target => {
-            setKbTarget(target)
-            setKbAction('manage')
-          },
+      ? h(ConnectionError, {
+          message: error,
+          retrying: loading,
+          onRetry: () => setRevision(current => current + 1),
+          onConfigure: () => setConnOpen(true),
           t,
         })
+      : null,
+    connOpen
+      ? h(ConnectionDialog, {
+          ctx,
+          t,
+          onClose: () => setConnOpen(false),
+          onSaved: () => setRevision(current => current + 1),
+        })
+      : null,
+    !error && kbNotice ? h(Notice, null, kbNotice) : null,
+    !error && kbError ? h(Notice, { kind: 'error' }, kbError) : null,
+    !error && base !== null && !base.embeddingModelId
+      ? h(Notice, { kind: 'error' },
+          h('span', null, `${t('kb.modelMissing')} `),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            disabled: repairing,
+            onClick: repairBase,
+          }, repairing ? t('common.loading') : t('kb.modelRepair')))
+      : null,
+    error
+      ? null
+      : bases === null
+      ? h(KnowledgeBaseSkeletons, { count: 6 })
+      : base === null
+        ? h(KnowledgeBaseGrid, {
+            bases: bases ?? [],
+            keyword: search,
+            onOpen: openBase,
+            onCreate: () => {
+              setKbTarget(null)
+              setKbAction('create')
+            },
+            onAction: target => {
+              setKbTarget(target)
+              setKbAction('manage')
+            },
+            t,
+          })
         : tab === 'docs'
           ? h(DocsTab, { base, search, focusId, t })
           : tab === 'wiki'
@@ -1338,5 +1709,6 @@ function KnowledgePanelPage(props) {
         t,
       })
       : null,
+    h(UsageFooter, { revision, t }),
   )
 }

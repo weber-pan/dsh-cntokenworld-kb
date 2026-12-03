@@ -40,6 +40,46 @@ export const Config = z.object({
     resourceUrls: z.union([z.const('handle'), z.const('public')]).default('handle').volatile(),
     /** Prefix of the registered tool names. */
     toolPrefix: z.string().default('cntokenworld_kb').volatile(),
+    /**
+     * Whether the meeting recorder may talk to the speech recognition
+     * service. Off by default: the service is a separate deployment.
+     */
+    asrEnabled: z.boolean().default(false).volatile(),
+    /**
+     * Address of the recognition service, for example `wss://asr.example.com`.
+     *
+     * The service speaks WebSocket only, so `http://` is accepted and mapped
+     * to `ws://` (and `https://` to `wss://`).
+     */
+    asrUrl: z.string().default('').volatile(),
+    /** Token of the gateway in front of the recognition service. */
+    asrToken: z.string().required(false).role('secret').volatile(),
+    /** Recognition mode: `2pass` streams and corrects, `online` streams only, `offline` answers at the end. */
+    asrMode: z.union([z.const('2pass'), z.const('online'), z.const('offline')]).default('2pass').volatile(),
+    /** Hot words, one per line, with an optional weight: `通义千问 30`. */
+    asrHotwords: z.string().default('').volatile(),
+    /** Language hint sent with the stream. */
+    asrLanguage: z.string().default('zh').volatile(),
+    /**
+     * Whether the meeting recorder may use the speaker-separation service.
+     *
+     * That service is a separate deployment (a Python FunASR runtime with spk
+     * models): it decodes the whole recording at once and attributes the
+     * sentences to speakers, which the streaming service cannot do.
+     */
+    asrMeetingEnabled: z.boolean().default(false).volatile(),
+    /**
+     * Address of the speaker-separation service, for example
+     * `wss://asr.example.com/meeting`. The same `http://` to `ws://` mapping
+     * applies.
+     */
+    asrMeetingUrl: z.string().default('').volatile(),
+    /** Token of the gateway in front of the speaker-separation service. */
+    asrMeetingToken: z.string().required(false).role('secret').volatile(),
+    /** Hot words for the meeting service, one per line, with an optional weight. */
+    asrMeetingHotwords: z.string().default('').volatile(),
+    /** Language hint sent to the meeting service. */
+    asrMeetingLanguage: z.string().default('zh').volatile(),
     /** Per-tool switches. The object itself stays fixed; each switch is volatile on its own. */
     tools: z.object({
         listKnowledgeBases: z.boolean().default(true).volatile(),
