@@ -1,4 +1,6 @@
 /** Plugin configuration: shape, defaults, and load-time validation. */
+import { ASR_MODES, DEFAULT_CHUNK_MS, DEFAULT_SAMPLE_RATE, normalizeAsrUrl } from './asr.js';
+
 const DEFAULTS = {
     /**
      * The service address is deployment specific, so the plugin ships without
@@ -13,6 +15,21 @@ const DEFAULTS = {
     chatTimeoutMs: 300_000,
     resourceUrls: 'handle',
     toolPrefix: 'cntokenworld_kb',
+    /** The meeting recorder stays off until the user points it at a service. */
+    asrEnabled: false,
+    asrUrl: '',
+    asrMode: '2pass',
+    asrHotwords: '',
+    asrLanguage: 'zh',
+    /**
+     * The speaker-separation service of the meeting recorder: a separate
+     * FunASR deployment (Python runtime with spk models) that decodes the whole
+     * recording at once and attributes sentences to speakers.
+     */
+    asrMeetingEnabled: false,
+    asrMeetingUrl: '',
+    asrMeetingHotwords: '',
+    asrMeetingLanguage: 'zh',
 };
 /** Thrown when a patch row configures this plugin in a way it cannot serve. */
 export class ConfigError extends Error {
@@ -93,6 +110,43 @@ function toggle(value, field, fallback, violations) {
     return value;
 }
 /**
+ * Read the recognition settings on their own.
+ *
+ * The recorder has to work even when the knowledge base part of the row has a
+ * problem, so this reader never throws: a wrong entry falls back to the
+ * default and is reported when the recorder is used.
+ * @param {unknown} raw - the plugin row's `config` value.
+ * @returns {object} the resolved recognition settings.
+ */
+export function resolveAsrConfig(raw) {
+    const source = unwrapValue(raw ?? {}) ?? {};
+    return {
+        enabled: source.asrEnabled === true,
+        url: typeof source.asrUrl === 'string' ? normalizeAsrUrl(source.asrUrl) : DEFAULTS.asrUrl,
+        token: typeof source.asrToken === 'string' ? source.asrToken.trim() : '',
+        mode: ASR_MODES.includes(source.asrMode) ? source.asrMode : DEFAULTS.asrMode,
+        hotwords: typeof source.asrHotwords === 'string' ? source.asrHotwords : DEFAULTS.asrHotwords,
+        language: typeof source.asrLanguage === 'string' ? source.asrLanguage : DEFAULTS.asrLanguage,
+        sampleRate: DEFAULT_SAMPLE_RATE,
+        chunkMs: DEFAULT_CHUNK_MS,
+        /**
+         * The speaker-separation service of the meeting recorder.
+         *
+         * Same shape minus the recognition mode: the meeting service decodes
+         * the whole recording at once, so the streaming mode does not apply.
+         */
+        asrMeeting: {
+            enabled: source.asrMeetingEnabled === true,
+            url: typeof source.asrMeetingUrl === 'string' ? normalizeAsrUrl(source.asrMeetingUrl) : DEFAULTS.asrMeetingUrl,
+            token: typeof source.asrMeetingToken === 'string' ? source.asrMeetingToken.trim() : '',
+            hotwords: typeof source.asrMeetingHotwords === 'string' ? source.asrMeetingHotwords : DEFAULTS.asrMeetingHotwords,
+            language: typeof source.asrMeetingLanguage === 'string' ? source.asrMeetingLanguage : DEFAULTS.asrMeetingLanguage,
+            sampleRate: DEFAULT_SAMPLE_RATE,
+            chunkMs: DEFAULT_CHUNK_MS,
+        },
+    };
+}
+/**
  * Apply defaults and reject an unusable row while the plugin loads, so a typo
  * surfaces at boot rather than inside the first tool call the model makes.
  * @param raw - the `config` value from the Cordis row.
@@ -130,6 +184,19 @@ export function resolveConfig(raw) {
     if (typeof toolToggles !== 'object' || Array.isArray(toolToggles)) {
         violations.push('tools must be an object of booleans');
     }
+    // The recognition settings never stop the knowledge base from loading: a
+    // wrong entry is reported by the recorder when it is used.
+    const asrMode = ASR_MODES.includes(config.asrMode) ? config.asrMode : DEFAULTS.asrMode;
+    const asrEnabled = typeof config.asrEnabled === 'boolean' ? config.asrEnabled : DEFAULTS.asrEnabled;
+    const asrUrl = typeof config.asrUrl === 'string' ? config.asrUrl : DEFAULTS.asrUrl;
+    const asrToken = typeof config.asrToken === 'string' ? config.asrToken : undefined;
+    const asrHotwords = typeof config.asrHotwords === 'string' ? config.asrHotwords : DEFAULTS.asrHotwords;
+    const asrLanguage = typeof config.asrLanguage === 'string' ? config.asrLanguage : DEFAULTS.asrLanguage;
+    const asrMeetingEnabled = typeof config.asrMeetingEnabled === 'boolean' ? config.asrMeetingEnabled : DEFAULTS.asrMeetingEnabled;
+    const asrMeetingUrl = typeof config.asrMeetingUrl === 'string' ? config.asrMeetingUrl : DEFAULTS.asrMeetingUrl;
+    const asrMeetingToken = typeof config.asrMeetingToken === 'string' ? config.asrMeetingToken : undefined;
+    const asrMeetingHotwords = typeof config.asrMeetingHotwords === 'string' ? config.asrMeetingHotwords : DEFAULTS.asrMeetingHotwords;
+    const asrMeetingLanguage = typeof config.asrMeetingLanguage === 'string' ? config.asrMeetingLanguage : DEFAULTS.asrMeetingLanguage;
     const resolved = {
         baseUrl,
         apiKey: optionalString(config.apiKey, 'apiKey', violations),
@@ -142,6 +209,39 @@ export function resolveConfig(raw) {
         chatTimeoutMs: positiveInt(config.chatTimeoutMs, 'chatTimeoutMs', violations) ?? DEFAULTS.chatTimeoutMs,
         resourceUrls: resourceUrls === 'public' ? 'public' : 'handle',
         toolPrefix,
+        /**
+         * The recognition service of the meeting recorder.
+         *
+         * The address is kept as the user typed it (only the scheme is
+         * normalized): a wrong address must not stop the knowledge base from
+         * loading, so the recorder reports it when it is used.
+         */
+        asr: {
+            enabled: asrEnabled,
+            url: normalizeAsrUrl(asrUrl),
+            token: asrToken,
+            mode: asrMode,
+            hotwords: asrHotwords,
+            language: asrLanguage,
+            sampleRate: DEFAULT_SAMPLE_RATE,
+            chunkMs: DEFAULT_CHUNK_MS,
+        },
+        /**
+         * The speaker-separation service of the meeting recorder.
+         *
+         * A wrong entry here must not stop the knowledge base from loading,
+         * exactly like the personal service: the recorder reports it when it
+         * is used.
+         */
+        asrMeeting: {
+            enabled: asrMeetingEnabled,
+            url: normalizeAsrUrl(asrMeetingUrl),
+            token: asrMeetingToken,
+            hotwords: asrMeetingHotwords,
+            language: asrMeetingLanguage,
+            sampleRate: DEFAULT_SAMPLE_RATE,
+            chunkMs: DEFAULT_CHUNK_MS,
+        },
         tools: {
             listKnowledgeBases: toggle(toolToggles.listKnowledgeBases, 'tools.listKnowledgeBases', true, violations),
             search: toggle(toolToggles.search, 'tools.search', true, violations),

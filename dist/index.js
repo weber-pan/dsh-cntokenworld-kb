@@ -4,17 +4,28 @@
  * @module dsh-cntokenworld-kb
  */
 import { CntokenWorldClient } from "./client.js";
-import { resolveConfig } from "./config.js";
+import { resolveConfig, resolveAsrConfig } from "./config.js";
 import { createTools } from "./tools.js";
 import { Config } from "./schema.js";
 import { makeBridgeRoutes } from "./bridge.js";
-/** Cordis waits for the tool registry and the settings service before applying this plugin. */
-export const inject = ['tools', 'settings'];
+import { MeetingHub } from "./meeting.js";
+import { makeMeetingRoutes } from "./meeting-routes.js";
+/**
+ * Cordis waits for these services before applying the plugin. The four model
+ * services are needed by the meeting report route: it writes the transcript
+ * with the model the user has selected in DSH (per-session selection first,
+ * then the global default). Without them on `inject`, `ctx.llm` and friends
+ * are inaccessible and the report fails with "没有可用的模型配置".
+ */
+export const inject = ['tools', 'settings', 'llm', 'sessions', 'sessionProjections', 'agentDefaultModel'];
 export const name = 'dsh-cntokenworld-kb';
 export { Config };
-export { ConfigError, normalizeBaseUrl, resolveConfig } from "./config.js";
+export { ConfigError, normalizeBaseUrl, resolveConfig, resolveAsrConfig } from "./config.js";
 export { CntokenWorldApiError, CntokenWorldClient } from "./client.js";
 export { createTools } from "./tools.js";
+export { FunAsrSession, checkAsrUrl, normalizeAsrUrl, parseHotwords } from "./asr.js";
+export { MeetingHub, MeetingSession } from "./meeting.js";
+export { makeMeetingRoutes } from "./meeting-routes.js";
 /** The settings namespace of this plugin row: the `id` of the patch entry. */
 const NS = 'dsh-cntokenworld-kb';
 /**
@@ -73,6 +84,13 @@ export function apply(ctx, config) {
                 register();
         });
     });
+    // The meeting recorder keeps its own connections: the browser posts the
+    // recorded frames here and the host streams them into the recognition
+    // service, so the gateway token stays on this side.
+    const hub = new MeetingHub({
+        getAsr: () => resolveAsrConfig(config),
+        logger: ctx.logger,
+    });
     // The knowledge base panel in the plugin page cannot hold the API key, so
     // the host answers its requests itself. The routes are registered on the
     // web server, guarded by the host connection and a same-origin fence.
@@ -85,21 +103,24 @@ export function apply(ctx, config) {
                     connectionContext = wctx;
             }, 'dsh-cntokenworld-kb: bridge auth context');
         });
+        const getConnection = () => {
+            try {
+                return connectionContext.get('connection');
+            }
+            catch {
+                return undefined;
+            }
+        };
+        const getClient = () => {
+            const resolved = resolveConfig(config);
+            return new CntokenWorldClient(resolved);
+        };
         wctx.effect(() => {
-            const disposers = makeBridgeRoutes(
-                () => {
-                    const resolved = resolveConfig(config);
-                    return new CntokenWorldClient(resolved);
-                },
-                () => {
-                    try {
-                        return connectionContext.get('connection');
-                    }
-                    catch {
-                        return undefined;
-                    }
-                },
-            ).map(route => {
+            const routes = [
+                ...makeBridgeRoutes(getClient, getConnection),
+                ...makeMeetingRoutes(() => hub, getConnection, ctx.logger, ctx),
+            ];
+            const disposers = routes.map(route => {
                 try {
                     return wctx.get('webServer').register(route);
                 }
@@ -113,5 +134,6 @@ export function apply(ctx, config) {
                     dispose();
             };
         }, 'dsh-cntokenworld-kb: knowledge base bridge');
+        ctx.effect(() => () => hub.dispose(), 'dsh-cntokenworld-kb: meeting hub');
     });
 }

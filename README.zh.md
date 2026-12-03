@@ -55,6 +55,46 @@ dsh plugin --profile desktop add dsh-cntokenworld-kb
 
 保存后配置立即生效，插件会重新注册工具，无需重启 DSH。
 
+## 会议录音（实验）
+
+工作台里可以开一场会：对话输入区下方多了一个**麦克风按钮**，点它只打开面板（**不会一点击就录音**），面板里有独立的「开始录音」按钮；录音跨关窗保留，回到面板即可继续。面板分两个 Tab：**「录音原文」**（转写文本，底部可 开始录音 / 停止录音 / 继续录制 / 重新录制）与 **「会议报告」**（用当前会话选中模型生成，Markdown 渲染，底部可 生成会议报告 / 存入知识库）；右上角「复制」复制的是报告正文（未生成报告时复制原文）。识别服务在服务器上跑，本地不下载任何模型。（排查用的「自检识别服务」按钮在插件设置的「语音识别」卡片里。）
+
+### 两个录音版本
+
+面板里可以切换**录音版本**，两个版本各走各的服务：
+
+- **个人录音**：边说边出字，走 FunASR 实时流式服务（2pass：实时假设 + 句尾纠错定稿）；
+- **会议录音**：边说边出实时字幕（复用个人实时服务），录音结束后统一转写，走**说话人分离服务**（Python FunASR + spk 模型），把每句话归属到「说话人 1 / 说话人 2 / …」，原文 Tab 按说话人分段显示；会议报告也会带上说话人归属。
+
+会议录音版的「说话人分离」是另一套部署（在线服务没有说话人分离能力），配置与自检在设置页的「会议识别（说话人分离）」卡片里，与「语音识别」卡片分开。**部署见 [deploy/README-asr.md](deploy/README-asr.md)**：一个 nginx 网关单端口分流（`/personal` → 实时服务、`/meeting` → spk 服务）。
+
+| 配置项 | 说明 | 默认值 |
+| --- | --- | --- |
+| 启用语音识别 | 关掉时麦克风按钮不出现 | 关 |
+| 服务地址 | `wss://gw.example.com/personal`；`http`/`https` 会自动换成 `ws`/`wss` | 无 |
+| 访问令牌 | 网关鉴权用，只写不读 | 无 |
+| 识别模式 | `2pass`（实时+定稿）/ `online` / `offline` | `2pass` |
+| 热词 | 每行「词 权重」，作为会话级热词下发给服务端 | 无 |
+| 识别语言 | 随首帧下发 | `zh` |
+| 启用会议识别 | 关掉时录音版本里不能选「会议录音」 | 关 |
+| 会议识别服务地址 | `wss://gw.example.com/meeting` | 无 |
+| 会议识别访问令牌 | 网关鉴权用，只写不读 | 无 |
+| 会议识别热词 / 语言 | 同上，随会议服务下发 | 无 |
+
+地址与令牌只存在宿主进程里，浏览器拿不到；FunASR 本身没有鉴权，请务必放在内网或公司网关后面。设计与部署细节见 [docs/VOICE-MEETING.zh.md](docs/VOICE-MEETING.zh.md)。
+
+**本地就能联调**（不用先上服务器）：`npm run funasr -- start` 用 Docker 起一个 FunASR（`ws://127.0.0.1:10096`），`npm run test:live` 跑一遍真机测试：
+
+```bash
+npm run funasr -- start     # 起本地 FunASR（首次会下载约 2 GB 模型）
+say -v Tingting -r 180 -o /tmp/funasr-voice.aiff "今天我们讨论语音输入的接入方案，会议纪要要关联到项目。"
+afconvert -f WAVE -d LEI16@16000 -c 1 /tmp/funasr-voice.aiff /tmp/funasr-voice.wav
+npm run test:live          # 真服务转写 + 整条会议链路
+```
+
+真机实测输出：`[offline] 今天我们讨论语音输入的接入方案，会议纪要要关联到项目。`
+
+
 ## 对话知识库范围
 
 对话输入框下方有一个 **知识库选择器**（书本图标），它决定这一次对话能检索哪些知识库：
@@ -71,7 +111,9 @@ dsh plugin --profile desktop add dsh-cntokenworld-kb
 
 插件在 DSH 左侧边栏注册了一个 **「知识库」** 入口。点击后右侧展开完整面板，与 WeKnora 的知识库工作台一致。
 
-**第一屏是知识库文件夹列表**：每个知识库一张卡片（名称、描述、文档数、已开启的能力徽标），点击卡片才进入该知识库；进入后标题栏变为知识库名称，左侧有「‹ 知识库列表」返回按钮，标题栏下拉框可快速切换知识库。工具栏的「+ 新建知识库」可以创建知识库；卡片右上角的「⋯」打开管理弹窗，可改名与改描述、复制设置、重建索引、重新生成画像、删除知识库（删除需二次确认，服务端会连带删除库内全部文档）。
+**第一屏是知识库文件夹列表**：每个知识库一张卡片（名称、描述、文档数、已开启的能力徽标），点击卡片才进入该知识库；进入后标题栏变为知识库名称，左侧有「‹ 知识库列表」返回按钮，标题栏下拉框可快速切换知识库。工具栏的「+ 新建知识库」可以创建知识库；卡片右上角的「⋯」打开管理弹窗，可改名与改描述、**切换嵌入模型与摘要模型**、复制设置、重建索引、重新生成画像、删除知识库（删除需二次确认，服务端会连带删除库内全部文档）。
+
+**模型是必选项**：服务端要靠嵌入模型把文档切块并向量化，**知识库没有嵌入模型，文档一律解析失败**（服务端报 `failed to get embedding model: model ID cannot be empty`）。所以「新建知识库」弹窗里有两个下拉框 —— **嵌入模型**（必填，来自 `GET /models` 里 `type=Embedding` 的模型）与 **摘要模型**（可选，`type=KnowledgeQA` 的模型，用于生成文档摘要）；建库时把它们一起写进 `embedding_model_id` / `summary_model_id`。老知识库如果没有模型，卡片上会标出「未配置嵌入模型，文档无法解析」，打开它时面板顶部给一条提示，点「一键补上模型并重建索引」即可补齐（取服务端第一个嵌入模型写入，然后 `POST /knowledge-bases/:id/rebuild-index` 重新索引，之前失败的文档会重新解析）。模型本身由服务端管理员在 WeKnora 的模型管理里维护，插件只负责把选中的模型写到知识库上。
 
 | 标签页 | 内容 |
 | --- | --- |
@@ -87,7 +129,11 @@ dsh plugin --profile desktop add dsh-cntokenworld-kb
 
 **添加文档**：文档标签页右上角的「+ 添加文档」菜单支持四种写入方式 —— 上传文档（可多选，排队上传，单文件上限 50 MB）、上传文件夹（保留目录层级）、导入网页（服务端抓取正文，受其 SSRF 白名单限制）、在线编辑 Markdown（可暂存草稿或发布入库）。上传成功后列表自动刷新，失败的文件会逐条列出原因。文件字节由浏览器交给宿主桥接（`/api/dsh-cntokenworld-kb/upload-file`），宿主用已保存的凭据转发给服务端，密钥不会下发到前端。
 
+**解析失败会说明原因**：文档列表里解析失败的条目直接显示服务端的错误（例如嵌入模型报错 `does not support Matryoshka embeddings; dimensions must be unset`），列表顶部还有一条汇总提示和「重新解析」按钮（`POST /knowledge/:id/reparse` 与 `POST /knowledge/batch-reparse`，body 为 `{kb_id, ids}`），改好服务端模型后点一下即可重跑。
+
 面板顶部可以搜索并刷新；在文件夹列表里搜索框过滤的是知识库名称。
+
+**面板底部是空间额度**：一条常驻底栏，显示当前工作区（`GET /auth/me` 的 `tenant`）已占用的存储与配额（`storage_used` / `storage_quota`），带一条用量进度条；额度读不到时只提示“暂时读不到额度”，不显示旧数字。
 
 面板本身在浏览器里运行，但它不持有 API Key：浏览器只向宿主发请求（`/api/dsh-cntokenworld-kb/*`），由宿主用已保存的凭据去读知识库，密钥不会下发到前端。
 
@@ -125,15 +171,23 @@ dsh-cntokenworld-kb/
 │   ├── client.js        # 宿主侧 HTTP 客户端
 │   ├── bridge.js        # 宿主侧桥接路由（给浏览器面板取数）
 │   ├── scope.js         # 宿主侧的会话范围存储（对话选择器与工具共用）
+│   ├── asr.js           # 宿主侧的 FunASR 流式识别客户端（WebSocket）
+│   ├── meeting.js       # 宿主侧的会议会话中心
+│   ├── meeting-routes.js# 宿主侧的会议桥接路由
 │   ├── tools.js         # 四个工具定义
 │   ├── render.js        # 工具输出渲染
-│   └── web.js           # 浏览器侧：侧边栏面板 + 设置分区 + 对话范围选择器（由 scripts/build-client.mjs 生成）
-├── src/client/          # 浏览器侧源码（00-shared / 01-styles / 15-docs / 20-panel / 25-kb / 30-wiki / 30-settings / 40-scope / 90-entry）
-│   └── vendor/          # 内置依赖：d3-force.js（力导向模拟）、docx-preview.js（Word 渲染）
+│   └── web.js           # 浏览器侧：侧边栏面板 + 设置分区 + 对话范围选择器 + 录音（由 scripts/build-client.mjs 生成）
+├── src/client/          # 浏览器侧源码（00-shared / 01-styles / 15-docs / 20-panel / 25-kb / 30-wiki / 30-settings / 40-scope / 45-meeting / 90-entry）
+│   └── vendor/          # 内置依赖：d3-force.js（力导向模拟）、docx-preview.js（Word 渲染）、markdown.js（会议报告 Markdown 渲染）
 ├── scripts/
-│   └── build-client.mjs # 把 src/client/*.js 拼成 dist/web.js
+│   ├── build-client.mjs # 把 src/client/*.js 拼成 dist/web.js
+│   ├── funasr-local.sh  # 本地 FunASR 容器（start/stop/status/logs）
+│   ├── test-asr.mjs     # 识别协议测试
+│   ├── test-meeting.mjs # 会议录音端到端测试
+│   ├── test-asr-live.mjs        # 真机测试：连真实 FunASR
+│   └── test-meeting-routes.mjs  # 真机测试：桥接路由 + 整条会议链路
 ├── locale/              # en.json / zh.json
-├── docs/                # DETAIL.md / DETAIL.zh.md / PUBLISHING.md / preview.svg
+├── docs/                # DETAIL.md / DETAIL.zh.md / PUBLISHING.md / VOICE-MEETING.zh.md / preview.svg
 ├── assets/              # 图标与截图
 ├── screenshots.json     # 市场展示用的截图清单
 └── icon.svg

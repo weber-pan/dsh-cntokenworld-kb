@@ -7,6 +7,71 @@
  */
 
 /**
+ * The model kinds the panel offers.
+ *
+ * The service names its model types; the panel only needs to tell the
+ * embedding models (a base without one cannot parse a document) from the
+ * summary models (they write the knowledge base profile).
+ */
+const EMBEDDING_MODEL_TYPES = ['embedding']
+const SUMMARY_MODEL_TYPES = ['knowledgeqa', 'llm', 'chatcompletion', 'summary', 'knowledge-qa']
+
+/**
+ * Pick the models of one kind out of the service list.
+ * @param {Array<object>} models - the models the service offered.
+ * @param {string[]} kinds - the model types to accept.
+ * @returns {Array<object>} the matching models.
+ */
+function modelsOfKind(models, kinds) {
+  return models.filter(model => kinds.includes(String(model?.type ?? '').toLowerCase()))
+}
+
+/**
+ * The two model pickers a knowledge base needs.
+ * @param {object} props - the pickers' own props.
+ * @returns {object} the rendered fields.
+ */
+function ModelFields(props) {
+  const { models, embeddingModelId, onEmbeddingChange, summaryModelId, onSummaryChange, error, t } = props
+  const embeddingModels = modelsOfKind(models, EMBEDDING_MODEL_TYPES)
+  const summaryModels = modelsOfKind(models, SUMMARY_MODEL_TYPES)
+  if (error !== '')
+    return h(Notice, { kind: 'error' }, error)
+  if (embeddingModels.length === 0 && summaryModels.length === 0)
+    return h(Notice, { kind: 'error' }, t('kb.modelsUnavailable'))
+  return h(React.Fragment, null,
+    h('label', { className: 'cwkb-field' },
+      h('span', { className: 'cwkb-field-label' }, t('kb.embeddingModel')),
+      h('select', {
+        className: 'cwkb-select',
+        value: embeddingModelId,
+        onChange: event => onEmbeddingChange(event.target.value),
+      },
+      embeddingModels.length === 0
+        ? h('option', { value: '' }, t('kb.noEmbeddingModel'))
+        : embeddingModels.map(model => h('option', { key: model.id, value: model.id },
+          model.display_name || model.name)),
+      ),
+      h('span', { className: 'cwkb-hint' }, t('kb.embeddingModelHint')),
+    ),
+    summaryModels.length === 0
+      ? null
+      : h('label', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('kb.summaryModel')),
+        h('select', {
+          className: 'cwkb-select',
+          value: summaryModelId,
+          onChange: event => onSummaryChange(event.target.value),
+        },
+        h('option', { value: '' }, t('kb.noSummaryModel')),
+        summaryModels.map(model => h('option', { key: model.id, value: model.id },
+          model.display_name || model.name)),
+        ),
+      ),
+  )
+}
+
+/**
  * The dialog that creates a knowledge base and the one that manages an
  * existing one.
  * @param {object} props - the dialog's own props.
@@ -18,20 +83,50 @@ function KnowledgeBaseDialog(props) {
   const [description, setDescription] = useState(base?.description ?? '')
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [models, setModels] = useState([])
+  const [modelsError, setModelsError] = useState('')
+  const [embeddingModelId, setEmbeddingModelId] = useState(base?.embeddingModelId ?? '')
+  const [summaryModelId, setSummaryModelId] = useState(base?.summaryModelId ?? '')
+
+  // The service holds the models; the browser cannot reach it, so the host
+  // hands the list over when the dialog opens.
+  useEffect(() => {
+    let alive = true
+    bridgeRead('models', {})
+      .then(value => {
+        if (!alive)
+          return
+        const list = Array.isArray(value?.models) ? value.models : []
+        setModels(list)
+        const embedding = modelsOfKind(list, EMBEDDING_MODEL_TYPES)[0]
+        const summary = modelsOfKind(list, SUMMARY_MODEL_TYPES)[0]
+        setEmbeddingModelId(current => (current === '' && embedding ? embedding.id : current))
+        setSummaryModelId(current => (current === '' && summary ? summary.id : current))
+      })
+      .catch(failure => {
+        if (alive)
+          setModelsError(failure?.message ?? String(failure))
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   /**
    * Run one knowledge base operation and report the outcome.
    * @param {string} endpoint - the bridge endpoint.
    * @param {object} body - the request payload.
    * @param {string} note - the message shown when it worked.
+   * @param {Function} [follow] - runs after the operation and may add a note.
    */
-  const run = (endpoint, body, note) => {
+  const run = (endpoint, body, note, follow) => {
     setBusy(true)
     onError?.('')
     bridgeRead(endpoint, body)
-      .then(() => {
+      .then(value => (follow ? follow(value) : null))
+      .then(extra => {
         setBusy(false)
-        onDone?.(note)
+        onDone?.(extra?.note ?? note)
       })
       .catch(failure => {
         setBusy(false)
@@ -45,9 +140,19 @@ function KnowledgeBaseDialog(props) {
       onError?.(t('kb.emptyName'))
       return
     }
+    // A base without an embedding model cannot parse a document, so a model
+    // must be picked whenever the service offers one. When the list itself
+    // is out of reach the base is still created, and the panel says later
+    // that it needs a model.
+    if (embeddingModelId.trim() === '' && modelsOfKind(models, EMBEDDING_MODEL_TYPES).length > 0) {
+      onError?.(t('kb.embeddingRequired'))
+      return
+    }
     run('knowledge-base-create', {
       name: title,
       description: description.trim() === '' ? undefined : description.trim(),
+      embeddingModelId,
+      summaryModelId: summaryModelId.trim() === '' ? undefined : summaryModelId,
     }, t('kb.created'))
   }
 
@@ -57,11 +162,23 @@ function KnowledgeBaseDialog(props) {
       onError?.(t('kb.emptyName'))
       return
     }
+    const modelChanged = embeddingModelId !== (base?.embeddingModelId ?? '')
+      || summaryModelId !== (base?.summaryModelId ?? '')
     run('knowledge-base-update', {
       knowledgeBaseId: base.id,
       name: title,
       description: description.trim(),
-    }, t('kb.updated'))
+      embeddingModelId,
+      summaryModelId,
+    }, t('kb.updated'), () => {
+      if (!modelChanged)
+        return null
+      // A base that failed to parse needs a second pass over its documents
+      // before the new model can take effect.
+      return bridgeRead('knowledge-base-rebuild', { knowledgeBaseId: base.id })
+        .then(() => ({ note: t('kb.modelsRepaired') }))
+        .catch(() => null)
+    })
   }
 
   if (mode === 'create')
@@ -97,6 +214,15 @@ function KnowledgeBaseDialog(props) {
         onChange: event => setDescription(event.target.value),
       }),
     ),
+    h(ModelFields, {
+      models,
+      embeddingModelId,
+      onEmbeddingChange: setEmbeddingModelId,
+      summaryModelId,
+      onSummaryChange: setSummaryModelId,
+      error: modelsError,
+      t,
+    }),
     )
 
   return h(PanelModal, {
@@ -131,6 +257,18 @@ function KnowledgeBaseDialog(props) {
       onChange: event => setDescription(event.target.value),
     }),
   ),
+  (base?.embeddingModelId ?? '') === ''
+    ? h(Notice, { kind: 'error' }, t('kb.modelMissing'))
+    : null,
+  h(ModelFields, {
+    models,
+    embeddingModelId,
+    onEmbeddingChange: setEmbeddingModelId,
+    summaryModelId,
+    onSummaryChange: setSummaryModelId,
+    error: modelsError,
+    t,
+  }),
   h('div', { className: 'cwkb-kb-ops' },
     h('button', {
       type: 'button',

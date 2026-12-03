@@ -1,3 +1,6 @@
 node_modules/
 *.log
 .DS_Store
+.preview/out/
+.preview/cache/
+__pycache__/

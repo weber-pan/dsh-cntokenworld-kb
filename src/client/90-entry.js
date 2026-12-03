@@ -22,6 +22,7 @@ function apply(ctx) {
   installSettingsStyles()
   installPanelStyles()
   installScopeStyles()
+  installMeetingStyles()
   setHostContext(ctx)
   ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-cntokenworld-kb: dictionary')
   const bound = ctx.locale.bind(NS)
@@ -78,4 +79,13 @@ function apply(ctx) {
     label: () => bound('scope.label'),
     locale: NS,
   }, (props) => h(KnowledgeScopePicker, { ...props, t: props?.t ?? bound })))
+  // The microphone under the composer: it records the meeting, shows the live
+  // transcript and files the minutes into a knowledge base.
+  ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+    name: 'conversation.composer.dock',
+    id: `${PANEL_ID}-meeting`,
+    order: 3,
+    label: () => bound('meeting.label'),
+    locale: NS,
+  }, (props) => h(MeetingDock, { ...props, t: props?.t ?? bound })))
 }

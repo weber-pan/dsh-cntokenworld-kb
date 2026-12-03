@@ -8,36 +8,135 @@
  * next to the Harness' general and model settings.
  */
 
+/**
+ * The scope picker's own layout.
+ *
+ * It sits in the composer dock, where every other control is a small neutral
+ * chip, so the trigger is one too: neutral until it is actually scoping the
+ * conversation, and only then does it take the accent.
+ */
 const SCOPE_CSS = `
 .cwkb-scope { display: inline-flex; align-items: center; }
-.cwkb-scope-trigger { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--dsw-alias-state-business-primary); border-radius: 999px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; font-weight: 500; line-height: 22px; cursor: pointer; max-width: 260px; }
-.cwkb-scope-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.cwkb-scope-trigger:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-.cwkb-scope-trigger[data-active="true"] { color: var(--dsw-alias-state-business-primary); }
+.cwkb-scope-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text-2);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  font-weight: var(--cwkb-fw-medium);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-scope-trigger:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); color: var(--cwkb-text); }
+.cwkb-scope-trigger:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 1px; }
+.cwkb-scope-trigger[data-active="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+.cwkb-scope-trigger[data-error="true"] { border-color: color-mix(in srgb, var(--cwkb-error) 34%, transparent); color: var(--cwkb-error); }
 .cwkb-scope-trigger svg { flex: none; }
 .cwkb-scope-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cwkb-scope-prefix { color: var(--dsw-alias-label-secondary); font-weight: 400; }
-.cwkb-scope-chevron { margin-left: 2px; opacity: .7; transition: transform .12s ease; }
+.cwkb-scope-prefix { color: var(--cwkb-text-3); font-weight: var(--cwkb-fw-regular); }
+.cwkb-scope-chevron { margin-left: 2px; opacity: .7; transition: transform 120ms var(--cwkb-ease); }
 .cwkb-scope-trigger[aria-expanded="true"] .cwkb-scope-chevron { transform: rotate(180deg); }
-.cwkb-scope-popup { position: fixed; z-index: 2400; width: 300px; max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 10px 12px 12px; border: .5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-menu, var(--dsw-alias-card-fill)); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); font-size: 13px; }
-.cwkb-scope-title { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
-.cwkb-scope-hint { margin: 0 0 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }
-.cwkb-scope-modes { display: flex; gap: 6px; margin-bottom: 8px; }
-.cwkb-scope-mode { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: .5px solid var(--dsw-alias-border-l2); border-radius: 999px; color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; }
-.cwkb-scope-mode[data-on="true"] { border-color: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-label-primary); }
-.cwkb-scope-mode input { margin: 0; accent-color: var(--dsw-alias-state-business-primary); }
+
+.cwkb-scope-popup {
+  position: fixed;
+  z-index: 2400;
+  box-sizing: border-box;
+  width: 300px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--cwkb-s-3) var(--cwkb-s-3) var(--cwkb-s-3);
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-card);
+  background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
+  -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+  backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+  box-shadow: var(--cwkb-shadow-modal);
+  color: var(--cwkb-text);
+  font-family: var(--cwkb-font);
+  font-size: var(--cwkb-fs-ui);
+  line-height: var(--cwkb-lh-ui);
+  animation: cwkb-pop 120ms var(--cwkb-ease);
+}
+.cwkb-scope-title { margin: 0 0 2px; font-size: var(--cwkb-fs-section); font-weight: var(--cwkb-fw-semibold); line-height: var(--cwkb-lh-title); }
+.cwkb-scope-hint { margin: 0 0 var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+.cwkb-scope-modes { display: flex; gap: 6px; margin-bottom: var(--cwkb-s-2); }
+.cwkb-scope-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  color: var(--cwkb-text-2);
+  font-size: var(--cwkb-fs-meta);
+  cursor: pointer;
+  transition: border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-scope-mode:hover { border-color: var(--cwkb-line-strong); color: var(--cwkb-text); }
+.cwkb-scope-mode[data-on="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+.cwkb-scope-mode input { margin: 0; accent-color: var(--cwkb-accent); }
 .cwkb-scope-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.cwkb-scope-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: var(--dsw-radius-sm); cursor: pointer; }
-.cwkb-scope-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.cwkb-scope-item input { margin: 0; accent-color: var(--dsw-alias-state-business-primary); flex: none; }
+.cwkb-scope-item {
+  display: flex;
+  align-items: center;
+  gap: var(--cwkb-s-2);
+  min-height: 30px;
+  padding: 0 6px;
+  border-radius: var(--cwkb-r-control);
+  cursor: pointer;
+  transition: background-color 100ms var(--cwkb-ease);
+}
+.cwkb-scope-item:hover { background: var(--cwkb-hover); }
+.cwkb-scope-item input { flex: none; margin: 0; accent-color: var(--cwkb-accent); }
 .cwkb-scope-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cwkb-scope-count { color: var(--dsw-alias-label-secondary); font-size: 12px; flex: none; }
-.cwkb-scope-empty { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; padding: 6px 2px; }
-.cwkb-scope-error { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; padding: 6px 2px; }
-.cwkb-scope-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: .5px solid var(--dsw-alias-border-l2); }
-.cwkb-scope-btn { height: 24px; padding: 0 10px; border: .5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; cursor: pointer; }
-.cwkb-scope-btn:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.cwkb-scope-btn:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
+.cwkb-scope-count { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+.cwkb-scope-empty { padding: 6px 2px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+.cwkb-scope-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cwkb-s-2);
+  padding: 6px 2px;
+  color: var(--cwkb-error);
+  font-size: var(--cwkb-fs-meta);
+  line-height: var(--cwkb-lh-ui);
+}
+.cwkb-scope-error span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cwkb-scope-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cwkb-s-2);
+  margin-top: var(--cwkb-s-3);
+  padding-top: var(--cwkb-s-2);
+  border-top: 1px solid var(--cwkb-hairline);
+}
+.cwkb-scope-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  cursor: pointer;
+  transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-scope-btn:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); }
+.cwkb-scope-btn:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 1px; }
 `
 
 /** The host context of the plugin, kept for the slots that cannot receive it. */
@@ -52,6 +151,7 @@ function setHostContext(ctx) {
 function installScopeStyles() {
   if (typeof document === 'undefined')
     return
+  installDesignStyles()
   const tagId = `${NS}/scope.css`
   if (document.querySelector(`style[data-plugin-css="${tagId}"]`))
     return
@@ -112,6 +212,8 @@ function KnowledgeScopePicker(props) {
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState({ left: 0, top: 0 })
+  const [reload, setReload] = useState(0)
+  const requestedRef = useRef(false)
   const triggerRef = useRef(null)
   const panelRef = useRef(null)
 
@@ -133,9 +235,13 @@ function KnowledgeScopePicker(props) {
   }, [sessionId])
 
   useEffect(() => {
-    if (!open || bases !== null)
+    // The list is fetched as soon as the picker appears, not only when the
+    // popup opens: the trigger label has to name the library the user works
+    // with, and a failed read has to be visible without a second click.
+    if (bases !== null || requestedRef.current)
       return undefined
     let live = true
+    requestedRef.current = true
     setLoading(true)
     bridgeRead('knowledge-bases', {})
       .then(value => {
@@ -143,9 +249,7 @@ function KnowledgeScopePicker(props) {
           return
         const list = Array.isArray(value?.knowledgeBases) ? value.knowledgeBases : []
         setBases(list)
-        // The list arriving ends the wait. The flag has to be cleared here
-        // rather than in a finally block: storing the list re-runs this
-        // effect, which tears the request down before a finally could run.
+        setError('')
         setLoading(false)
       })
       .catch(readError => {
@@ -157,7 +261,15 @@ function KnowledgeScopePicker(props) {
     return () => {
       live = false
     }
-  }, [open, bases])
+  }, [bases, reload])
+
+  /** Read the library list again, after a failed read. */
+  const reloadBases = () => {
+    setError('')
+    setBases(null)
+    requestedRef.current = false
+    setReload(value => value + 1)
+  }
 
   useEffect(() => {
     if (!open || typeof document === 'undefined')
@@ -229,8 +341,12 @@ function KnowledgeScopePicker(props) {
 
   const list = Array.isArray(bases) ? bases : []
   const names = new Map(list.map(base => [base?.id, base?.name ?? '']))
+  // With one library in sight, "all" and "that library" are the same search.
+  // The label therefore names it, so the trigger never hides which knowledge
+  // the conversation actually reads.
+  const onlyBase = list.length === 1 ? list[0] : null
   const label = scope.mode === 'all'
-    ? tx('scope.all', '全部知识库')
+    ? (onlyBase ? (onlyBase?.name || onlyBase?.id || tx('scope.all', '全部知识库')) : tx('scope.all', '全部知识库'))
     : scope.mode === 'single'
       ? (names.get(scope.knowledgeBaseIds[0]) || scope.knowledgeBaseIds[0] || tx('scope.all', '全部知识库'))
       : tx('scope.selected', '已选 {count} 个', { count: scope.knowledgeBaseIds.length })
@@ -297,8 +413,22 @@ function KnowledgeScopePicker(props) {
     modeOption('multi', tx('scope.multi', '多选')),
   ),
   loading ? h('div', { className: 'cwkb-scope-empty' }, tx('scope.loading', '正在读取知识库…')) : null,
-  error ? h('div', { className: 'cwkb-scope-error' }, error) : null,
+  error
+    ? h('div', { className: 'cwkb-scope-error' },
+      h('span', null, error),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-scope-btn',
+        onClick: () => {
+          reloadBases()
+        },
+      }, tx('scope.retry', '重试')),
+    )
+    : null,
   !loading && !error && list.length === 0 ? h('div', { className: 'cwkb-scope-empty' }, tx('scope.empty', '凭据可见的知识库为空')) : null,
+  onlyBase
+    ? h('div', { className: 'cwkb-scope-hint' }, tx('scope.onlyOne', '当前凭据只可见一个知识库：{name}', { name: onlyBase?.name || onlyBase?.id }))
+    : null,
   list.length > 0 ? h('div', { className: 'cwkb-scope-list' }, list.map(baseOption)) : null,
   h('div', { className: 'cwkb-scope-footer' },
     h('span', { className: 'cwkb-scope-hint' }, tx('scope.label', '知识库')),
@@ -317,10 +447,11 @@ function KnowledgeScopePicker(props) {
       type: 'button',
       className: 'cwkb-scope-trigger',
       ref: triggerRef,
-      'data-active': scope.mode === 'all' ? 'false' : 'true',
+      'data-active': onlyBase ? 'true' : scope.mode === 'all' ? 'false' : 'true',
+      'data-error': error ? 'true' : 'false',
       'aria-expanded': open ? 'true' : 'false',
       'aria-haspopup': 'dialog',
-      title: tx('scope.picker', '选择本对话使用的知识库'),
+      title: error ? error : tx('scope.picker', '选择本对话使用的知识库'),
       onClick: toggle,
     },
     h(ScopeIcon, { size: 14 }),

@@ -18,11 +18,14 @@
 - 📚 **Knowledge base workbench** — the *Knowledge base* entry in the left sidebar opens a full panel: the first screen lists the knowledge bases as folders, and a click opens one of them.
 - 📄 **Original file preview** — documents carry an icon for their extension and open in their own format: images directly, PDFs in the built-in reader, Word documents rendered into laid-out text, plain text as text, and the remaining formats fall back to the content parsed by the service.
 - ⬆️ **Four ways to add documents** — upload files, upload a whole folder, import a web page, or edit Markdown online; the bytes travel through the host bridge, so the API key never reaches the browser.
+- 🧠 **The models are picked when a base is created** — the service needs an embedding model to chunk and vectorise a document, so the create dialog offers the models the service registers (`GET /models`) and writes them to the base; a base without one says so on its card and offers a one-click repair that adds the model and rebuilds the index.
+- 🩺 **A failed parse explains itself** — the list shows the reason the service gave and offers to parse the documents again once the model is fixed.
 - 🔍 **Hybrid retrieval** — vector and keyword search inside one knowledge base, with the score, the match type and the passage itself.
 - 📚 **Wiki editing** — browse the generated articles, search them, and write them too: new pages, edits guarded by a version check, the version history with a restore, the link check and the auto fix.
 - 🕸️ **Link graph** — the wiki link graph drawn with a d3-force simulation: the nodes settle, can be dragged, zoomed and panned, and a node opens its article.
 - 🎨 **Gallery** — the image assets of a knowledge base, with a keyword filter and a lightbox.
 - 🧭 **Knowledge base picker under the composer** — every conversation picks the bases it may read: all of them, a single one, or several of them.
+- 📊 **Storage quota at the bottom of the panel** — the workspace's used space against its allowance, read from the service itself.
 - ⚙️ **Its own section in the settings window** — *Knowledge base settings* sits next to the general and model settings, and holds the service address, the API key and the tool switches.
 - 🌗 **Follows the host theme** — every colour comes from the host design system's semantic tokens, so the panel and the settings section follow the light and dark theme.
 
@@ -79,6 +82,68 @@ shows the same form.
 | Answer timeout | The timeout of the streaming answer, in milliseconds. | `300000` |
 | Resource links | `handle` keeps the private handles, `public` asks for public links. | `handle` |
 
+### Meeting recording (experimental)
+
+A **microphone button** appears under the composer: pressing it only opens a panel
+(it never starts recording on the click itself); the panel has its own **Start
+recording** button, and a recording survives closing the panel. The panel has two
+tabs: **Transcript** (the transcribed text, with Start / Stop / Resume / Re-record
+at the bottom) and **Meeting report** (Markdown-rendered, written with the
+session's selected model, with Generate report / Save to knowledge base at the
+bottom). The **Copy** button copies the report (or the transcript when no report
+exists yet). Recognition runs on the server, no model is downloaded locally. (The
+self-test buttons live in the plugin settings' "Speech recognition" and
+"Meeting recognition" cards.)
+
+#### Two recording versions
+
+The panel switches between two versions, each against its own service:
+
+- **Personal recording**: words appear while you talk, against the FunASR
+  streaming runtime (2pass: a live hypothesis plus a corrected final sentence);
+- **Meeting recording**: live subtitles while you talk (reusing the personal
+  streaming service), then one final transcription against a **speaker-separation
+  service** (Python FunASR with spk models) that attributes every sentence to
+  "Speaker 1 / Speaker 2 / …"; the transcript tab is grouped by speaker, and
+  the report carries the attribution too.
+
+Speaker separation is a separate deployment (the streaming runtime cannot do it).
+Its address and self-test live in the settings' "Meeting recognition (speaker
+separation)" card, apart from the "Speech recognition" card. See
+[deploy/README-asr.md](deploy/README-asr.md) for deployment: one nginx gateway
+splits a single port (`/personal` → the streaming service, `/meeting` → the spk
+service).
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| Enable speech recognition | The microphone button stays hidden while this is off. | off |
+| Service address | `wss://gw.example.com/personal`; `http`/`https` become `ws`/`wss`. | none |
+| Access token | Authenticates against your gateway; write-only. | none |
+| Recognition mode | `2pass` (live plus final), `online` or `offline`. | `2pass` |
+| Hot words | One `word weight` per line, sent per connection. | none |
+| Recognition language | Sent with the first frame. | `zh` |
+| Enable meeting recognition | The meeting recording version is not offered while this is off. | off |
+| Meeting recognition service address | `wss://gw.example.com/meeting`. | none |
+| Meeting recognition access token | Authenticates against your gateway; write-only. | none |
+| Meeting recognition hot words / language | Sent to the meeting service. | none |
+
+The address and the token live in the host process; the browser never sees
+them. FunASR itself has no authentication, so keep it on the intranet or behind
+a gateway. The design and the deployment notes are in
+[docs/VOICE-MEETING.zh.md](docs/VOICE-MEETING.zh.md).
+
+**You can try it locally**, without a server: `npm run funasr -- start` runs a
+FunASR runtime in Docker on `ws://127.0.0.1:10096`, and `npm run test:live`
+drives the real service:
+
+```bash
+npm run funasr -- start     # start a local FunASR (the first run pulls about 2 GB of models)
+npm run test:live          # the real service, then the whole meeting path
+```
+
+A real run ends with `[offline] 今天我们讨论语音输入的接入方案，会议纪要要关联到项目。`
+
+
 ### The knowledge base scope of a conversation
 
 The picker under the composer decides which bases a conversation may read:
@@ -121,6 +186,10 @@ scope, never widen it.
 - The credential is read from the configuration, it is not an interactive
   login.
 - Importing a web page is limited by the service's SSRF allow list.
+- The models behind a knowledge base are owned by the service: the plugin
+  writes the embedding and the summary model of the create dialog onto the
+  base, but the models themselves are registered by the administrator of the
+  service.
 
 ## Directory
 
@@ -134,15 +203,23 @@ dsh-cntokenworld-kb/
 │   ├── client.js        # the host-side HTTP client
 │   ├── bridge.js        # the host-side bridge routes (the browser panel reads through them)
 │   ├── scope.js         # the host-side scope store (the picker and the tools share it)
+│   ├── asr.js           # the host-side FunASR streaming client (WebSocket)
+│   ├── meeting.js       # the host-side meeting session hub
+│   ├── meeting-routes.js# the host-side meeting bridge routes
 │   ├── tools.js         # the four tool definitions
 │   ├── render.js        # the tool output
-│   └── web.js           # the browser half: the sidebar panel, the settings section, the picker (built by scripts/build-client.mjs)
-├── src/client/          # the browser sources (00-shared / 01-styles / 15-docs / 20-panel / 25-kb / 30-wiki / 30-settings / 40-scope / 90-entry)
-│   └── vendor/          # bundled dependencies: d3-force.js (the force simulation), docx-preview.js (the Word renderer)
+│   └── web.js           # the browser half: the sidebar panel, the settings section, the picker, the recorder (built by scripts/build-client.mjs)
+├── src/client/          # the browser sources (00-shared / 01-styles / 15-docs / 20-panel / 25-kb / 30-wiki / 30-settings / 40-scope / 45-meeting / 90-entry)
+│   └── vendor/          # bundled dependencies: d3-force.js (the force simulation), docx-preview.js (the Word renderer), markdown.js (meeting report renderer)
 ├── scripts/
-│   └── build-client.mjs # concatenates src/client/*.js into dist/web.js
+│   ├── build-client.mjs # concatenates src/client/*.js into dist/web.js
+│   ├── funasr-local.sh  # a local FunASR container (start/stop/status/logs)
+│   ├── test-asr.mjs     # the recognition protocol test
+│   ├── test-meeting.mjs # the end-to-end test of the meeting recorder
+│   ├── test-asr-live.mjs       # the live test: a real FunASR
+│   └── test-meeting-routes.mjs # the live test: the bridge routes and the whole meeting path
 ├── locale/              # en.json / zh.json
-├── docs/                # DETAIL.md / DETAIL.zh.md / PUBLISHING.md / preview.svg
+├── docs/                # DETAIL.md / DETAIL.zh.md / PUBLISHING.md / VOICE-MEETING.zh.md / preview.svg
 ├── assets/              # the icon and the screenshots
 ├── screenshots.json     # the screenshots the marketplace shows
 └── icon.svg
