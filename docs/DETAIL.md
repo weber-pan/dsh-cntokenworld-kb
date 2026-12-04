@@ -9,7 +9,7 @@ The **+ New knowledge base** button in the toolbar creates one; the `⋯` on a c
 | Tab | Contents |
 | --- | --- |
 | Documents | The original files of the knowledge base, each with an icon for its extension (DOCX / PDF / XLSX …); clicking one previews the original file |
-| Search | The vector and keyword hybrid retrieval of one knowledge base: type a query and the matching passages are listed with their score, their match type and their text, and **Preview** jumps to the document |
+| Search | The vector and keyword hybrid retrieval of one knowledge base: type a query and the matching passages are listed under the document they came from, with their score, their match type and their text, and **Preview** jumps to the document |
 | Wiki | The generated knowledge base articles, browsable by category, listed as a tree and searchable full text; clicking a page shows its body and internal links; new pages can be written and the link check can be run from the header, and a page can be edited, version-checked and deleted from its detail |
 | Graph | The wiki link graph (a d3-force simulation: nodes can be dragged, the view zooms and pans, and clicking a node opens the matching wiki page) and the entity relation graph |
 | Gallery | The image assets of the knowledge base, with keyword filtering and a lightbox preview |
