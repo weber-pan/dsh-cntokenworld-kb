@@ -296,7 +296,7 @@ window.__ModuleLoader__.load({
     /** The recognition modes the FunASR online service understands. */
     const ASR_MODES = ['2pass', 'online', 'offline']
     /** The React hooks the panel uses, taken from the browser's React instance. */
-    const { useEffect, useMemo, useRef, useState } = React
+    const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React
     
     /** Every visible string of the panel, in the two baseline languages. */
     const DICT = {
@@ -2081,7 +2081,9 @@ window.__ModuleLoader__.load({
     }
     .cwkb-row-main {
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      /* The meta column is the flexible one, so a long size and date truncates
+         before a tag is cut in half; the tags keep their width on one line. */
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       gap: 2px var(--cwkb-s-2);
       flex: 1 1 auto;
@@ -2107,8 +2109,24 @@ window.__ModuleLoader__.load({
       font-size: var(--cwkb-fs-meta);
       font-variant-numeric: tabular-nums;
     }
-    .cwkb-row-error { color: var(--cwkb-error); }
-    .cwkb-row-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; overflow: hidden; }
+    /* Inside a row the meta is a single line that truncates; elsewhere (the graph
+       legend, the tag list) it keeps its wrapping layout. */
+    .cwkb-row-main > .cwkb-row-meta {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    /* The failure reason stays on one line: the row keeps the height of its
+       neighbours, and the full text is in the tooltip and in the detail pane. */
+    .cwkb-row-error {
+      overflow: hidden;
+      color: var(--cwkb-error);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-row-tags { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; overflow: hidden; }
+    .cwkb-row-tags > * { flex: none; }
     .cwkb-row > .cwkb-badge { flex: none; }
     .cwkb-check {
       flex: none;
@@ -4676,10 +4694,10 @@ window.__ModuleLoader__.load({
       },
       h(FileIcon, { fileType: item.fileType }),
       h('span', { className: 'cwkb-row-main' },
-        h('span', { className: 'cwkb-row-title' }, item.title || item.fileName || '—'),
+        h('span', { className: 'cwkb-row-title', title: item.title || item.fileName || '' }, item.title || item.fileName || '—'),
         h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
         item.parseStatus === 'failed' && item.errorMessage
-          ? h('span', { className: 'cwkb-row-error' }, item.errorMessage)
+          ? h('span', { className: 'cwkb-row-error', title: item.errorMessage }, item.errorMessage)
           : null,
         h('span', { className: 'cwkb-row-tags' },
           (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
@@ -4717,7 +4735,7 @@ window.__ModuleLoader__.load({
       }, item.title || item.fileName || '—'),
       h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
       item.parseStatus === 'failed' && item.errorMessage
-        ? h('div', { className: 'cwkb-row-error' }, item.errorMessage)
+        ? h('div', { className: 'cwkb-row-error', title: item.errorMessage }, item.errorMessage)
         : null,
       h('div', { className: 'cwkb-row-tags' },
         (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
@@ -9199,6 +9217,31 @@ window.__ModuleLoader__.load({
         }
       }, [open])
     
+      // The picker sits at the bottom of the composer, so a popup that opens
+      // downward leaves the viewport and the list cannot be read. Measure the popup
+      // once it exists and put it above the trigger when there is more room there.
+      // A layout effect runs before the browser paints, so the corrected placement
+      // is the only one the user ever sees.
+      useLayoutEffect(() => {
+        if (!open || typeof window === 'undefined')
+          return
+        const panel = panelRef.current
+        const trigger = triggerRef.current?.getBoundingClientRect?.()
+        if (!panel || !trigger)
+          return
+        const gap = 8
+        const measured = panel.getBoundingClientRect()
+        const height = measured.height
+        const width = measured.width || 300
+        const below = window.innerHeight - trigger.bottom - gap
+        const above = trigger.top - gap
+        const top = below >= height || below >= above
+          ? trigger.bottom + gap
+          : Math.max(gap, trigger.top - gap - height)
+        const left = Math.max(gap, Math.min(trigger.left, window.innerWidth - width - gap))
+        setPosition(current => (current.top === top && current.left === left ? current : { left, top }))
+      }, [open, bases, loading, error])
+    
       /** Store the scope on the host, so the retrieval tools pick it up. */
       const apply = async (next) => {
         setScope(next)
@@ -10014,6 +10057,9 @@ window.__ModuleLoader__.load({
       const [stack, setStack] = useState('')
       const [report, setReport] = useState('')
       const [reporting, setReporting] = useState(false)
+      // The period report: weekly or monthly, off until the user picks one.
+      const [period, setPeriod] = useState('')
+      const [perioding, setPerioding] = useState(false)
       const [activeTab, setActiveTab] = useState('transcript')
       const [position, setPosition] = useState(null)
       const buttonRef = useRef(null)
@@ -10375,6 +10421,36 @@ window.__ModuleLoader__.load({
         setReporting(false)
       }
     
+      // The roll-up: every recording inside this week or this calendar month,
+      // summarised into one report. The browser computes the range so the server
+      // never guesses a timezone; Monday 00:00 for a week, the 1st 00:00 for a
+      // month, both ending right now.
+      const generatePeriodReport = async () => {
+        if (period === '') {
+          setError(tx('meeting.periodPick', '请先选择「本周」或「本月」'))
+          return
+        }
+        const conversation = buttonRef.current?.closest?.('[data-conversation-session]')
+        const dshSessionId = conversation?.dataset?.conversationSession ?? ''
+        const now = Date.now()
+        const day = new Date(now)
+        day.setHours(0, 0, 0, 0)
+        const from = period === 'weekly'
+          ? day.getTime() - ((day.getDay() + 6) % 7) * 86_400_000
+          : day.getTime() - (day.getDate() - 1) * 86_400_000
+        setError('')
+        setReport('')
+        setPerioding(true)
+        try {
+          const value = await bridgeRead('meeting-period-report', { kind: period, from, to: now, dshSessionId })
+          setReport(value?.report ?? '')
+        }
+        catch (periodError) {
+          fail('meeting-period-report', periodError)
+        }
+        setPerioding(false)
+      }
+    
       const save = async () => {
         const transcript = `${text}${online}`.trim()
         if (transcript === '') {
@@ -10421,7 +10497,7 @@ window.__ModuleLoader__.load({
       }
     
       const recording = state === 'recording'
-      const busy = state === 'starting' || state === 'finalizing' || reporting
+      const busy = state === 'starting' || state === 'finalizing' || reporting || perioding
       const inSession = recording || state === 'starting' || state === 'finalizing'
       // The selected version has to be usable before the recorder may start.
       const versionAvailable = version === 'meeting' ? meetingAvailable : personalAvailable
@@ -10480,9 +10556,33 @@ window.__ModuleLoader__.load({
             ),
           )
         : h('div', { className: 'cwkb-mic-pane' },
+            h('div', { className: 'cwkb-mic-period' },
+              h('select', {
+                className: 'cwkb-mic-select',
+                value: period,
+                onChange: event => setPeriod(event.target.value),
+                'aria-label': tx('meeting.periodLabel', '周期报告'),
+              },
+                h('option', { value: '' }, tx('meeting.periodNone', '周期报告')),
+                h('option', { value: 'weekly' }, tx('meeting.periodWeekly', '本周')),
+                h('option', { value: 'monthly' }, tx('meeting.periodMonthly', '本月')),
+              ),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-mic-btn-text',
+                'data-kind': 'primary',
+                disabled: period === '' || perioding,
+                onClick: generatePeriodReport,
+              }, perioding
+                ? tx('meeting.periodGenerateBusy', '正在生成周期报告…')
+                : tx('meeting.periodGenerate', '生成周期报告')),
+            ),
             h('div', { className: 'cwkb-mic-pane-body' },
               report === ''
-                ? h('span', { 'data-empty': 'true' }, tx('meeting.reportEmpty', '录音结束后点「生成会议报告」，报告会显示在这里'))
+                ? h('span', { 'data-empty': 'true' },
+                    period === ''
+                      ? tx('meeting.reportEmpty', '录音结束后点「生成会议报告」，报告会显示在这里')
+                      : tx('meeting.periodEmpty', '点「生成周期报告」，把这段周期里的全部录音汇总成一份报告'))
                 : h(MarkdownView, { text: report }),
             ),
           )

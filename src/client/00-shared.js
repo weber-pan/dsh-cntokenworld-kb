@@ -12,7 +12,7 @@ const BRIDGE_PATH = 'api/dsh-cntokenworld-kb'
 /** The recognition modes the FunASR online service understands. */
 const ASR_MODES = ['2pass', 'online', 'offline']
 /** The React hooks the panel uses, taken from the browser's React instance. */
-const { useEffect, useMemo, useRef, useState } = React
+const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 
 /** Every visible string of the panel, in the two baseline languages. */
 const DICT = {

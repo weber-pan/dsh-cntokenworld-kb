@@ -568,6 +568,25 @@ const SCENARIOS = {
     await click(app.window, '.cwkb-scope-trigger')
     await settle(app.window, 4)
   },
+  /**
+   * The same picker with the trigger near the bottom of the window, which is
+   * where the composer puts it: the popup has to open upward to stay readable.
+   */
+  async scopeUp(app) {
+    const { window } = app
+    const proto = window.Element.prototype
+    const native = proto.getBoundingClientRect
+    proto.getBoundingClientRect = function measure() {
+      if (this.classList?.contains('cwkb-scope-trigger'))
+        return { x: 40, y: 700, left: 40, top: 700, right: 203, bottom: 726, width: 163, height: 26 }
+      if (this.classList?.contains('cwkb-scope-popup'))
+        return { x: 40, y: 0, left: 40, top: 0, right: 340, bottom: 364, width: 300, height: 364 }
+      return native.call(this)
+    }
+    await settle(window)
+    await click(window, '.cwkb-scope-trigger')
+    await settle(window, 4)
+  },
   /** The same list, with a document that failed to parse selected. */
   async failed(app) {
     await settle(app.window)
@@ -661,6 +680,7 @@ const SCENARIOS = {
  */
 const MOUNT = {
   scope: { name: 'conversation.composer.dock', idSuffix: '-scope', props: { sessionId: 'session-1' } },
+  scopeUp: { name: 'conversation.composer.dock', idSuffix: '-scope', props: { sessionId: 'session-1' } },
 }
 
 const PREPARE = {
