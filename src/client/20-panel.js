@@ -642,7 +642,7 @@ function WikiTab(props) {
           h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
             h('div', { style: { minWidth: 0 } },
               h('h3', { className: 'cwkb-detail-title' }, selected.title || selected.slug),
-              h('div', { className: 'cwkb-row-meta' }, [wikiTypeLabel(t, selected.pageType), selected.slug].filter(Boolean).join(' · ')),
+              h('div', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, selected.pageType)),
             ),
             h('div', { className: 'cwkb-detail-actions' },
               h('button', {
@@ -1222,7 +1222,7 @@ function GraphTab(props) {
         onClick: () => simApi.current?.reheat?.(),
       }, t('graph.relayout')),
       h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
-        `${t('graph.nodes', { count: shown.length })} ﾷ ${t('graph.edges', { count: shownEdges.length })}`),
+        `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
     ),
     error
       ? h(Notice, { kind: 'error' }, error)
@@ -1233,7 +1233,7 @@ function GraphTab(props) {
     entity
       ? h('div', { className: 'cwkb-list-scroll', style: { maxHeight: '180px', borderBottom: '.5px solid var(--dsw-alias-border-l2)' } },
         h('div', { className: 'cwkb-section-title' }, t('graph.nodes', { count: (entity.entities ?? []).length })),
-        (entity.entities ?? []).map(item => h('div', { key: item.id, className: 'cwkb-row-meta' }, `${item.name} · ${item.knowledge_id ?? ''}`)),
+        (entity.entities ?? []).map(item => h('div', { key: item.id, className: 'cwkb-row-meta' }, item.name)),
       )
       : null,
     loading
