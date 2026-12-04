@@ -266,7 +266,7 @@ const ROUTES = {
   gallery: () => ({ images: GALLERY, total: GALLERY.length, page: 1, pageSize: 60 }),
   'hybrid-search': () => ({ hits: HITS, total: HITS.length }),
   'asr-status': () => ({ enabled: false }),
-  'session-scope': () => ({ scope: { mode: 'all', knowledgeBaseIds: [] } }),
+  'session-scope': () => ({ scope: null }),
   'meeting-state': () => ({ session: null }),
 }
 
@@ -436,8 +436,40 @@ function mount(slot = { name: 'main' }) {
  * Serialisation
  * ------------------------------------------------------------------ */
 
+/**
+ * React drives controlled inputs through the DOM *property*, so `outerHTML`
+ * still carries whatever attribute the element was mounted with and a browser
+ * re-parsing the snapshot would show every checkbox as it was at first paint.
+ * Copy the live state onto the attributes before serialising.
+ */
+function syncFormState(window) {
+  for (const input of window.document.querySelectorAll('input')) {
+    if (input.type === 'checkbox' || input.type === 'radio') {
+      if (input.checked)
+        input.setAttribute('checked', '')
+      else
+        input.removeAttribute('checked')
+      if (input.indeterminate)
+        input.setAttribute('data-indeterminate', 'true')
+      else
+        input.removeAttribute('data-indeterminate')
+    }
+    if (input.type !== 'checkbox' && input.type !== 'radio')
+      input.setAttribute('value', input.value)
+  }
+  for (const option of window.document.querySelectorAll('option')) {
+    if (option.selected)
+      option.setAttribute('selected', '')
+    else
+      option.removeAttribute('selected')
+  }
+  for (const area of window.document.querySelectorAll('textarea'))
+    area.textContent = area.value
+}
+
 function page(dom, theme) {
   const dark = theme === 'dark'
+  syncFormState(dom.window)
   const html = dom.window.document.documentElement.outerHTML
   const head = [
     '<meta charset="utf-8">',
@@ -587,6 +619,27 @@ const SCENARIOS = {
     await click(window, '.cwkb-scope-trigger')
     await settle(window, 4)
   },
+  /** A conversation narrowed to two of the visible knowledge bases. */
+  async scopeSome(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-scope-trigger')
+    await settle(app.window, 4)
+    // Clear everything with the master box, then tick two knowledge bases.
+    await click(app.window, '.cwkb-scope-master input')
+    await settle(app.window, 4)
+    await click(app.window, '.cwkb-scope-list .cwkb-scope-item:nth-of-type(2) input')
+    await settle(app.window, 4)
+    await click(app.window, '.cwkb-scope-list .cwkb-scope-item:nth-of-type(3) input')
+    await settle(app.window, 4)
+  },
+  /** A conversation that switched knowledge base retrieval off. */
+  async scopeOff(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-scope-trigger')
+    await settle(app.window, 4)
+    await click(app.window, '.cwkb-scope-off input')
+    await settle(app.window, 4)
+  },
   /** The same list, with a document that failed to parse selected. */
   async failed(app) {
     await settle(app.window)
@@ -681,6 +734,8 @@ const SCENARIOS = {
 const MOUNT = {
   scope: { name: 'conversation.composer.dock', idSuffix: '-scope', props: { sessionId: 'session-1' } },
   scopeUp: { name: 'conversation.composer.dock', idSuffix: '-scope', props: { sessionId: 'session-1' } },
+  scopeSome: { name: 'conversation.composer.dock', idSuffix: '-scope', props: { sessionId: 'session-1' } },
+  scopeOff: { name: 'conversation.composer.dock', idSuffix: '-scope', props: { sessionId: 'session-1' } },
 }
 
 const PREPARE = {

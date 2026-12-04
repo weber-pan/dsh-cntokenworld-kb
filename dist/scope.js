@@ -15,15 +15,17 @@
 const scopes = new Map();
 /** The largest scope a picker may select, so a typo cannot fan out. */
 const MAX_SCOPE_IDS = 64;
+/** The scope modes a picker may store. */
+const SCOPE_MODES = new Set(['all', 'multi', 'single', 'off']);
 /**
  * Normalize a scope coming from the browser.
  * @param input - the raw scope the browser sent.
  * @returns a scope with a known mode and a de-duplicated id list.
  */
 export function normalizeScope(input) {
-    const mode = input?.mode === 'single' || input?.mode === 'multi' ? input.mode : 'all';
-    if (mode === 'all')
-        return { mode: 'all', knowledgeBaseIds: [] };
+    const mode = SCOPE_MODES.has(input?.mode) ? input.mode : 'all';
+    if (mode === 'all' || mode === 'off')
+        return { mode, knowledgeBaseIds: [] };
     const ids = [];
     const seen = new Set();
     const list = Array.isArray(input?.knowledgeBaseIds) ? input.knowledgeBaseIds : [];
@@ -38,6 +40,11 @@ export function normalizeScope(input) {
         if (ids.length >= MAX_SCOPE_IDS)
             break;
     }
+    // A selection that names no knowledge base is a conversation that reads
+    // nothing, never one that reads everything: treating it as "all" made an
+    // empty multi-selection quietly search every knowledge base.
+    if (ids.length === 0)
+        return { mode: 'off', knowledgeBaseIds: [] };
     // A single selection cannot hold several bases, so it keeps the first one.
     return { mode: mode === 'single' ? 'single' : 'multi', knowledgeBaseIds: mode === 'single' ? ids.slice(0, 1) : ids };
 }
@@ -69,11 +76,11 @@ export function getSessionScope(sessionId) {
 /**
  * The knowledge base ids one conversation narrowed itself to.
  * @param sessionId - the conversation (and agent) id.
- * @returns the selected ids, empty when the conversation runs wide.
+ * @returns the selected ids, empty when the conversation runs wide or reads nothing.
  */
 export function sessionScopeIds(sessionId) {
     const scope = getSessionScope(sessionId);
-    if (!scope || scope.mode === 'all')
+    if (!scope || scope.mode === 'all' || scope.mode === 'off')
         return [];
     return scope.knowledgeBaseIds;
 }

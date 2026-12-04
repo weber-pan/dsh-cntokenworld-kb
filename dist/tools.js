@@ -122,6 +122,10 @@ export function createTools(client, config) {
         // A conversation that chose a scope in the composer owns it: the
         // model may pick inside it, never outside it.
         const scope = getSessionScope(sessionId);
+        // Retrieval switched off for this conversation: nothing is searched,
+        // whatever the model or the deployment would otherwise name.
+        if (scope?.mode === 'off')
+            return [];
         const scopeIds = scope !== undefined && scope.mode !== 'all' ? scope.knowledgeBaseIds : [];
         if (scopeIds.length > 0)
             return applySessionScope(requested, scopeIds);
@@ -137,6 +141,22 @@ export function createTools(client, config) {
         if (knowledgeIds.length > 0)
             return [];
         return await allKnowledgeBaseIds(signal);
+    };
+    /**
+     * Refuse a retrieval call when the conversation switched retrieval off.
+     *
+     * The message has to be actionable for the model: a bare "disabled" reads
+     * like a transport fault and gets retried, while the user's intent is that
+     * the question is answered from the conversation alone.
+     * @param toolName - the tool that is about to run.
+     * @param sessionId - the conversation (and agent) id.
+     */
+    const assertRetrievalOn = (toolName, sessionId) => {
+        if (getSessionScope(sessionId)?.mode !== 'off')
+            return;
+        throw new Error(`${toolName}: knowledge base retrieval is switched off for this conversation `
+            + '(the user turned it off in the knowledge base picker under the input box). '
+            + 'Answer from the conversation itself, and do not call this tool again.');
     };
     const definitions = [];
     if (config.tools.listKnowledgeBases) {
@@ -280,6 +300,7 @@ export function createTools(client, config) {
             },
             async execute(args, exec) {
                 const toolName = name('search');
+                assertRetrievalOn(toolName, exec.agent?.id);
                 const query = requiredString(args, 'query', toolName);
                 const knowledgeIds = stringArrayArg(args, 'knowledge_ids');
                 const knowledgeBaseIds = await resolveScope(stringArrayArg(args, 'knowledge_base_ids'), knowledgeIds, exec.signal, exec.agent?.id);
@@ -363,6 +384,7 @@ export function createTools(client, config) {
             },
             async execute(args, exec) {
                 const toolName = name('read_document');
+                assertRetrievalOn(toolName, exec.agent?.id);
                 const knowledgeId = requiredString(args, 'knowledge_id', toolName);
                 const page = boundedIntArg(args, 'page', 1, 10_000);
                 const pageSize = boundedIntArg(args, 'page_size', 20, 100);
@@ -463,6 +485,7 @@ export function createTools(client, config) {
             },
             async execute(args, exec) {
                 const toolName = name('ask');
+                assertRetrievalOn(toolName, exec.agent?.id);
                 const query = requiredString(args, 'query', toolName);
                 const requested = stringArrayArg(args, 'knowledge_base_ids');
                 const agentId = optionalStringArg(args, 'agent_id') ?? config.agentId;
