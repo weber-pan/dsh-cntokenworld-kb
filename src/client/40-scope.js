@@ -293,6 +293,31 @@ function KnowledgeScopePicker(props) {
     }
   }, [open])
 
+  // The picker sits at the bottom of the composer, so a popup that opens
+  // downward leaves the viewport and the list cannot be read. Measure the popup
+  // once it exists and put it above the trigger when there is more room there.
+  // A layout effect runs before the browser paints, so the corrected placement
+  // is the only one the user ever sees.
+  useLayoutEffect(() => {
+    if (!open || typeof window === 'undefined')
+      return
+    const panel = panelRef.current
+    const trigger = triggerRef.current?.getBoundingClientRect?.()
+    if (!panel || !trigger)
+      return
+    const gap = 8
+    const measured = panel.getBoundingClientRect()
+    const height = measured.height
+    const width = measured.width || 300
+    const below = window.innerHeight - trigger.bottom - gap
+    const above = trigger.top - gap
+    const top = below >= height || below >= above
+      ? trigger.bottom + gap
+      : Math.max(gap, trigger.top - gap - height)
+    const left = Math.max(gap, Math.min(trigger.left, window.innerWidth - width - gap))
+    setPosition(current => (current.top === top && current.left === left ? current : { left, top }))
+  }, [open, bases, loading, error])
+
   /** Store the scope on the host, so the retrieval tools pick it up. */
   const apply = async (next) => {
     setScope(next)

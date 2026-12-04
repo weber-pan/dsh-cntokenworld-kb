@@ -562,6 +562,9 @@ function MeetingDock(props) {
   const [stack, setStack] = useState('')
   const [report, setReport] = useState('')
   const [reporting, setReporting] = useState(false)
+  // The period report: weekly or monthly, off until the user picks one.
+  const [period, setPeriod] = useState('')
+  const [perioding, setPerioding] = useState(false)
   const [activeTab, setActiveTab] = useState('transcript')
   const [position, setPosition] = useState(null)
   const buttonRef = useRef(null)
@@ -923,6 +926,36 @@ function MeetingDock(props) {
     setReporting(false)
   }
 
+  // The roll-up: every recording inside this week or this calendar month,
+  // summarised into one report. The browser computes the range so the server
+  // never guesses a timezone; Monday 00:00 for a week, the 1st 00:00 for a
+  // month, both ending right now.
+  const generatePeriodReport = async () => {
+    if (period === '') {
+      setError(tx('meeting.periodPick', '请先选择「本周」或「本月」'))
+      return
+    }
+    const conversation = buttonRef.current?.closest?.('[data-conversation-session]')
+    const dshSessionId = conversation?.dataset?.conversationSession ?? ''
+    const now = Date.now()
+    const day = new Date(now)
+    day.setHours(0, 0, 0, 0)
+    const from = period === 'weekly'
+      ? day.getTime() - ((day.getDay() + 6) % 7) * 86_400_000
+      : day.getTime() - (day.getDate() - 1) * 86_400_000
+    setError('')
+    setReport('')
+    setPerioding(true)
+    try {
+      const value = await bridgeRead('meeting-period-report', { kind: period, from, to: now, dshSessionId })
+      setReport(value?.report ?? '')
+    }
+    catch (periodError) {
+      fail('meeting-period-report', periodError)
+    }
+    setPerioding(false)
+  }
+
   const save = async () => {
     const transcript = `${text}${online}`.trim()
     if (transcript === '') {
@@ -969,7 +1002,7 @@ function MeetingDock(props) {
   }
 
   const recording = state === 'recording'
-  const busy = state === 'starting' || state === 'finalizing' || reporting
+  const busy = state === 'starting' || state === 'finalizing' || reporting || perioding
   const inSession = recording || state === 'starting' || state === 'finalizing'
   // The selected version has to be usable before the recorder may start.
   const versionAvailable = version === 'meeting' ? meetingAvailable : personalAvailable
@@ -1028,9 +1061,33 @@ function MeetingDock(props) {
         ),
       )
     : h('div', { className: 'cwkb-mic-pane' },
+        h('div', { className: 'cwkb-mic-period' },
+          h('select', {
+            className: 'cwkb-mic-select',
+            value: period,
+            onChange: event => setPeriod(event.target.value),
+            'aria-label': tx('meeting.periodLabel', '周期报告'),
+          },
+            h('option', { value: '' }, tx('meeting.periodNone', '周期报告')),
+            h('option', { value: 'weekly' }, tx('meeting.periodWeekly', '本周')),
+            h('option', { value: 'monthly' }, tx('meeting.periodMonthly', '本月')),
+          ),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-mic-btn-text',
+            'data-kind': 'primary',
+            disabled: period === '' || perioding,
+            onClick: generatePeriodReport,
+          }, perioding
+            ? tx('meeting.periodGenerateBusy', '正在生成周期报告…')
+            : tx('meeting.periodGenerate', '生成周期报告')),
+        ),
         h('div', { className: 'cwkb-mic-pane-body' },
           report === ''
-            ? h('span', { 'data-empty': 'true' }, tx('meeting.reportEmpty', '录音结束后点「生成会议报告」，报告会显示在这里'))
+            ? h('span', { 'data-empty': 'true' },
+                period === ''
+                  ? tx('meeting.reportEmpty', '录音结束后点「生成会议报告」，报告会显示在这里')
+                  : tx('meeting.periodEmpty', '点「生成周期报告」，把这段周期里的全部录音汇总成一份报告'))
             : h(MarkdownView, { text: report }),
         ),
       )

@@ -8,6 +8,7 @@
  */
 import { BRIDGE_PREFIX, makeBridgeGuard, readJsonBody, writeJson } from './bridge.js';
 import { generateMeetingReport } from './meeting-report.js';
+import { generatePeriodReport } from './meeting-period-report.js';
 
 /** The largest audio frame the browser may send: one second of 16 kHz, 16-bit audio. */
 const MAX_FRAME_BYTES = 64 * 1024;
@@ -226,6 +227,39 @@ export function makeMeetingRoutes(getHub, connection, logger, ctx) {
                 }
                 catch (error) {
                     logger?.error?.(`[dsh-cntokenworld-kb] meeting-report failed:`, error?.stack ?? error);
+                    writeJson(res, 200, { ok: false, error: String(error?.message ?? error) });
+                }
+            },
+        },
+        {
+            kind: 'exact',
+            path: `${BRIDGE_PREFIX}/meeting-period-report`,
+            handler: async (req, res) => {
+                if (!guard(req, res))
+                    return;
+                const body = await readJsonBody(req);
+                if (body === undefined) {
+                    writeJson(res, 400, { ok: false, error: 'malformed JSON body' });
+                    return;
+                }
+                // The browser picks the period (this week or this calendar
+                // month) and hands over the range in epoch milliseconds, so
+                // the server never has to guess a timezone.
+                const sessions = getHub().list();
+                try {
+                    const result = await generatePeriodReport(ctx, {
+                        kind: body?.kind,
+                        from: body?.from,
+                        to: body?.to,
+                        sessions,
+                        sessionId: typeof body?.dshSessionId === 'string' && body.dshSessionId !== ''
+                            ? body.dshSessionId
+                            : undefined,
+                    });
+                    writeJson(res, 200, { ok: true, value: { report: result.report, model: result.model } });
+                }
+                catch (error) {
+                    logger?.error?.(`[dsh-cntokenworld-kb] meeting-period-report failed:`, error?.stack ?? error);
                     writeJson(res, 200, { ok: false, error: String(error?.message ?? error) });
                 }
             },

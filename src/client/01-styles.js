@@ -396,7 +396,9 @@ const PANEL_CSS = `
 }
 .cwkb-row-main {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* The meta column is the flexible one, so a long size and date truncates
+     before a tag is cut in half; the tags keep their width on one line. */
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px var(--cwkb-s-2);
   flex: 1 1 auto;
@@ -422,8 +424,24 @@ const PANEL_CSS = `
   font-size: var(--cwkb-fs-meta);
   font-variant-numeric: tabular-nums;
 }
-.cwkb-row-error { color: var(--cwkb-error); }
-.cwkb-row-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; overflow: hidden; }
+/* Inside a row the meta is a single line that truncates; elsewhere (the graph
+   legend, the tag list) it keeps its wrapping layout. */
+.cwkb-row-main > .cwkb-row-meta {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The failure reason stays on one line: the row keeps the height of its
+   neighbours, and the full text is in the tooltip and in the detail pane. */
+.cwkb-row-error {
+  overflow: hidden;
+  color: var(--cwkb-error);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cwkb-row-tags { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; overflow: hidden; }
+.cwkb-row-tags > * { flex: none; }
 .cwkb-row > .cwkb-badge { flex: none; }
 .cwkb-check {
   flex: none;

@@ -1072,10 +1072,10 @@ function DocsTab(props) {
   },
   h(FileIcon, { fileType: item.fileType }),
   h('span', { className: 'cwkb-row-main' },
-    h('span', { className: 'cwkb-row-title' }, item.title || item.fileName || '—'),
+    h('span', { className: 'cwkb-row-title', title: item.title || item.fileName || '' }, item.title || item.fileName || '—'),
     h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
     item.parseStatus === 'failed' && item.errorMessage
-      ? h('span', { className: 'cwkb-row-error' }, item.errorMessage)
+      ? h('span', { className: 'cwkb-row-error', title: item.errorMessage }, item.errorMessage)
       : null,
     h('span', { className: 'cwkb-row-tags' },
       (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
@@ -1113,7 +1113,7 @@ function DocsTab(props) {
   }, item.title || item.fileName || '—'),
   h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
   item.parseStatus === 'failed' && item.errorMessage
-    ? h('div', { className: 'cwkb-row-error' }, item.errorMessage)
+    ? h('div', { className: 'cwkb-row-error', title: item.errorMessage }, item.errorMessage)
     : null,
   h('div', { className: 'cwkb-row-tags' },
     (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
