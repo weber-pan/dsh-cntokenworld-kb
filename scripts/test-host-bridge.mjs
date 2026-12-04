@@ -277,6 +277,46 @@ if (Object.keys(renamed).length !== 1 || renamed.name !== 'renamed')
     throw new Error('an update without a configuration must not send one');
 console.log('knowledge-base wire →', JSON.stringify(wire.body));
 
+// The service refuses to delete a tag that documents still carry, so the host
+// takes the tag off those documents first. The service replaces the whole tag
+// set of a document, which means the remaining tags are written back with it.
+const tagCalls = [];
+const tagClient = {
+    async listKnowledge() {
+        return {
+            documents: [
+                { id: 'doc-1', tags: [{ id: 'tag-1', name: '法律' }, { id: 'tag-2', name: '待复核' }] },
+                { id: 'doc-2', tags: [{ id: 'tag-2', name: '待复核' }] },
+                { id: 'doc-3', tags: null },
+            ],
+            total: 3,
+        };
+    },
+    async assignTags(input) {
+        tagCalls.push(input);
+    },
+    async deleteTag(input) {
+        tagCalls.push({ delete: input.tagId });
+    },
+};
+const tagRoutes = makeBridgeRoutes(
+    () => tagClient,
+    () => ({ admit: () => ({ peer: { id: 'test-peer' } }) }),
+);
+const tagDelete = await callRoute(tagRoutes, `${BRIDGE_PREFIX}/tag-delete`, { knowledgeBaseId: 'kb-1', tagId: 'tag-1' });
+console.log('tag-delete →', JSON.stringify(tagDelete.body));
+if (tagDelete.body?.ok !== true)
+    throw new Error('deleting a tag that documents use must succeed');
+const detach = tagCalls.find(call => call.knowledgeIds !== undefined);
+if (detach === undefined)
+    throw new Error('the tag must be taken off the documents that carry it');
+if (detach.knowledgeIds[0] !== 'doc-1' || detach.tagIds.length !== 1 || detach.tagIds[0] !== 'tag-2')
+    throw new Error('the remaining tags of the document must be written back');
+if (tagCalls.some(call => call.knowledgeIds !== undefined && call.knowledgeIds[0] === 'doc-2'))
+    throw new Error('a document without the tag must not be touched');
+if (!tagCalls.some(call => call.delete === 'tag-1'))
+    throw new Error('the tag itself must be deleted after the documents are detached');
+
 const started = await call('/api/dsh-cntokenworld-kb/meeting-start', { title: '宿主复现测试' });
 console.log('meeting-start →', JSON.stringify(started));
 if (started.body?.ok !== true) {
