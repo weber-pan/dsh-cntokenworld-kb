@@ -604,12 +604,19 @@ const PANEL_CSS = `
   line-height: var(--cwkb-lh-body);
   overflow-wrap: anywhere;
 }
-.cwkb-summary-text { white-space: pre-wrap; }
+.cwkb-summary-text,
+.cwkb-preview-text {
+  white-space: pre-wrap;
+}
 .cwkb-chunk {
+  margin: 0;
   padding: var(--cwkb-s-3);
   border: 1px solid var(--cwkb-hairline);
   border-radius: var(--cwkb-r-card);
   background: var(--cwkb-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .cwkb-meta-grid {
   display: grid;

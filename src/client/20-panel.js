@@ -1591,6 +1591,15 @@ function KnowledgePanelPage(props) {
   const [kbError, setKbError] = useState('')
   /** The document another tab asked the documents tab to open. */
   const [focusId, setFocusId] = useState('')
+  /**
+   * The retrieval tab keeps its query and its hits here.
+   *
+   * The panel shows one tab at a time, so a tab that held them would lose the
+   * results every time the user looked at another tab and came back.
+   */
+  const [searchState, setSearchState] = useState({ query: '', hits: null, total: 0, loading: false, error: '' })
+  /** Change one part of the retrieval state without touching the others. */
+  const patchSearchState = patch => setSearchState(current => ({ ...current, ...patch }))
   /** The repair of a knowledge base that has no embedding model is running. */
   const [repairing, setRepairing] = useState(false)
   /** The connection form is open, which the unreachable state offers. */
@@ -1766,6 +1775,8 @@ function KnowledgePanelPage(props) {
                 ? h(SearchTab, {
                   base,
                   t,
+                  searchState,
+                  patchSearchState,
                   onSelectDocument: id => {
                     setFocusId(id)
                     setTab('docs')
