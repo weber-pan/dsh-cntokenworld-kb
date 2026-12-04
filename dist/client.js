@@ -832,14 +832,44 @@ export class CntokenWorldClient {    config;
         }, signal);
         return envelope.data ?? envelope;
     }
-    /** The tags of a knowledge base with the counters of every tag. */
-    async listTags(knowledgeBaseId, signal) {
-        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/tags`, { method: 'GET' }, signal);
-        const tags = Array.isArray(envelope.data?.data) ? envelope.data.data : (Array.isArray(envelope.data) ? envelope.data : []);
-        return {
-            tags,
-            total: typeof envelope.data?.total === 'number' ? envelope.data.total : tags.length,
-        };
+    /**
+     * The tags of a knowledge base with the counters of every tag.
+     *
+     * The service pages the tag list and answers with one page of it, so the
+     * first page alone would hide every tag past the twentieth from the
+     * picker. This walks the pages until the service has nothing left.
+     * @param {string} knowledgeBaseId - the knowledge base to read.
+     * @param {object} [options] - `keyword` narrows the list.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<{tags: object[], total: number}>} the tags and their count.
+     */
+    async listTags(knowledgeBaseId, options = {}, signal) {
+        // The second argument used to be the signal, so an old caller must
+        // keep working: a signal is recognised by what it can do.
+        const given = options ?? {};
+        const isSignal = typeof given === 'object' && typeof given.addEventListener === 'function';
+        const source = isSignal ? {} : given;
+        const keyword = typeof source.keyword === 'string' ? source.keyword.trim() : '';
+        const cancel = isSignal ? given : signal;
+        const pageSize = 50;
+        const tags = [];
+        let total = 0;
+        for (let page = 1; page <= 20; page += 1) {
+            const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/tags`, {
+                method: 'GET',
+                query: {
+                    page,
+                    page_size: pageSize,
+                    ...keyword === '' ? {} : { keyword },
+                },
+            }, cancel);
+            const pageTags = Array.isArray(envelope.data?.data) ? envelope.data.data : (Array.isArray(envelope.data) ? envelope.data : []);
+            total = typeof envelope.data?.total === 'number' ? envelope.data.total : pageTags.length;
+            tags.push(...pageTags);
+            if (pageTags.length < pageSize || tags.length >= total)
+                break;
+        }
+        return { tags, total };
     }
     /** Create a tag in a knowledge base. */
     async createTag(input, signal) {

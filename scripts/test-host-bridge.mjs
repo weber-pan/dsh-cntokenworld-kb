@@ -317,6 +317,35 @@ if (tagCalls.some(call => call.knowledgeIds !== undefined && call.knowledgeIds[0
 if (!tagCalls.some(call => call.delete === 'tag-1'))
     throw new Error('the tag itself must be deleted after the documents are detached');
 
+// The service pages the tag list, so the client has to walk the pages: a
+// picker that only knows the first page hides every tag past the twentieth.
+const tagPages = [];
+const pagingClient = new CntokenWorldClient({ baseUrl: 'https://kb.example.com/api/v1', apiKey: 'test-key', requestTimeoutMs: 30_000 });
+const pagingFetch = globalThis.fetch;
+globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    const page = Number(parsed.searchParams.get('page') ?? '1');
+    tagPages.push(parsed.search);
+    const rows = page === 1
+        ? Array.from({ length: 50 }, (unused, index) => ({ id: `tag-${index + 1}`, name: `标签${index + 1}` }))
+        : [{ id: 'tag-51', name: '标签51' }];
+    return new Response(JSON.stringify({ success: true, data: { total: 51, page, page_size: 50, data: rows } }), { status: 200, headers: { 'content-type': 'application/json' } });
+};
+let paged;
+try {
+    paged = await pagingClient.listTags('kb-1');
+}
+finally {
+    globalThis.fetch = pagingFetch;
+}
+console.log('listTags (paged) →', paged.tags.length, 'tags,', tagPages.length, 'requests');
+if (paged.tags.length !== 51 || paged.total !== 51)
+    throw new Error('every page of the tag list must be read');
+if (tagPages.length !== 2)
+    throw new Error('the client must ask for the next page');
+if (!tagPages[0].includes('page_size=50') || !tagPages[1].includes('page=2'))
+    throw new Error('the client must page through the list');
+
 const started = await call('/api/dsh-cntokenworld-kb/meeting-start', { title: '宿主复现测试' });
 console.log('meeting-start →', JSON.stringify(started));
 if (started.body?.ok !== true) {
