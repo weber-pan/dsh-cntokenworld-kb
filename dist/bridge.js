@@ -222,6 +222,47 @@ function toTagView(tag) {
         chunkCount: typeof chunkCount === 'number' ? chunkCount : 0,
     };
 }
+/**
+ * Take a tag off every document that still carries it.
+ *
+ * The service refuses to delete a tag that documents reference ("the tag is
+ * still used by knowledge or FAQ entries"), and it replaces the whole tag set
+ * of a document whenever tags are written. Both details matter here: every
+ * document that uses the tag gets its remaining tags written back, and only
+ * then is the tag itself deleted.
+ * @param {object} client - the service client.
+ * @param {string} knowledgeBaseId - the base that owns the tag.
+ * @param {string} tagId - the tag to detach.
+ * @returns {Promise<number>} how many documents were changed.
+ */
+async function detachTagFromDocuments(client, knowledgeBaseId, tagId) {
+    const pageSize = 100;
+    const tagged = [];
+    // The documents are collected first and written afterwards: writing a tag
+    // set touches the update time of a document, which would reorder the list
+    // while it is being read.
+    for (let page = 1; page <= 50; page += 1) {
+        const listed = await client.listKnowledge({ knowledgeBaseId, page, pageSize });
+        const documents = Array.isArray(listed?.documents) ? listed.documents : [];
+        for (const document of documents) {
+            const tags = Array.isArray(document?.tags) ? document.tags : [];
+            if (!tags.some(tag => toTagView(tag).id === tagId))
+                continue;
+            tagged.push({
+                id: String(document?.id ?? ''),
+                tagIds: tags.map(tag => toTagView(tag).id).filter(id => id !== '' && id !== tagId),
+            });
+        }
+        if (documents.length < pageSize)
+            break;
+    }
+    for (const document of tagged) {
+        if (document.id === '')
+            continue;
+        await client.assignTags({ knowledgeBaseId, knowledgeIds: [document.id], tagIds: document.tagIds });
+    }
+    return tagged.length;
+}
 /** Project a stored document onto the fields the panel shows. */
 function toDocumentView(document) {
     const profile = document?.profile ?? {};
@@ -948,7 +989,7 @@ export function makeBridgeRoutes(getClient, connection) {
                 return failure(error);
             }
         },
-        /** Delete a tag that no document uses any more. */
+        /** Delete a tag, taking it off every document that still carries it. */
         async tagDelete(request) {
             const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
             const tagId = typeof request?.tagId === 'string' ? request.tagId.trim() : '';
@@ -956,8 +997,9 @@ export function makeBridgeRoutes(getClient, connection) {
                 return { ok: false, error: 'knowledgeBaseId and tagId are required' };
             try {
                 const client = getClient();
+                const detached = await detachTagFromDocuments(client, knowledgeBaseId, tagId);
                 await client.deleteTag({ knowledgeBaseId, tagId });
-                return { ok: true, value: {} };
+                return { ok: true, value: { detachedDocuments: detached } };
             }
             catch (error) {
                 return failure(error);
