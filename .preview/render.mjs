@@ -287,6 +287,39 @@ const FAILING = new Set()
 /** Endpoints the service answers with "this feature is off for this knowledge base". */
 const DISABLED = new Map()
 
+/**
+ * Answer the bridge with what the live service answered.
+ *
+ * The fixtures above are written by hand, so they show what the author
+ * imagined: tidy names, tidy counts, no awkward length. The live capture
+ * holds what the service really returns, long file names included, and the
+ * panel has to look right with that. `node .preview/capture-live.mjs` writes
+ * the file; `--live` makes the harness use it.
+ * @returns {void}
+ */
+function applyLiveFixtures() {
+  if (!process.argv.includes('--live'))
+    return
+  const file = path.join(here, 'live-fixtures.json')
+  if (!existsSync(file))
+    throw new Error('run node .preview/capture-live.mjs first')
+  const live = JSON.parse(readFileSync(file, 'utf8'))
+  const byBase = (table, fallback) => body => table[body?.knowledgeBaseId] ?? fallback
+  ROUTES['knowledge-bases'] = () => ({ knowledgeBases: live.knowledgeBases })
+  ROUTES.account = () => live.account
+  ROUTES.models = () => live.models
+  ROUTES['session-scope'] = () => live.sessionScope
+  ROUTES.documents = byBase(live.documents, { documents: [], total: 0, page: 1, pageSize: 100 })
+  ROUTES.document = body => live.documentsById[body?.knowledgeId] ?? { document: null, chunks: [], chunkTotal: 0 }
+  ROUTES.tags = byBase(live.tags, { tags: [], total: 0 })
+  ROUTES.folders = byBase(live.folders, { folders: [] })
+  ROUTES.gallery = byBase(live.gallery, { images: [], total: 0, page: 1, pageSize: 60 })
+  ROUTES['hybrid-search'] = () => ({ hits: live.hits, total: (live.hits ?? []).length })
+  console.log(`live fixtures: ${live.knowledgeBases.length} bases, ${(live.hits ?? []).length} hits`)
+}
+
+applyLiveFixtures()
+
 /* ------------------------------------------------------------------ *
  * The page
  * ------------------------------------------------------------------ */

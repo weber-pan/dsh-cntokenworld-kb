@@ -365,23 +365,29 @@ body {
 .cwkb-cap svg { flex: none; opacity: .85; }
 
 /* The overview strip above the knowledge base grid. It answers "how much is in
-   here" before the grid answers "which one do I want". */
+   here" before the grid answers "which one do I want". It is one row, not a
+   row of three cards: three numbers do not need three boxes, and the boxes
+   used to push the grid itself below the fold on a laptop screen. */
 .cwkb-overview {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--cwkb-s-3);
-  flex: none;
-  padding: var(--cwkb-s-4) var(--cwkb-s-4) 0;
-}
-.cwkb-stat {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: var(--cwkb-s-3) var(--cwkb-s-4);
+  align-items: center;
+  gap: var(--cwkb-s-4);
+  flex: none;
+  margin: var(--cwkb-s-3) var(--cwkb-s-4) 0;
+  padding: var(--cwkb-s-2) var(--cwkb-s-4);
   border: 1px solid var(--cwkb-hairline);
   border-radius: var(--cwkb-r-card);
   background: var(--cwkb-surface);
+}
+.cwkb-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.cwkb-stat + .cwkb-stat {
+  padding-left: var(--cwkb-s-4);
+  border-left: 1px solid var(--cwkb-hairline);
 }
 .cwkb-stat-label { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
 .cwkb-stat-value {
@@ -390,11 +396,12 @@ body {
   font-weight: var(--cwkb-fw-semibold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .cwkb-stat[data-tone="warning"] .cwkb-stat-value { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
 .cwkb-stat[data-tone="error"] .cwkb-stat-value { color: var(--cwkb-error); }
 .cwkb-stat-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+.cwkb-stat-hint:empty { display: none; }
 
 /* A breadcrumb: the path that says where the panel is, one level deep. */
 .cwkb-crumb { display: flex; align-items: center; gap: 6px; min-width: 0; }

@@ -234,17 +234,18 @@ function KnowledgeOverview(props) {
     h('div', { className: 'cwkb-stat' },
       h('span', { className: 'cwkb-stat-label' }, t('kb.overview.bases')),
       h('span', { className: 'cwkb-stat-value' }, String(list.length)),
-      h('span', { className: 'cwkb-stat-hint' }, t('kb.overview.basesHint')),
     ),
     h('div', { className: 'cwkb-stat' },
       h('span', { className: 'cwkb-stat-label' }, t('kb.overview.documents')),
       h('span', { className: 'cwkb-stat-value' }, String(documents)),
-      h('span', { className: 'cwkb-stat-hint' }, t('kb.overview.documentsHint')),
     ),
     h('div', { className: 'cwkb-stat', 'data-tone': unready > 0 ? 'warning' : undefined },
       h('span', { className: 'cwkb-stat-label' }, unready > 0 ? t('kb.overview.unready') : t('kb.overview.ready')),
       h('span', { className: 'cwkb-stat-value' }, String(unready > 0 ? unready : list.length - unready)),
-      h('span', { className: 'cwkb-stat-hint' }, unready > 0 ? t('kb.overview.unreadyHint') : t('kb.overview.readyHint')),
+      // The other two numbers explain themselves. This one does not: a base
+      // without an embedding model cannot parse anything, and that is worth a
+      // line of its own.
+      unready > 0 ? h('span', { className: 'cwkb-stat-hint' }, t('kb.overview.unreadyHint')) : null,
     ),
   )
 }
@@ -295,10 +296,12 @@ function KnowledgeBaseGrid(props) {
               h('span', { className: 'cwkb-kb-icon-tile' }, h(FolderIcon, { size: 18 })),
               h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
             ),
-            h('div', {
-              className: 'cwkb-kb-desc',
-              'data-empty': base.description ? 'false' : 'true',
-            }, base.description || t('kb.noDescription')),
+            // No description, no line: a placeholder costs a line on every
+            // card of a library whose bases were never given one, and says
+            // nothing the missing text did not.
+            base.description
+              ? h('div', { className: 'cwkb-kb-desc' }, base.description)
+              : null,
           ),
           // The warning sits between the description and the facts, and it is a
           // sibling of the card's button rather than a child of it: a button

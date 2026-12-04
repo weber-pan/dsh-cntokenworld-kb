@@ -518,6 +518,8 @@ window.__ModuleLoader__.load({
         'search.hint': '混合检索会同时使用向量索引与关键词索引，并返回命中的原文片段',
         'search.empty': '没有检索到相关内容',
         'search.hits': '共 {count} 条命中',
+        'search.hitsGrouped': '共 {hits} 条命中，来自 {documents} 个文档',
+        'search.groupCount': '{count} 命中 · 最高 {score}',
         'search.score': '得分',
         'search.match.keyword': '关键词命中',
         'search.match.vector': '向量命中',
@@ -996,6 +998,8 @@ window.__ModuleLoader__.load({
         'search.hint': 'The hybrid search uses the vector and the keyword index and returns the matched passages',
         'search.empty': 'Nothing was found',
         'search.hits': '{count} hits',
+        'search.hitsGrouped': '{hits} hits from {documents} documents',
+        'search.groupCount': '{count} hits · best {score}',
         'search.score': 'Score',
         'search.match.keyword': 'Keyword hit',
         'search.match.vector': 'Vector hit',
@@ -2059,16 +2063,12 @@ window.__ModuleLoader__.load({
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
-      min-height: calc(2 * var(--cwkb-fs-ui) * var(--cwkb-lh-ui));
       margin: 0;
       overflow: hidden;
       color: var(--cwkb-text-2);
       font-size: var(--cwkb-fs-ui);
       line-height: var(--cwkb-lh-ui);
     }
-    /* A missing description is an absence, so it is set in the quietest colour and
-       in italics: it must not compete with the cards that do have one. */
-    .cwkb-kb-desc[data-empty="true"] { color: var(--cwkb-text-3); font-style: italic; }
     /* A knowledge base that cannot parse is a state, not a footnote: it gets an
        icon, a sentence and the button that fixes it, on the card itself. */
     .cwkb-kb-warn {
@@ -2521,18 +2521,40 @@ window.__ModuleLoader__.load({
     .cwkb-search-view > .cwkb-hit-list { flex: 1 1 auto; min-height: 0; }
     .cwkb-hit-count { padding: 0 var(--cwkb-s-4) var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
     .cwkb-hit-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); padding: 0 var(--cwkb-s-4) var(--cwkb-s-4); overflow-y: auto; }
-    .cwkb-hit {
+    /* The document a passage came from. Its name heads the group, the passages
+       sit under it, and the file itself is opened once for the whole group. */
+    .cwkb-hit-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--cwkb-s-2);
       padding: var(--cwkb-s-3);
       border: 1px solid var(--cwkb-line);
       border-radius: var(--cwkb-r-card);
       background: var(--cwkb-surface);
-      cursor: pointer;
-      transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
     }
-    .cwkb-hit:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
+    .cwkb-hit-group-head { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+    .cwkb-hit-group-title {
+      overflow: hidden;
+      min-width: 0;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-title);
+      font-weight: var(--cwkb-fw-semibold);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-hit-group-meta { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-hit-group-body { display: flex; flex-direction: column; gap: 6px; }
+    .cwkb-hit-group > .cwkb-panel-button { align-self: flex-start; }
+    .cwkb-hit {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: var(--cwkb-s-2) var(--cwkb-s-3);
+      border-left: 2px solid var(--cwkb-hairline);
+      cursor: pointer;
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-hit:hover { border-left-color: var(--cwkb-accent-line); }
     .cwkb-hit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-width: 0; }
     .cwkb-hit-title { overflow: hidden; color: var(--cwkb-text); font-size: var(--cwkb-fs-title); font-weight: var(--cwkb-fw-medium); text-overflow: ellipsis; white-space: nowrap; }
     .cwkb-hit-score { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
@@ -3102,23 +3124,29 @@ window.__ModuleLoader__.load({
     .cwkb-cap svg { flex: none; opacity: .85; }
     
     /* The overview strip above the knowledge base grid. It answers "how much is in
-       here" before the grid answers "which one do I want". */
+       here" before the grid answers "which one do I want". It is one row, not a
+       row of three cards: three numbers do not need three boxes, and the boxes
+       used to push the grid itself below the fold on a laptop screen. */
     .cwkb-overview {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: var(--cwkb-s-3);
-      flex: none;
-      padding: var(--cwkb-s-4) var(--cwkb-s-4) 0;
-    }
-    .cwkb-stat {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-      padding: var(--cwkb-s-3) var(--cwkb-s-4);
+      align-items: center;
+      gap: var(--cwkb-s-4);
+      flex: none;
+      margin: var(--cwkb-s-3) var(--cwkb-s-4) 0;
+      padding: var(--cwkb-s-2) var(--cwkb-s-4);
       border: 1px solid var(--cwkb-hairline);
       border-radius: var(--cwkb-r-card);
       background: var(--cwkb-surface);
+    }
+    .cwkb-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+    .cwkb-stat + .cwkb-stat {
+      padding-left: var(--cwkb-s-4);
+      border-left: 1px solid var(--cwkb-hairline);
     }
     .cwkb-stat-label { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
     .cwkb-stat-value {
@@ -3127,11 +3155,12 @@ window.__ModuleLoader__.load({
       font-weight: var(--cwkb-fw-semibold);
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
-      line-height: 1.15;
+      line-height: 1.2;
     }
     .cwkb-stat[data-tone="warning"] .cwkb-stat-value { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
     .cwkb-stat[data-tone="error"] .cwkb-stat-value { color: var(--cwkb-error); }
     .cwkb-stat-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-stat-hint:empty { display: none; }
     
     /* A breadcrumb: the path that says where the panel is, one level deep. */
     .cwkb-crumb { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -6086,17 +6115,18 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cwkb-stat' },
           h('span', { className: 'cwkb-stat-label' }, t('kb.overview.bases')),
           h('span', { className: 'cwkb-stat-value' }, String(list.length)),
-          h('span', { className: 'cwkb-stat-hint' }, t('kb.overview.basesHint')),
         ),
         h('div', { className: 'cwkb-stat' },
           h('span', { className: 'cwkb-stat-label' }, t('kb.overview.documents')),
           h('span', { className: 'cwkb-stat-value' }, String(documents)),
-          h('span', { className: 'cwkb-stat-hint' }, t('kb.overview.documentsHint')),
         ),
         h('div', { className: 'cwkb-stat', 'data-tone': unready > 0 ? 'warning' : undefined },
           h('span', { className: 'cwkb-stat-label' }, unready > 0 ? t('kb.overview.unready') : t('kb.overview.ready')),
           h('span', { className: 'cwkb-stat-value' }, String(unready > 0 ? unready : list.length - unready)),
-          h('span', { className: 'cwkb-stat-hint' }, unready > 0 ? t('kb.overview.unreadyHint') : t('kb.overview.readyHint')),
+          // The other two numbers explain themselves. This one does not: a base
+          // without an embedding model cannot parse anything, and that is worth a
+          // line of its own.
+          unready > 0 ? h('span', { className: 'cwkb-stat-hint' }, t('kb.overview.unreadyHint')) : null,
         ),
       )
     }
@@ -6147,10 +6177,12 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'cwkb-kb-icon-tile' }, h(FolderIcon, { size: 18 })),
                   h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
                 ),
-                h('div', {
-                  className: 'cwkb-kb-desc',
-                  'data-empty': base.description ? 'false' : 'true',
-                }, base.description || t('kb.noDescription')),
+                // No description, no line: a placeholder costs a line on every
+                // card of a library whose bases were never given one, and says
+                // nothing the missing text did not.
+                base.description
+                  ? h('div', { className: 'cwkb-kb-desc' }, base.description)
+                  : null,
               ),
               // The warning sits between the description and the facts, and it is a
               // sibling of the card's button rather than a child of it: a button
@@ -8001,6 +8033,24 @@ window.__ModuleLoader__.load({
       const { query, hits, total, loading, error } = props.searchState
       const patch = props.patchSearchState
     
+      // One card per hit repeats the same file name on every card, and a search
+      // that finds eight passages of one document then reads as eight documents.
+      // The hits are grouped by the document they came from: the document is the
+      // thing the reader is looking at, the passages are the evidence in it.
+      const groups = []
+      const seen = new Map()
+      for (const hit of hits ?? []) {
+        const key = hit.knowledgeId || hit.title || '—'
+        let group = seen.get(key)
+        if (group === undefined) {
+          group = { key, title: hit.title || hit.knowledgeId || '—', knowledgeId: hit.knowledgeId, hits: [], best: 0 }
+          seen.set(key, group)
+          groups.push(group)
+        }
+        group.hits.push(hit)
+        group.best = Math.max(group.best, Number(hit.score) || 0)
+      }
+    
       /** Run the search and show the chunks the service found. */
       const run = () => {
         const text = query.trim()
@@ -8049,20 +8099,29 @@ window.__ModuleLoader__.load({
           : null,
         hits !== null && hits.length > 0
           ? h('div', { className: 'cwkb-hit-list' },
-            h('div', { className: 'cwkb-hit-count' }, t('search.hits', { count: hits.length })),
-            hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
-              h('div', { className: 'cwkb-hit-head' },
-                h('span', { className: 'cwkb-hit-title' }, hit.title || hit.knowledgeId || '—'),
+            h('div', { className: 'cwkb-hit-count' },
+              t('search.hitsGrouped', { hits: hits.length, documents: groups.length })),
+            groups.map(group => h('div', { key: group.key, className: 'cwkb-hit-group' },
+              h('div', { className: 'cwkb-hit-group-head' },
+                h('span', { className: 'cwkb-hit-group-title' }, group.title),
                 h('span', { className: 'cwkb-panel-spacer' }),
-                h('span', { className: 'cwkb-badge', 'data-tone': hit.matchType === 1 ? 'warning' : 'info' },
-                  hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
-                h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+                h('span', { className: 'cwkb-hit-group-meta' },
+                  t('search.groupCount', { count: group.hits.length, score: group.best.toFixed(3) })),
               ),
-              h('pre', { className: 'cwkb-hit-content' }, hit.content || ''),
+              h('div', { className: 'cwkb-hit-group-body' },
+                group.hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
+                  h('div', { className: 'cwkb-hit-head' },
+                    h('span', { className: 'cwkb-badge', 'data-tone': hit.matchType === 1 ? 'warning' : 'info' },
+                      hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
+                    h('span', { className: 'cwkb-panel-spacer' }),
+                    h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+                  ),
+                  h('pre', { className: 'cwkb-hit-content' }, hit.content || ''),
+                ))),
               h('button', {
                 type: 'button',
                 className: 'cwkb-panel-button',
-                onClick: () => props.onSelectDocument?.(hit.knowledgeId),
+                onClick: () => props.onSelectDocument?.(group.knowledgeId),
               }, t('docs.preview')),
             )))
           : null,

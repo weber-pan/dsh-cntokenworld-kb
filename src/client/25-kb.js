@@ -327,6 +327,24 @@ function SearchTab(props) {
   const { query, hits, total, loading, error } = props.searchState
   const patch = props.patchSearchState
 
+  // One card per hit repeats the same file name on every card, and a search
+  // that finds eight passages of one document then reads as eight documents.
+  // The hits are grouped by the document they came from: the document is the
+  // thing the reader is looking at, the passages are the evidence in it.
+  const groups = []
+  const seen = new Map()
+  for (const hit of hits ?? []) {
+    const key = hit.knowledgeId || hit.title || '—'
+    let group = seen.get(key)
+    if (group === undefined) {
+      group = { key, title: hit.title || hit.knowledgeId || '—', knowledgeId: hit.knowledgeId, hits: [], best: 0 }
+      seen.set(key, group)
+      groups.push(group)
+    }
+    group.hits.push(hit)
+    group.best = Math.max(group.best, Number(hit.score) || 0)
+  }
+
   /** Run the search and show the chunks the service found. */
   const run = () => {
     const text = query.trim()
@@ -375,20 +393,29 @@ function SearchTab(props) {
       : null,
     hits !== null && hits.length > 0
       ? h('div', { className: 'cwkb-hit-list' },
-        h('div', { className: 'cwkb-hit-count' }, t('search.hits', { count: hits.length })),
-        hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
-          h('div', { className: 'cwkb-hit-head' },
-            h('span', { className: 'cwkb-hit-title' }, hit.title || hit.knowledgeId || '—'),
+        h('div', { className: 'cwkb-hit-count' },
+          t('search.hitsGrouped', { hits: hits.length, documents: groups.length })),
+        groups.map(group => h('div', { key: group.key, className: 'cwkb-hit-group' },
+          h('div', { className: 'cwkb-hit-group-head' },
+            h('span', { className: 'cwkb-hit-group-title' }, group.title),
             h('span', { className: 'cwkb-panel-spacer' }),
-            h('span', { className: 'cwkb-badge', 'data-tone': hit.matchType === 1 ? 'warning' : 'info' },
-              hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
-            h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+            h('span', { className: 'cwkb-hit-group-meta' },
+              t('search.groupCount', { count: group.hits.length, score: group.best.toFixed(3) })),
           ),
-          h('pre', { className: 'cwkb-hit-content' }, hit.content || ''),
+          h('div', { className: 'cwkb-hit-group-body' },
+            group.hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
+              h('div', { className: 'cwkb-hit-head' },
+                h('span', { className: 'cwkb-badge', 'data-tone': hit.matchType === 1 ? 'warning' : 'info' },
+                  hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
+                h('span', { className: 'cwkb-panel-spacer' }),
+                h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+              ),
+              h('pre', { className: 'cwkb-hit-content' }, hit.content || ''),
+            ))),
           h('button', {
             type: 'button',
             className: 'cwkb-panel-button',
-            onClick: () => props.onSelectDocument?.(hit.knowledgeId),
+            onClick: () => props.onSelectDocument?.(group.knowledgeId),
           }, t('docs.preview')),
         )))
       : null,
