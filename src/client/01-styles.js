@@ -104,29 +104,48 @@ const PANEL_CSS = `
 /* One pane only: the list takes the whole body instead of sitting beside a
    detail pane that is not there. */
 .cwkb-panel-body-single > .cwkb-list-pane { flex: 1 1 auto; width: auto; border-right: 0; }
+/* The list pane is a share of the panel, not a fixed 420px: a fixed width
+   crowds the detail pane on a small window and wastes it on a large one. The
+   clamp keeps it wide enough for two filter columns and narrow enough that the
+   preview still reads as the main thing. */
 .cwkb-list-pane {
   display: flex;
   flex-direction: column;
   flex: none;
-  width: 420px;
+  width: clamp(300px, 32%, 420px);
   min-width: 0;
   border-right: 1px solid var(--cwkb-hairline);
 }
 .cwkb-list-pane-wide { width: auto; flex: 1 1 auto; border-right: 0; }
+/* Count on the left, actions on the right, one line. Stacking them vertically
+   cost a whole row of height for nothing. */
 .cwkb-list-head {
   display: flex;
-  flex-direction: column;
-  gap: var(--cwkb-s-2);
-  padding: var(--cwkb-s-3) var(--cwkb-s-3) var(--cwkb-s-2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--cwkb-s-2);
+  min-height: 44px;
+  padding: var(--cwkb-s-2) var(--cwkb-s-3);
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  font-variant-numeric: tabular-nums;
 }
 .cwkb-list-head-row { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+/* Two columns, not as many as fit: a select label like 更新时间 needs more than
+   the ~90px a third column would leave it. */
 .cwkb-filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px var(--cwkb-s-2);
+  padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
   min-width: 0;
 }
 .cwkb-list-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* An empty state that is the whole point of a scroll area should sit in the
+   middle of it, not hug the top. The scroll containers are block boxes, so
+   flex on the empty state alone cannot stretch it. */
+.cwkb-list-scroll > .cwkb-empty,
+.cwkb-detail-scroll > .cwkb-empty { min-height: 100%; }
 .cwkb-list-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--cwkb-s-2) var(--cwkb-s-3); }
 .cwkb-list-scroll::-webkit-scrollbar,
 .cwkb-detail-scroll::-webkit-scrollbar,
@@ -516,8 +535,7 @@ const PANEL_CSS = `
 .cwkb-meta-grid dd { margin: 2px 0 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); overflow-wrap: anywhere; }
 
 .cwkb-preview-image,
-.cwkb-preview-frame,
-.cwkb-preview-docx {
+.cwkb-preview-frame {
   width: 100%;
   border: 1px solid var(--cwkb-hairline);
   border-radius: var(--cwkb-r-card);
@@ -525,8 +543,19 @@ const PANEL_CSS = `
 }
 .cwkb-preview-image { display: block; height: auto; }
 .cwkb-preview-frame { height: 60vh; }
-.cwkb-preview-docx { padding: var(--cwkb-s-5); overflow: auto; }
-.cwkb-preview-docx-body { max-width: 78ch; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
+/* docx-preview paints its own grey stage with a 30px gutter and a heavy page
+   shadow. Inside the panel that stage reads as an empty band above the first
+   page, so it is dropped and each page becomes the card instead. */
+.cwkb-preview-docx { overflow: auto; }
+.cwkb-preview-docx-body { max-width: none; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
+.cwkb-preview-docx-body .docx-wrapper { background: transparent; padding: 0; gap: var(--cwkb-s-4); }
+.cwkb-preview-docx-body .docx-wrapper > section.docx {
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-card);
+  box-shadow: none;
+}
 .cwkb-preview-docx-styles { display: none; }
 
 .cwkb-wiki-heading {

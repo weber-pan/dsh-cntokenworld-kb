@@ -948,9 +948,11 @@ function DocsTab(props) {
   )
 
   /* The tools are not filters: they change how the list is arranged rather than
-     what it contains, so they get their own row instead of sharing the grid. */
-  const toolBar = h('div', { className: 'cwkb-list-tools' },
+     what it contains, so they sit with the count and the primary action instead
+     of taking a row of their own. */
+  const toolButtons = [
     h('button', {
+      key: 'order',
       type: 'button',
       className: 'cwkb-panel-button cwkb-panel-button-icon',
       title: sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
@@ -959,6 +961,7 @@ function DocsTab(props) {
     }, h(Icon, { name: 'arrowDownUp', size: 15 })),
     filtersActive
       ? h('button', {
+        key: 'clear',
         type: 'button',
         className: 'cwkb-panel-button',
         onClick: () => {
@@ -968,8 +971,9 @@ function DocsTab(props) {
         },
       }, t('docs.filter.all'))
       : null,
-    h('span', { className: 'cwkb-panel-spacer' }),
+    h('span', { key: 'gap', className: 'cwkb-panel-spacer' }),
     h('button', {
+      key: 'folders',
       type: 'button',
       className: 'cwkb-panel-button cwkb-panel-button-icon',
       title: t('docs.folders.manage'),
@@ -981,6 +985,7 @@ function DocsTab(props) {
       },
     }, h(Icon, { name: 'folder', size: 15 })),
     h('button', {
+      key: 'view',
       type: 'button',
       className: 'cwkb-panel-button cwkb-panel-button-icon',
       'aria-pressed': view === 'grid' ? 'true' : 'false',
@@ -988,7 +993,7 @@ function DocsTab(props) {
       'aria-label': t('docs.view.grid'),
       onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
     }, h(Icon, { name: view === 'grid' ? 'list' : 'grid', size: 15 })),
-  )
+  ]
 
   /** The action menu of one row. */
   const rowMenuOf = item => h('div', { className: 'cwkb-row-menu', onClick: event => event.stopPropagation() },
@@ -1121,7 +1126,7 @@ function DocsTab(props) {
   const failedNotice = failed.length === 0
     ? null
     : h(Notice, { kind: 'error' },
-        h('span', null, `${t('docs.failedNotice', { count: failed.length })} ${failed[0].errorMessage ?? ''} `),
+        h('span', null, t('docs.failedNotice', { count: failed.length })),
         h('button', {
           type: 'button',
           className: 'cwkb-panel-button',
@@ -1132,7 +1137,7 @@ function DocsTab(props) {
     h('div', { className: 'cwkb-list-pane' },
       h('div', { className: 'cwkb-list-head' },
         h('span', null, t('common.total', { count: total })),
-        h('span', { className: 'cwkb-panel-spacer' }),
+        toolButtons,
         h('div', { className: 'cwkb-add' },
           h('button', {
             type: 'button',
@@ -1175,7 +1180,6 @@ function DocsTab(props) {
         ),
       ),
       filterBar,
-      toolBar,
       failedNotice,
       selected.length > 0
         ? h('div', { className: 'cwkb-bulk' },

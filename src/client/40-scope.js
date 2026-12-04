@@ -472,12 +472,31 @@ function KnowledgeScopePicker(props) {
       strokeLinejoin: 'round',
     })),
     ),
-    open
-      ? (typeof document !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof ReactDOM.createPortal === 'function'
-        ? ReactDOM.createPortal(popup, document.body)
-        : popup)
-      : null,
+    open ? portalOrInline(popup) : null,
   )
+}
+
+/**
+ * Render the picker popup outside the composer when the host allows it.
+ *
+ * `ReactDOM` is `null` when the host's module table has no `react-dom`, and
+ * `typeof null` is `'object'`, so a bare `typeof ReactDOM !== 'undefined'`
+ * check passes and the next property read throws: the click handler dies and
+ * the popup never appears. The null case is therefore checked first.
+ *
+ * Without a portal the popup still has to be a sibling of the trigger rather
+ * than a child of it: a button may not contain interactive content, and any
+ * click inside a nested popup would bubble back to the trigger and close it
+ * again before the selection could be made.
+ * @param {object} node - the popup element.
+ * @returns {object} the popup, portalled to the body when possible.
+ */
+function portalOrInline(node) {
+  if (typeof document === 'undefined')
+    return node
+  if (ReactDOM !== null && ReactDOM !== undefined && typeof ReactDOM.createPortal === 'function')
+    return ReactDOM.createPortal(node, document.body)
+  return node
 }
 
 /**

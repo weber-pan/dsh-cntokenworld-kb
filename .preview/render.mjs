@@ -133,6 +133,7 @@ const DOCUMENTS = [
     profile: { gist: '数据分类分级保护、重要数据目录与跨境传输合规要求。', docType: '法律', topics: ['数据安全', '跨境传输'], typicalQuestion: '重要数据出境需要哪些评估？' },
   }),
   doc('d2', '个人信息保护法实施条例.docx', 'docx', 512_884, 'completed', '2026-11-26T15:40:00Z', {
+    filePath: 'resource://sample.docx',
     tags: [{ slug: 't1', name: '法律', color: '#2f6fed' }, { slug: 't2', name: '待复核', color: '#dd8629' }],
   }),
   doc('d3', '2026 年第一季度合规自查表.xlsx', 'xlsx', 288_120, 'completed', '2026-11-24T11:05:00Z'),
@@ -224,6 +225,11 @@ const HITS = [
   { slug: 'h4', documentId: 'd7', title: '监管问询回复（2026-09）.md', score: 0.71, content: '问：重要数据目录是否已按行业要求完成备案？答：已完成，备案编号见附件三。' },
 ]
 
+/** Endpoints that answer with bytes rather than the JSON envelope. */
+const BINARY = new Map([
+  ['file', { file: '.preview/cache/sample.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }],
+])
+
 const ROUTES = {
   'knowledge-bases': () => ({ knowledgeBases: BASES }),
   account: () => ({
@@ -235,9 +241,9 @@ const ROUTES = {
     },
   }),
   documents: () => ({ documents: DOCUMENTS, total: DOCUMENTS.length, page: 1, pageSize: 100 }),
-  document: () => ({
+  document: body => ({
     document: {
-      ...DOCUMENTS[0],
+      ...(DOCUMENTS.find(item => item.id === body?.knowledgeId) ?? DOCUMENTS[0]),
       summary: '《数据安全法》确立数据分类分级保护制度，明确重要数据目录、风险评估与跨境传输合规要求，并对危害国家安全、公共利益的数据实行更严格管理。',
       chunks: [
         { slug: 'c1', index: 0, content: '第二十一条　国家建立数据分类分级保护制度。' },
@@ -265,13 +271,18 @@ const ROUTES = {
 }
 
 /** Endpoints that should fail, so the unreachable state can be photographed. */
+/** One bound translator per namespace, so `t` keeps its identity across renders. */
+const bound = new Map()
+
 const FAILING = new Set()
+/** Endpoints the service answers with "this feature is off for this knowledge base". */
+const DISABLED = new Map()
 
 /* ------------------------------------------------------------------ *
  * The page
  * ------------------------------------------------------------------ */
 
-function mount() {
+function mount(slot = { name: 'main' }) {
   // Errors thrown inside an event handler never reach the console otherwise,
   // and a handler that silently does nothing looks exactly like a slow load.
   const dom = new JSDOM('<!doctype html><html lang="zh-CN"><head></head><body><div id="root"></div></body></html>', {
@@ -311,9 +322,38 @@ function mount() {
     }
   }
 
-  window.fetch = async (input) => {
+  window.fetch = async (input, init) => {
     const url = new URL(String(input), window.document.baseURI)
     const endpoint = url.pathname.split('/').pop()
+    let body = null
+    try {
+      body = typeof init?.body === 'string' ? JSON.parse(init.body) : null
+    }
+    catch {
+      // Not every call carries JSON; the routes that need it will say so.
+    }
+    if (BINARY.has(endpoint)) {
+      const entry = BINARY.get(endpoint)
+      const bytes = readFileSync(path.join(root, entry.file))
+      // jsdom's FileReader only reads jsdom's Blob, and Node's Response.blob()
+      // hands back a Node one — which is what made docx-preview fail here while
+      // it works in the browser. Hand the bytes over in the realm the document
+      // lives in instead.
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': entry.contentType }),
+        blob: async () => new window.Blob([bytes], { type: entry.contentType }),
+        text: async () => String(bytes),
+        json: async () => JSON.parse(String(bytes)),
+      }
+    }
+    if (DISABLED.has(endpoint)) {
+      return new Response(JSON.stringify({ ok: false, error: DISABLED.get(endpoint) }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      })
+    }
     if (FAILING.has(endpoint)) {
       return new Response(JSON.stringify({ ok: false, error: `GET /${endpoint} failed: fetch failed` }), {
         status: 502,
@@ -327,7 +367,7 @@ function mount() {
         headers: { 'content-type': 'application/json' },
       })
     }
-    return new Response(JSON.stringify({ ok: true, value: route() }), {
+    return new Response(JSON.stringify({ ok: true, value: route(body) }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     })
@@ -359,7 +399,10 @@ function mount() {
       // harness can answer `t()` with the real copy instead of an empty
       // string — without it every label renders as a blank box.
       register: (namespace, dictionary) => { dictionaries[namespace] = dictionary; return () => {} },
-      bind: namespace => (key, params) => {
+      // The same function per namespace: a fresh closure on every call would
+      // make `t` a new dependency on every render, and the effects that list it
+      // (the docx preview among them) would tear their own output down again.
+      bind: namespace => (bound.get(namespace) ?? bound.set(namespace, (key, params) => {
         const table = dictionaries[namespace] ?? {}
         const value = table[locale]?.[key] ?? table.zh?.[key] ?? table.en?.[key] ?? key
         if (typeof value !== 'string')
@@ -367,7 +410,7 @@ function mount() {
         return params === undefined
           ? value
           : value.replace(/\{(\w+)\}/g, (whole, name) => (name in params ? String(params[name]) : whole))
-      },
+      }).get(namespace)),
       subscribe: () => () => {},
     },
     effect: (fn) => { fn(); return () => {} },
@@ -382,10 +425,11 @@ function mount() {
   }
   module.apply(ctx)
 
-  const main = slots.find(slot => slot.definition.name === 'main')
-  if (!main)
-    throw new Error('the plugin did not register a main panel')
-  return { dom, window, render: props => main.render(props ?? {}) }
+  const wanted = slots.find(entry => entry.definition.name === slot.name
+    && (!slot.idSuffix || String(entry.definition.id ?? '').endsWith(slot.idSuffix)))
+  if (!wanted)
+    throw new Error(`the plugin did not register ${slot.name}${slot.idSuffix ? ` (${slot.idSuffix})` : ''}`)
+  return { dom, window, render: props => wanted.render(props ?? {}) }
 }
 
 /* ------------------------------------------------------------------ *
@@ -457,7 +501,43 @@ const click = async (window, selector, text) => {
 /** The routes as they ship, so each scenario starts from the same fixtures. */
 const BASE_ROUTES = { ...ROUTES }
 
+/** The rules docx-preview writes into its style container, plus the inline page size. */
+const DOCX_DEFAULT_CSS = `
+.docx-wrapper{background:gray;padding:30px;padding-bottom:0px;display:flex;flex-flow:column;align-items:center;}
+.docx-wrapper>section.docx{background:white;box-shadow:0 0 10px rgba(0,0,0,0.5);margin-bottom:30px;}
+section.docx{box-sizing:border-box;display:flex;flex-flow:column nowrap;position:relative;overflow:hidden;}
+`
+
 const SCENARIOS = {
+  docxDom: async (app) => {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-row-open', '个人信息保护法实施条例')
+    await settle(app.window, 6)
+    const doc = app.window.document
+    const body = doc.querySelector('.cwkb-preview-docx-body')
+    const styles = doc.querySelector('.cwkb-preview-docx-styles')
+    if (!body || !styles)
+      throw new Error('the docx preview container never rendered')
+    const sheet = doc.createElement('style')
+    sheet.textContent = DOCX_DEFAULT_CSS
+    styles.appendChild(sheet)
+    const wrapper = doc.createElement('div')
+    wrapper.className = 'docx-wrapper'
+    for (const page of [1, 2]) {
+      const section = doc.createElement('section')
+      section.className = 'docx'
+      section.style.width = '794px'
+      section.style.minHeight = '560px'
+      section.innerHTML = `
+        <p style="margin:24px 48px;font-size:20px;font-weight:600">个人信息保护法实施条例</p>
+        <p style="margin:12px 48px;font-size:14px;line-height:1.9">第 ${page} 页　为了落实《中华人民共和国个人信息保护法》，制定本条例。</p>
+        <p style="margin:12px 48px;font-size:14px;line-height:1.9">处理个人信息应当具有明确、合理的目的，并应当与处理目的直接相关，采取对个人权益影响最小的方式。</p>`
+      wrapper.appendChild(section)
+    }
+    body.appendChild(wrapper)
+    await settle(app.window, 4)
+  },
   /** The folder list, which is what the panel opens on. */
   async grid(app) {
     await settle(app.window)
@@ -467,6 +547,26 @@ const SCENARIOS = {
     await settle(app.window)
     await click(app.window, '.cwkb-kb-card-open', '法律法规')
     await click(app.window, '.cwkb-row-open')
+  },
+  /** The same list with the .docx open, which the browser renders itself. */
+  async docx(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-row-open', '个人信息保护法实施条例')
+    // docx-preview unpacks the archive and lays the pages out across several
+    // turns, so this one needs real time rather than a few microtask flushes.
+    for (let round = 0; round < 12; round += 1) {
+      await settle(app.window, 4)
+      await act(async () => { await new Promise(resolve => app.window.setTimeout(resolve, 60)) })
+      if (app.window.document.querySelector('.cwkb-preview-docx-body .docx-wrapper'))
+        break
+    }
+  },
+  /** The knowledge base picker under the composer, opened. */
+  async scope(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-scope-trigger')
+    await settle(app.window, 4)
   },
   /** The same list, with a document that failed to parse selected. */
   async failed(app) {
@@ -480,9 +580,9 @@ const SCENARIOS = {
     await click(app.window, '.cwkb-kb-card-open', '法律法规')
     await click(app.window, '.cwkb-tab', 'Wiki')
     await settle(app.window, 4)
-    const row = app.window.document.querySelector('.cwkb-row-open')
+    const row = app.window.document.querySelector('.cwkb-list-scroll .cwkb-row')
     if (row)
-      await click(app.window, '.cwkb-row-open')
+      await click(app.window, '.cwkb-list-scroll .cwkb-row')
   },
   /** The graph of a knowledge base. */
   async graph(app) {
@@ -490,6 +590,20 @@ const SCENARIOS = {
     await click(app.window, '.cwkb-kb-card-open', '法律法规')
     await click(app.window, '.cwkb-tab', '图谱')
     await settle(app.window, 8)
+  },
+  /** The wiki tab of a knowledge base that has wiki generation switched off. */
+  async wikiOff(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-tab', 'Wiki')
+    await settle(app.window, 4)
+  },
+  /** The graph tab of the same knowledge base. */
+  async graphOff(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-tab', '图谱')
+    await settle(app.window, 6)
   },
   /** The gallery of a knowledge base. */
   async gallery(app) {
@@ -541,6 +655,14 @@ const SCENARIOS = {
  * panel mounts, because the first request goes out during the mount and would
  * otherwise already have succeeded by the time the scenario body runs.
  */
+/**
+ * Scenarios that mount something other than the panel. The picker under the
+ * composer is a slot of its own, so it needs its own registration.
+ */
+const MOUNT = {
+  scope: { name: 'conversation.composer.dock', idSuffix: '-scope', props: { sessionId: 'session-1' } },
+}
+
 const PREPARE = {
   error() {
     FAILING.add('knowledge-bases')
@@ -549,6 +671,14 @@ const PREPARE = {
   dialog() {
     FAILING.add('knowledge-bases')
     FAILING.add('account')
+  },
+  wikiOff() {
+    DISABLED.set('wiki-pages', 'error code: 1000, error message: Wiki feature is not enabled for this knowledge base')
+    DISABLED.set('wiki-stats', 'error code: 1000, error message: Wiki feature is not enabled for this knowledge base')
+    DISABLED.set('wiki-index', 'error code: 1000, error message: Wiki feature is not enabled for this knowledge base')
+  },
+  graphOff() {
+    DISABLED.set('wiki-graph', 'error code: 1000, error message: Wiki feature is not enabled for this knowledge base')
   },
   empty() {
     ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [] })
@@ -581,13 +711,15 @@ for (const theme of themes) {
       continue
     }
     FAILING.clear()
+    DISABLED.clear()
     for (const [endpoint, route] of Object.entries(BASE_ROUTES))
       ROUTES[endpoint] = route
     PREPARE[name]?.()
-    const app = mount()
+    const mountSpec = MOUNT[name] ?? { name: 'main' }
+    const app = mount(mountSpec)
     const container = app.window.document.getElementById('root')
     const rootNode = createRoot(container)
-    await act(async () => { rootNode.render(app.render({})) })
+    await act(async () => { rootNode.render(app.render(mountSpec.props ?? {})) })
     await scenario(app)
     const file = shoot(page(app.dom, theme), path.join(outDir, `${name}-${theme}.png`))
     console.log(`ok  ${path.relative(root, file)}`)
@@ -595,3 +727,6 @@ for (const theme of themes) {
     app.window.close()
   }
 }
+
+// jsdom keeps timers and sockets alive; nothing here waits for them.
+process.exit(0)
