@@ -38,6 +38,8 @@ const SCOPE_CSS = `
 .cwkb-scope-trigger:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); color: var(--cwkb-text); }
 .cwkb-scope-trigger:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 1px; }
 .cwkb-scope-trigger[data-active="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+.cwkb-scope-trigger[data-off="true"] { border-color: var(--cwkb-line-strong); background: transparent; color: var(--cwkb-text-2); }
+.cwkb-scope-trigger[data-off="true"]:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
 .cwkb-scope-trigger[data-error="true"] { border-color: color-mix(in srgb, var(--cwkb-error) 34%, transparent); color: var(--cwkb-error); }
 .cwkb-scope-trigger svg { flex: none; }
 .cwkb-scope-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -67,24 +69,24 @@ const SCOPE_CSS = `
 }
 .cwkb-scope-title { margin: 0 0 2px; font-size: var(--cwkb-fs-section); font-weight: var(--cwkb-fw-semibold); line-height: var(--cwkb-lh-title); }
 .cwkb-scope-hint { margin: 0 0 var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
-.cwkb-scope-modes { display: flex; gap: 6px; margin-bottom: var(--cwkb-s-2); }
-.cwkb-scope-mode {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--cwkb-line);
+.cwkb-scope-off {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cwkb-s-2);
+  margin-bottom: var(--cwkb-s-2);
+  padding: 6px;
+  border: 1px solid var(--cwkb-hairline);
   border-radius: var(--cwkb-r-control);
-  color: var(--cwkb-text-2);
-  font-size: var(--cwkb-fs-meta);
   cursor: pointer;
-  transition: border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+  transition: background-color 100ms var(--cwkb-ease), border-color 100ms var(--cwkb-ease);
 }
-.cwkb-scope-mode:hover { border-color: var(--cwkb-line-strong); color: var(--cwkb-text); }
-.cwkb-scope-mode[data-on="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
-.cwkb-scope-mode input { margin: 0; accent-color: var(--cwkb-accent); }
+.cwkb-scope-off:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line); }
+.cwkb-scope-off input { flex: none; margin: 2px 0 0; accent-color: var(--cwkb-accent); }
+.cwkb-scope-off-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cwkb-scope-off-label { font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-medium); line-height: var(--cwkb-lh-ui); }
+.cwkb-scope-off-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
 .cwkb-scope-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cwkb-scope-divider { height: 1px; margin: 4px 0; background: var(--cwkb-hairline); }
 .cwkb-scope-item {
   display: flex;
   align-items: center;
@@ -97,6 +99,7 @@ const SCOPE_CSS = `
 }
 .cwkb-scope-item:hover { background: var(--cwkb-hover); }
 .cwkb-scope-item input { flex: none; margin: 0; accent-color: var(--cwkb-accent); }
+.cwkb-scope-master { font-weight: var(--cwkb-fw-medium); }
 .cwkb-scope-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cwkb-scope-count { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
 .cwkb-scope-empty { padding: 6px 2px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
@@ -114,7 +117,7 @@ const SCOPE_CSS = `
 .cwkb-scope-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--cwkb-s-2);
   margin-top: var(--cwkb-s-3);
   padding-top: var(--cwkb-s-2);
@@ -171,32 +174,32 @@ function normalizeScope(value) {
   return { mode, knowledgeBaseIds: mode === 'all' ? [] : ids }
 }
 
-/** The small book mark that names the picker in the composer. */
-function ScopeIcon(props) {
-  const size = typeof props.size === 'number' && props.size > 0 ? props.size : 14
-  return h('svg', {
-    width: size,
-    height: size,
-    viewBox: '0 0 16 16',
-    fill: 'none',
-    'aria-hidden': true,
-    style: { display: 'block', flex: 'none' },
-  },
-  h('path', {
-    d: 'M2.5 2.5h4.2c.6 0 1.1.5 1.1 1.1v9.9c0-.6-.5-1.1-1.1-1.1H2.5V2.5Z',
-    stroke: 'currentColor',
-    strokeWidth: '1.2',
-    strokeLinejoin: 'round',
-  }),
-  h('path', {
-    d: 'M13.5 2.5H9.3c-.6 0-1.1.5-1.1 1.1v9.9c0-.6.5-1.1 1.1-1.1h4.2V2.5Z',
-    stroke: 'currentColor',
-    strokeWidth: '1.2',
-    strokeLinejoin: 'round',
-  }),
-  )
+/**
+ * The knowledge bases the plugin settings restrict retrieval to.
+ * @returns {string[]} the configured ids, empty when the settings name none.
+ */
+function configuredScopeIds() {
+  const value = hostContext?.configForms?.get?.(NS)?.getSnapshot?.()?.value
+  const ids = Array.isArray(value?.knowledgeBaseIds) ? value.knowledgeBaseIds : []
+  return ids.filter(id => typeof id === 'string' && id.trim() !== '')
 }
 
+/**
+ * The range a conversation runs in while it never chose one of its own.
+ *
+ * The deployment's configured range can name knowledge bases this credential
+ * cannot see; showing those as ticked would claim a search that never happens,
+ * so an empty intersection falls back to everything visible.
+ * @param {string[]} visibleIds - the ids the picker can list.
+ * @returns {string[]} the ids to show as selected.
+ */
+function deploymentScopeIds(visibleIds) {
+  const configured = configuredScopeIds()
+  if (configured.length === 0)
+    return visibleIds
+  const narrowed = visibleIds.filter(id => configured.includes(id))
+  return narrowed.length > 0 ? narrowed : visibleIds
+}
 /**
  * The picker under the composer: it decides which knowledge bases the
  * conversation may search, and the tools honour it from then on.
@@ -207,6 +210,11 @@ function KnowledgeScopePicker(props) {
   const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
   const tx = (key, fallback, params) => translate(props.t, key, fallback, params)
   const [scope, setScope] = useState({ mode: 'all', knowledgeBaseIds: [] })
+  // A conversation that never chose a scope still runs on the deployment's own
+  // range, which is narrower than "everything" whenever the plugin settings
+  // name knowledge bases. The picker has to show that range, not pretend it
+  // runs wide.
+  const [hasRecord, setHasRecord] = useState(false)
   const [bases, setBases] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -216,6 +224,7 @@ function KnowledgeScopePicker(props) {
   const requestedRef = useRef(false)
   const triggerRef = useRef(null)
   const panelRef = useRef(null)
+  const masterRef = useRef(null)
 
   useEffect(() => {
     if (sessionId === '')
@@ -223,8 +232,10 @@ function KnowledgeScopePicker(props) {
     let live = true
     bridgeRead('session-scope', { sessionId })
       .then(value => {
-        if (live)
-          setScope(normalizeScope(value?.scope))
+        if (!live)
+          return
+        setHasRecord(value?.scope != null)
+        setScope(normalizeScope(value?.scope))
       })
       .catch(() => {
         // A conversation without a scope simply runs wide.
@@ -321,6 +332,7 @@ function KnowledgeScopePicker(props) {
   /** Store the scope on the host, so the retrieval tools pick it up. */
   const apply = async (next) => {
     setScope(next)
+    setHasRecord(true)
     if (sessionId === '')
       return
     try {
@@ -338,6 +350,7 @@ function KnowledgeScopePicker(props) {
   /** Give the scope back, so the deployment's own range applies again. */
   const reset = async () => {
     setScope({ mode: 'all', knowledgeBaseIds: [] })
+    setHasRecord(false)
     if (sessionId === '')
       return
     try {
@@ -366,58 +379,93 @@ function KnowledgeScopePicker(props) {
 
   const list = Array.isArray(bases) ? bases : []
   const names = new Map(list.map(base => [base?.id, base?.name ?? '']))
+  const visibleIds = list.map(base => (typeof base?.id === 'string' ? base.id : '')).filter(id => id !== '')
+  const off = scope.mode === 'off'
+  // What this conversation actually reads right now: the explicit selection,
+  // the deployment's own range while nothing was ever chosen, or nothing at all
+  // once retrieval is switched off.
+  const selectedIds = off
+    ? []
+    : scope.mode === 'all'
+      ? (hasRecord ? visibleIds : deploymentScopeIds(visibleIds))
+      : scope.knowledgeBaseIds.filter(id => visibleIds.includes(id))
+  const selected = new Set(selectedIds)
+  const allSelected = visibleIds.length > 0 && selectedIds.length === visibleIds.length
+  const someSelected = selectedIds.length > 0 && !allSelected
   // With one library in sight, "all" and "that library" are the same search.
   // The label therefore names it, so the trigger never hides which knowledge
   // the conversation actually reads.
   const onlyBase = list.length === 1 ? list[0] : null
-  const label = scope.mode === 'all'
-    ? (onlyBase ? (onlyBase?.name || onlyBase?.id || tx('scope.all', '全部知识库')) : tx('scope.all', '全部知识库'))
-    : scope.mode === 'single'
-      ? (names.get(scope.knowledgeBaseIds[0]) || scope.knowledgeBaseIds[0] || tx('scope.all', '全部知识库'))
-      : tx('scope.selected', '已选 {count} 个', { count: scope.knowledgeBaseIds.length })
+  const label = off
+    ? tx('scope.disabled', '已禁用检索')
+    : allSelected
+      ? (onlyBase ? (onlyBase?.name || onlyBase?.id || tx('scope.all', '全部知识库')) : tx('scope.all', '全部知识库'))
+      : selectedIds.length === 1
+        ? (names.get(selectedIds[0]) || selectedIds[0])
+        : tx('scope.selected', '已选 {count} 个', { count: selectedIds.length })
+  const narrowed = off || selectedIds.length < visibleIds.length
 
-  const modeOption = (mode, text) => h('label', {
-    key: mode,
-    className: 'cwkb-scope-mode',
-    'data-on': scope.mode === mode ? 'true' : 'false',
-  },
-  h('input', {
-    type: 'radio',
-    name: `cwkb-scope-mode-${sessionId}`,
-    checked: scope.mode === mode,
-    onChange: () => {
-      if (mode === 'all')
-        apply({ mode: 'all', knowledgeBaseIds: [] })
-      else
-        apply({ mode, knowledgeBaseIds: mode === 'single' ? scope.knowledgeBaseIds.slice(0, 1) : scope.knowledgeBaseIds })
-    },
-  }),
-  h('span', null, text),
+  useEffect(() => {
+    const input = masterRef.current
+    if (input)
+      input.indeterminate = someSelected
+  }, [someSelected, open])
+
+  /** Store a new selection, collapsing it to the mode that means the same thing. */
+  const selectIds = (nextIds) => {
+    const unique = [...new Set(nextIds)]
+    if (unique.length === 0)
+      apply({ mode: 'off', knowledgeBaseIds: [] })
+    else if (unique.length === visibleIds.length)
+      apply({ mode: 'all', knowledgeBaseIds: [] })
+    else
+      apply({ mode: 'multi', knowledgeBaseIds: unique })
+  }
+
+  const offOption = () => h('label', { className: 'cwkb-scope-off' },
+    h('input', {
+      type: 'checkbox',
+      role: 'switch',
+      checked: off,
+      onChange: () => {
+        apply(off ? { mode: 'all', knowledgeBaseIds: [] } : { mode: 'off', knowledgeBaseIds: [] })
+      },
+    }),
+    h('span', { className: 'cwkb-scope-off-text' },
+      h('span', { className: 'cwkb-scope-off-label' }, tx('scope.off', '禁用知识库检索')),
+      h('span', { className: 'cwkb-scope-off-hint' }, tx('scope.offHint', '开启后，本次对话不会检索任何知识库')),
+    ),
+  )
+
+  const masterOption = () => h('label', { className: 'cwkb-scope-item cwkb-scope-master' },
+    h('input', {
+      type: 'checkbox',
+      ref: masterRef,
+      checked: allSelected,
+      onChange: () => {
+        selectIds(allSelected ? [] : visibleIds)
+      },
+    }),
+    h('span', { className: 'cwkb-scope-name' }, tx('scope.selectAll', '全选')),
+    h('span', { className: 'cwkb-scope-count' }, tx('scope.selectedCount', '已选 {count} / {total}', {
+      count: selectedIds.length,
+      total: visibleIds.length,
+    })),
   )
 
   const baseOption = (base) => {
     const id = typeof base?.id === 'string' ? base.id : ''
     if (id === '')
       return null
-    const checked = scope.knowledgeBaseIds.includes(id)
-    const single = scope.mode === 'single'
+    const checked = selected.has(id)
+    // Ticking a box while retrieval is off switches it back on with exactly
+    // that selection, so the list never has to be re-enabled by hand first.
     return h('label', { key: id, className: 'cwkb-scope-item' },
       h('input', {
-        type: single ? 'radio' : 'checkbox',
-        name: single ? `cwkb-scope-single-${sessionId}` : undefined,
+        type: 'checkbox',
         checked,
         onChange: () => {
-          if (scope.mode === 'all')
-            apply({ mode: 'multi', knowledgeBaseIds: [id] })
-          else if (single)
-            apply({ mode: 'single', knowledgeBaseIds: [id] })
-          else
-            apply({
-              mode: 'multi',
-              knowledgeBaseIds: checked
-                ? scope.knowledgeBaseIds.filter(entry => entry !== id)
-                : [...scope.knowledgeBaseIds, id],
-            })
+          selectIds(checked ? selectedIds.filter(entry => entry !== id) : [...selectedIds, id])
         },
       }),
       h('span', { className: 'cwkb-scope-name' }, base?.name || id),
@@ -431,12 +479,8 @@ function KnowledgeScopePicker(props) {
     style: { top: `${position.top}px`, left: `${position.left}px` },
   },
   h('p', { className: 'cwkb-scope-title' }, tx('scope.picker', '选择本对话使用的知识库')),
-  h('p', { className: 'cwkb-scope-hint' }, tx('scope.hint', '本次对话的检索范围；恢复默认后回到插件设置里的检索范围')),
-  h('div', { className: 'cwkb-scope-modes' },
-    modeOption('all', tx('scope.all', '全部知识库')),
-    modeOption('single', tx('scope.single', '单选')),
-    modeOption('multi', tx('scope.multi', '多选')),
-  ),
+  h('p', { className: 'cwkb-scope-hint' }, tx('scope.hint', '勾选本次对话可以检索的知识库')),
+  offOption(),
   loading ? h('div', { className: 'cwkb-scope-empty' }, tx('scope.loading', '正在读取知识库…')) : null,
   error
     ? h('div', { className: 'cwkb-scope-error' },
@@ -454,9 +498,14 @@ function KnowledgeScopePicker(props) {
   onlyBase
     ? h('div', { className: 'cwkb-scope-hint' }, tx('scope.onlyOne', '当前凭据只可见一个知识库：{name}', { name: onlyBase?.name || onlyBase?.id }))
     : null,
-  list.length > 0 ? h('div', { className: 'cwkb-scope-list' }, list.map(baseOption)) : null,
+  list.length > 0
+    ? h('div', { className: 'cwkb-scope-list' },
+      masterOption(),
+      h('div', { className: 'cwkb-scope-divider' }),
+      list.map(baseOption),
+    )
+    : null,
   h('div', { className: 'cwkb-scope-footer' },
-    h('span', { className: 'cwkb-scope-hint' }, tx('scope.label', '知识库')),
     h('button', {
       type: 'button',
       className: 'cwkb-scope-btn',
@@ -472,14 +521,15 @@ function KnowledgeScopePicker(props) {
       type: 'button',
       className: 'cwkb-scope-trigger',
       ref: triggerRef,
-      'data-active': onlyBase ? 'true' : scope.mode === 'all' ? 'false' : 'true',
+      'data-active': narrowed ? 'true' : 'false',
+      'data-off': off ? 'true' : 'false',
       'data-error': error ? 'true' : 'false',
       'aria-expanded': open ? 'true' : 'false',
       'aria-haspopup': 'dialog',
       title: error ? error : tx('scope.picker', '选择本对话使用的知识库'),
       onClick: toggle,
     },
-    h(ScopeIcon, { size: 14 }),
+    h(Icon, { name: off ? 'ban' : 'library', size: 14 }),
     h('span', { className: 'cwkb-scope-prefix' }, tx('scope.label', '知识库')),
     h('span', null, label),
     h('svg', {

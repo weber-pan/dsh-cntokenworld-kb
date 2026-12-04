@@ -339,12 +339,15 @@ export function makeBridgeRoutes(getClient, connection) {
                 return { ok: false, error: 'sessionId is required' };
             const wantsWrite = request?.mode !== undefined || request?.knowledgeBaseIds !== undefined;
             if (!wantsWrite) {
+                // `null` rather than a wide scope: a conversation that never chose
+                // one still runs on the deployment's own range, and the picker has
+                // to be able to tell that apart from an explicit "everything".
                 const scope = getSessionScope(sessionId);
-                return { ok: true, value: { scope: scope ?? { mode: 'all', knowledgeBaseIds: [] } } };
+                return { ok: true, value: { scope: scope ?? null } };
             }
             if (request?.mode === 'clear') {
                 clearSessionScope(sessionId);
-                return { ok: true, value: { scope: { mode: 'all', knowledgeBaseIds: [] } } };
+                return { ok: true, value: { scope: null } };
             }
             const scope = setSessionScope(sessionId, {
                 mode: request?.mode,
