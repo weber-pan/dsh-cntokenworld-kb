@@ -49,10 +49,10 @@ const SCOPE_CSS = `
   position: fixed;
   z-index: 2400;
   box-sizing: border-box;
-  width: 300px;
+  width: 320px;
   max-height: 60vh;
   overflow: auto;
-  padding: var(--cwkb-s-3) var(--cwkb-s-3) var(--cwkb-s-3);
+  padding: var(--cwkb-s-4);
   border: 1px solid var(--cwkb-line);
   border-radius: var(--cwkb-r-card);
   background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
@@ -96,6 +96,8 @@ const SCOPE_CSS = `
   transition: background-color 100ms var(--cwkb-ease);
 }
 .cwkb-scope-item:hover { background: var(--cwkb-hover); }
+.cwkb-scope-item[data-readonly="true"] { cursor: default; }
+.cwkb-scope-item[data-readonly="true"]:hover { background: transparent; }
 .cwkb-scope-item input { flex: none; margin: 0; accent-color: var(--cwkb-accent); }
 .cwkb-scope-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cwkb-scope-count { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
@@ -308,7 +310,7 @@ function KnowledgeScopePicker(props) {
     const gap = 8
     const measured = panel.getBoundingClientRect()
     const height = measured.height
-    const width = measured.width || 300
+    const width = measured.width || 320
     const below = window.innerHeight - trigger.bottom - gap
     const above = trigger.top - gap
     const top = below >= height || below >= above
@@ -356,7 +358,7 @@ function KnowledgeScopePicker(props) {
     const rect = triggerRef.current?.getBoundingClientRect?.()
     if (!rect)
       return
-    const width = 300
+    const width = 320
     const viewport = typeof window !== 'undefined' ? window.innerWidth : rect.left + width
     setPosition({
       left: Math.max(8, Math.min(rect.left, viewport - width - 8)),
@@ -401,27 +403,33 @@ function KnowledgeScopePicker(props) {
       return null
     const checked = scope.knowledgeBaseIds.includes(id)
     const single = scope.mode === 'single'
-    return h('label', { key: id, className: 'cwkb-scope-item' },
-      h('input', {
-        type: single ? 'radio' : 'checkbox',
-        name: single ? `cwkb-scope-single-${sessionId}` : undefined,
-        checked,
-        onChange: () => {
-          if (scope.mode === 'all')
-            apply({ mode: 'multi', knowledgeBaseIds: [id] })
-          else if (single)
-            apply({ mode: 'single', knowledgeBaseIds: [id] })
-          else
-            apply({
-              mode: 'multi',
-              knowledgeBaseIds: checked
-                ? scope.knowledgeBaseIds.filter(entry => entry !== id)
-                : [...scope.knowledgeBaseIds, id],
-            })
-        },
-      }),
+    // In "all" mode nothing here can be ticked, so a checkbox that does nothing
+    // is a control the user has to try before learning it is dead. The row
+    // becomes a plain line of the inventory.
+    const isAll = scope.mode === 'all'
+    return h('label', { key: id, className: 'cwkb-scope-item', 'data-readonly': isAll ? 'true' : 'false' },
+      isAll
+        ? null
+        : h('input', {
+          type: single ? 'radio' : 'checkbox',
+          name: single ? `cwkb-scope-single-${sessionId}` : undefined,
+          checked,
+          onChange: () => {
+            if (scope.mode === 'all')
+              apply({ mode: 'multi', knowledgeBaseIds: [id] })
+            else if (single)
+              apply({ mode: 'single', knowledgeBaseIds: [id] })
+            else
+              apply({
+                mode: 'multi',
+                knowledgeBaseIds: checked
+                  ? scope.knowledgeBaseIds.filter(entry => entry !== id)
+                  : [...scope.knowledgeBaseIds, id],
+              })
+          },
+        }),
       h('span', { className: 'cwkb-scope-name' }, base?.name || id),
-      h('span', { className: 'cwkb-scope-count' }, String(base?.knowledgeCount ?? 0)),
+      h('span', { className: 'cwkb-scope-count' }, tx('kb.documents', '{count} 个文档', { count: base?.knowledgeCount ?? 0 })),
     )
   }
 
