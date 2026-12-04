@@ -326,16 +326,12 @@ const PANEL_CSS = `
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  min-height: calc(2 * var(--cwkb-fs-ui) * var(--cwkb-lh-ui));
   margin: 0;
   overflow: hidden;
   color: var(--cwkb-text-2);
   font-size: var(--cwkb-fs-ui);
   line-height: var(--cwkb-lh-ui);
 }
-/* A missing description is an absence, so it is set in the quietest colour and
-   in italics: it must not compete with the cards that do have one. */
-.cwkb-kb-desc[data-empty="true"] { color: var(--cwkb-text-3); font-style: italic; }
 /* A knowledge base that cannot parse is a state, not a footnote: it gets an
    icon, a sentence and the button that fixes it, on the card itself. */
 .cwkb-kb-warn {
@@ -788,18 +784,40 @@ const PANEL_CSS = `
 .cwkb-search-view > .cwkb-hit-list { flex: 1 1 auto; min-height: 0; }
 .cwkb-hit-count { padding: 0 var(--cwkb-s-4) var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
 .cwkb-hit-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); padding: 0 var(--cwkb-s-4) var(--cwkb-s-4); overflow-y: auto; }
-.cwkb-hit {
+/* The document a passage came from. Its name heads the group, the passages
+   sit under it, and the file itself is opened once for the whole group. */
+.cwkb-hit-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--cwkb-s-2);
   padding: var(--cwkb-s-3);
   border: 1px solid var(--cwkb-line);
   border-radius: var(--cwkb-r-card);
   background: var(--cwkb-surface);
-  cursor: pointer;
-  transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
 }
-.cwkb-hit:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
+.cwkb-hit-group-head { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+.cwkb-hit-group-title {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--cwkb-text);
+  font-size: var(--cwkb-fs-title);
+  font-weight: var(--cwkb-fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cwkb-hit-group-meta { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+.cwkb-hit-group-body { display: flex; flex-direction: column; gap: 6px; }
+.cwkb-hit-group > .cwkb-panel-button { align-self: flex-start; }
+.cwkb-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--cwkb-s-2) var(--cwkb-s-3);
+  border-left: 2px solid var(--cwkb-hairline);
+  cursor: pointer;
+  transition: border-color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-hit:hover { border-left-color: var(--cwkb-accent-line); }
 .cwkb-hit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-width: 0; }
 .cwkb-hit-title { overflow: hidden; color: var(--cwkb-text); font-size: var(--cwkb-fs-title); font-weight: var(--cwkb-fw-medium); text-overflow: ellipsis; white-space: nowrap; }
 .cwkb-hit-score { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
