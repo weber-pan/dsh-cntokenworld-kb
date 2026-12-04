@@ -51,10 +51,10 @@ const SCOPE_CSS = `
   position: fixed;
   z-index: 2400;
   box-sizing: border-box;
-  width: 300px;
+  width: 320px;
   max-height: 60vh;
   overflow: auto;
-  padding: var(--cwkb-s-3) var(--cwkb-s-3) var(--cwkb-s-3);
+  padding: var(--cwkb-s-4);
   border: 1px solid var(--cwkb-line);
   border-radius: var(--cwkb-r-card);
   background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
@@ -167,11 +167,23 @@ function installScopeStyles() {
 
 /** Normalize the scope the host stored for a conversation. */
 function normalizeScope(value) {
-  const mode = value?.mode === 'single' || value?.mode === 'multi' ? value.mode : 'all'
+  const mode = value?.mode === 'off' || value?.mode === 'single' || value?.mode === 'multi' ? value.mode : 'all'
   const ids = Array.isArray(value?.knowledgeBaseIds)
-    ? value.knowledgeBaseIds.filter(id => typeof id === 'string' && id.trim() !== '')
+    ? [...new Set(value.knowledgeBaseIds
+      .filter(id => typeof id === 'string')
+      .map(id => id.trim())
+      .filter(id => id !== ''))]
     : []
-  return { mode, knowledgeBaseIds: mode === 'all' ? [] : ids }
+  if (mode === 'all')
+    return { mode: 'all', knowledgeBaseIds: [] }
+  // The host turns a selection that names nothing into retrieval off, so the
+  // picker has to read that back the same way. Anything else would show every
+  // knowledge base as ticked while the tools refuse to search any of them.
+  if (mode === 'off' || ids.length === 0)
+    return { mode: 'off', knowledgeBaseIds: [] }
+  if (mode === 'single')
+    return { mode: 'single', knowledgeBaseIds: [ids[0]] }
+  return { mode: 'multi', knowledgeBaseIds: ids }
 }
 
 /**
@@ -319,7 +331,7 @@ function KnowledgeScopePicker(props) {
     const gap = 8
     const measured = panel.getBoundingClientRect()
     const height = measured.height
-    const width = measured.width || 300
+    const width = measured.width || 320
     const below = window.innerHeight - trigger.bottom - gap
     const above = trigger.top - gap
     const top = below >= height || below >= above
@@ -369,7 +381,7 @@ function KnowledgeScopePicker(props) {
     const rect = triggerRef.current?.getBoundingClientRect?.()
     if (!rect)
       return
-    const width = 300
+    const width = 320
     const viewport = typeof window !== 'undefined' ? window.innerWidth : rect.left + width
     setPosition({
       left: Math.max(8, Math.min(rect.left, viewport - width - 8)),
@@ -469,7 +481,7 @@ function KnowledgeScopePicker(props) {
         },
       }),
       h('span', { className: 'cwkb-scope-name' }, base?.name || id),
-      h('span', { className: 'cwkb-scope-count' }, String(base?.knowledgeCount ?? 0)),
+      h('span', { className: 'cwkb-scope-count' }, tx('kb.documents', '{count} 个文档', { count: base?.knowledgeCount ?? 0 })),
     )
   }
 

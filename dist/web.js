@@ -326,6 +326,15 @@ window.__ModuleLoader__.load({
         'kb.new': '新建知识库',
         'kb.quota': '空间额度',
         'kb.quotaUnavailable': '暂时读不到额度',
+        'kb.overview.bases': '知识库',
+        'kb.overview.basesHint': '当前凭据可见',
+        'kb.overview.documents': '文档总数',
+        'kb.overview.documentsHint': '全部知识库合计',
+        'kb.overview.unready': '未就绪',
+        'kb.overview.unreadyHint': '缺嵌入模型，文档无法解析',
+        'kb.overview.ready': '就绪',
+        'kb.overview.readyHint': '可以正常检索',
+        'kb.repair': '修复',
         'kb.newTitle': '新建知识库',
         'kb.editTitle': '管理知识库',
         'kb.name': '名称',
@@ -452,6 +461,11 @@ window.__ModuleLoader__.load({
         'docs.filter.tag': '标签',
         'docs.filter.status': '状态',
         'docs.filter.all': '全部',
+        'docs.filter.toggle': '筛选',
+        'docs.filter.active': '已选 {count} 项',
+        'docs.filter.clear': '清空筛选',
+        'docs.facts': '文件属性',
+        'docs.order.label': '排序方向',
         'docs.filter.root': '根目录',
         'docs.sort': '排序',
         'docs.sort.updated': '更新时间',
@@ -787,6 +801,15 @@ window.__ModuleLoader__.load({
         'kb.documents': '{count} documents',
         'kb.quota': 'Storage',
         'kb.quotaUnavailable': 'Quota unavailable',
+        'kb.overview.bases': 'Knowledge bases',
+        'kb.overview.basesHint': 'visible to this credential',
+        'kb.overview.documents': 'Documents',
+        'kb.overview.documentsHint': 'across every base',
+        'kb.overview.unready': 'Not ready',
+        'kb.overview.unreadyHint': 'no embedding model, parsing blocked',
+        'kb.overview.ready': 'Ready',
+        'kb.overview.readyHint': 'searchable',
+        'kb.repair': 'Repair',
         'kb.open': 'Open',
         'kb.cap.wiki': 'Wiki',
         'kb.cap.graph': 'Graph',
@@ -920,6 +943,11 @@ window.__ModuleLoader__.load({
         'docs.filter.tag': 'Tag',
         'docs.filter.status': 'Status',
         'docs.filter.all': 'All',
+        'docs.filter.toggle': 'Filter',
+        'docs.filter.active': '{count} active',
+        'docs.filter.clear': 'Clear filters',
+        'docs.facts': 'File facts',
+        'docs.order.label': 'Sort direction',
         'docs.filter.root': 'Root folder',
         'docs.sort': 'Sort',
         'docs.sort.updated': 'Updated',
@@ -1536,6 +1564,28 @@ window.__ModuleLoader__.load({
       return String(fileType ?? '').toLowerCase().replace(/^\./, '')
     }
     
+    /**
+     * The colour family of a document, which is the `data-family` of its type tile.
+     *
+     * The kinds are the ones the preview and the icons already understand; the
+     * families are the smaller set a tile is tinted with, so a spreadsheet and a
+     * CSV are the same green rather than two near-identical greens.
+     * @param {string} fileType - the type as the service reports it.
+     * @returns {string} the family name.
+     */
+    function fileFamily(fileType) {
+      const kind = fileKind(fileType)
+      if (kind === 'slides')
+        return 'slide'
+      if (kind === 'video')
+        return 'audio'
+      if (['doc', 'pdf', 'sheet', 'text', 'image', 'audio'].includes(kind))
+        return kind
+      if (['zip', 'rar', '7z', 'tar', 'gz'].includes(fileExtension(fileType)))
+        return 'archive'
+      return 'other'
+    }
+    
     /** The wiki page types the panel knows, in the order the filters show them. */
     const WIKI_TYPES = ['index', 'summary', 'entity', 'concept']
     
@@ -1711,7 +1761,7 @@ window.__ModuleLoader__.load({
       height: 100%;
       min-height: 0;
       overflow: hidden;
-      background: var(--dsw-alias-bg-base);
+      background: var(--cwkb-bg);
       color: var(--cwkb-text);
       font-family: var(--cwkb-font);
       font-size: var(--cwkb-fs-ui);
@@ -1729,10 +1779,10 @@ window.__ModuleLoader__.load({
       display: flex;
       align-items: center;
       gap: var(--cwkb-s-2);
-      min-height: 48px;
+      min-height: 52px;
       padding: var(--cwkb-s-2) var(--cwkb-s-4);
       border-bottom: 1px solid var(--cwkb-hairline);
-      background: var(--dsw-alias-bg-base);
+      background: var(--cwkb-bg);
     }
     .cwkb-panel-title {
       display: flex;
@@ -1749,23 +1799,27 @@ window.__ModuleLoader__.load({
     }
     .cwkb-panel-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cwkb-panel-spacer { flex: 1 1 auto; min-width: var(--cwkb-s-2); }
+    .cwkb-panel-actions { display: flex; align-items: center; gap: 6px; flex: none; }
     
     /* Tabs. The current tab is heavier and carries the only accent line in the
-       header, so the eye finds it without reading. */
+       header, so the eye finds it without reading. The icon says which kind of
+       thing the tab holds and the count says how much of it there is: a tab row
+       that only names five nouns makes the user open each one to find out. */
     .cwkb-tabs {
       display: flex;
       align-items: center;
       gap: 2px;
-      min-height: 38px;
+      min-height: 40px;
       padding: 0 var(--cwkb-s-4);
       border-bottom: 1px solid var(--cwkb-hairline);
+      background: var(--cwkb-bg);
     }
     .cwkb-tab {
       position: relative;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 38px;
+      height: 40px;
       padding: 0 10px;
       border: 0;
       background: transparent;
@@ -1776,8 +1830,10 @@ window.__ModuleLoader__.load({
       cursor: pointer;
       transition: color var(--cwkb-dur) var(--cwkb-ease);
     }
+    .cwkb-tab svg { flex: none; opacity: .8; }
     .cwkb-tab:hover { color: var(--cwkb-text); }
     .cwkb-tab[aria-selected="true"] { color: var(--cwkb-text); font-weight: var(--cwkb-fw-semibold); }
+    .cwkb-tab[aria-selected="true"] svg { opacity: 1; }
     .cwkb-tab[aria-selected="true"]::after {
       content: "";
       position: absolute;
@@ -1815,22 +1871,47 @@ window.__ModuleLoader__.load({
       flex-wrap: wrap;
       align-items: center;
       gap: 6px var(--cwkb-s-2);
-      min-height: 44px;
+      min-height: 48px;
       padding: var(--cwkb-s-2) var(--cwkb-s-3);
       color: var(--cwkb-text-3);
       font-size: var(--cwkb-fs-meta);
       font-variant-numeric: tabular-nums;
     }
     .cwkb-list-head-row { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
-    /* Two columns, not as many as fit: a select label like 更新时间 needs more than
-       the ~90px a third column would leave it. */
+    /* The tools row: the filter toggle on the left, the arrangement controls on the
+       right. It is its own row so the primary action never shares a line with six
+       controls in a 300–420 px column. */
+    .cwkb-list-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
+    }
+    /* The filters are no longer a permanent block of four selects: the pane is
+       300–420 px wide, so four of them cost two rows of height on every visit and
+       only one of them is ever used. They now live behind a toggle and stack in a
+       single column, where each label has the room to say what it filters. */
     .cwkb-filters {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px var(--cwkb-s-2);
-      padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--cwkb-s-2);
       min-width: 0;
     }
+    .cwkb-filter-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+    .cwkb-filter-row > label { color: var(--cwkb-text-2); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-filter-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--cwkb-s-2);
+      padding-top: var(--cwkb-s-2);
+      border-top: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-filter-foot > .cwkb-hint { min-width: 0; flex: 1 1 auto; }
+    /* The conditions that are in force, shown whether or not the panel is open, so
+       a filtered list never looks like a short list. */
+    .cwkb-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 var(--cwkb-s-3) var(--cwkb-s-2); min-width: 0; }
     .cwkb-list-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
     /* An empty state that is the whole point of a scroll area should sit in the
        middle of it, not hug the top. The scroll containers are block boxes, so
@@ -1853,7 +1934,7 @@ window.__ModuleLoader__.load({
     .cwkb-detail-scroll:hover::-webkit-scrollbar-thumb,
     .cwkb-modal-body:hover::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-hover-l1, var(--cwkb-line-strong)); background-clip: padding-box; }
     
-    .cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+    .cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; background: var(--cwkb-well); }
     .cwkb-detail-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--cwkb-s-5) var(--cwkb-s-6) var(--cwkb-s-8); }
     /* Icon, title, actions on one line: the actions stay at the right edge and the
        title takes whatever is left, however long it is. */
@@ -1861,8 +1942,9 @@ window.__ModuleLoader__.load({
     .cwkb-detail-head > div:not(.cwkb-detail-actions) { flex: 1 1 auto; min-width: 0; }
     .cwkb-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; margin-left: auto; }
     /* The tabs inside the detail pane sit flush with its text, not with the
-       panel's own gutter. */
-    .cwkb-detail-tabs { padding: 0; margin-bottom: var(--cwkb-s-4); }
+       panel's own gutter, and they take the reading surface rather than the panel
+       base — otherwise the row paints a band across the detail pane. */
+    .cwkb-detail-tabs { padding: 0; margin-bottom: var(--cwkb-s-4); background: transparent; }
     .cwkb-detail-tab-body { display: flex; flex-direction: column; gap: var(--cwkb-s-5); min-width: 0; }
     .cwkb-section { display: flex; flex-direction: column; gap: var(--cwkb-s-2); min-width: 0; }
     .cwkb-meta-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -1912,33 +1994,35 @@ window.__ModuleLoader__.load({
     }
     .cwkb-kb-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
-      grid-auto-rows: max-content;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-auto-rows: 1fr;
       align-content: start;
       gap: var(--cwkb-s-3);
       flex: 1 1 auto;
       min-height: 0;
-      padding: var(--cwkb-s-4);
+      padding: var(--cwkb-s-3) var(--cwkb-s-4) var(--cwkb-s-4);
       overflow-y: auto;
     }
     .cwkb-kb-card {
       position: relative;
       display: flex;
       flex-direction: column;
+      gap: var(--cwkb-s-3);
       padding: var(--cwkb-s-4);
       border: 1px solid var(--cwkb-line);
       border-radius: var(--cwkb-r-card);
       background: var(--cwkb-surface);
+      cursor: pointer;
       transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
     }
-    /* The whole card is one button so that a click anywhere opens it. A button is
-     * an inline-block that centres its text, so it has to be handed back the
-     * column layout and the left alignment the card would otherwise have. */
+    /* The card's own button carries the head and the description. The facts below
+     * it belong to the card, not to the button, so a click on them still opens the
+     * base through the card's own handler. */
     .cwkb-kb-card-open {
       display: flex;
       flex-direction: column;
       gap: var(--cwkb-s-3);
-      flex: 1 1 auto;
+      flex: 0 0 auto;
       min-width: 0;
       padding: 0;
       border: 0;
@@ -1950,14 +2034,14 @@ window.__ModuleLoader__.load({
     }
     .cwkb-kb-card:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
     .cwkb-kb-card[aria-selected="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); }
-    .cwkb-kb-card-head { display: flex; align-items: flex-start; gap: 10px; padding-right: 30px; min-width: 0; }
+    .cwkb-kb-card-head { display: flex; align-items: center; gap: 10px; padding-right: 30px; min-width: 0; }
     .cwkb-kb-icon-tile {
       display: flex;
       align-items: center;
       justify-content: center;
       flex: none;
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border: 1px solid var(--cwkb-hairline);
       border-radius: var(--cwkb-r-card);
       background: var(--cwkb-inset);
@@ -1979,18 +2063,38 @@ window.__ModuleLoader__.load({
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
+      min-height: calc(2 * var(--cwkb-fs-ui) * var(--cwkb-lh-ui));
       margin: 0;
       overflow: hidden;
       color: var(--cwkb-text-2);
       font-size: var(--cwkb-fs-ui);
       line-height: var(--cwkb-lh-ui);
     }
-    .cwkb-kb-warn { display: flex; align-items: center; gap: 6px; color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); font-size: var(--cwkb-fs-meta); }
+    /* A missing description is an absence, so it is set in the quietest colour and
+       in italics: it must not compete with the cards that do have one. */
+    .cwkb-kb-desc[data-empty="true"] { color: var(--cwkb-text-3); font-style: italic; }
+    /* A knowledge base that cannot parse is a state, not a footnote: it gets an
+       icon, a sentence and the button that fixes it, on the card itself. */
+    .cwkb-kb-warn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid color-mix(in srgb, var(--cwkb-warn) 34%, transparent);
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-warn-soft);
+      color: var(--dsw-alias-state-warn-label, var(--cwkb-warn));
+      font-size: var(--cwkb-fs-meta);
+      line-height: var(--cwkb-lh-ui);
+    }
+    .cwkb-kb-warn svg { flex: none; }
+    .cwkb-kb-warn > span { min-width: 0; flex: 1 1 auto; }
+    .cwkb-kb-warn > .cwkb-panel-button { flex: none; height: 24px; padding: 0 8px; font-size: var(--cwkb-fs-meta); }
     .cwkb-kb-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px var(--cwkb-s-2);
+      gap: 6px var(--cwkb-s-3);
       margin-top: auto;
       padding-top: var(--cwkb-s-3);
       border-top: 1px solid var(--cwkb-hairline);
@@ -2000,9 +2104,9 @@ window.__ModuleLoader__.load({
     }
     /* The count is a figure, not prose: it must never be squeezed into one
      * character per line, which is what happens when the badges ask for the row. */
-    .cwkb-kb-count { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; }
-    .cwkb-kb-ops { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
-    .cwkb-kb-card > .cwkb-row-more { position: absolute; top: 12px; right: 12px; }
+    .cwkb-kb-count { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; color: var(--cwkb-text-2); font-weight: var(--cwkb-fw-medium); }
+    .cwkb-kb-ops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+    .cwkb-kb-card > .cwkb-row-more { position: absolute; top: 14px; right: 12px; }
     .cwkb-inline-confirm {
       position: absolute;
       inset: 0;
@@ -2029,10 +2133,10 @@ window.__ModuleLoader__.load({
       position: relative;
       display: flex;
       align-items: center;
-      gap: var(--cwkb-s-2);
+      gap: 10px;
       width: 100%;
       min-height: var(--cwkb-row-h);
-      padding: 6px 8px 6px 10px;
+      padding: 8px 8px 8px 10px;
       border: 0;
       border-radius: var(--cwkb-r-control);
       background: none;
@@ -2091,7 +2195,7 @@ window.__ModuleLoader__.load({
          before a tag is cut in half; the tags keep their width on one line. */
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      gap: 2px var(--cwkb-s-2);
+      gap: 3px var(--cwkb-s-2);
       flex: 1 1 auto;
       min-width: 0;
     }
@@ -2123,6 +2227,16 @@ window.__ModuleLoader__.load({
       white-space: nowrap;
       text-overflow: ellipsis;
     }
+    /* A folder is a place, not a tag: it is set in the mono face and prefixed with
+       the separator, so it is never mistaken for a label somebody typed. */
+    .cwkb-row-folder {
+      overflow: hidden;
+      color: var(--cwkb-text-3);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-tag);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     /* The failure reason stays on one line: the row keeps the height of its
        neighbours, and the full text is in the tooltip and in the detail pane. */
     .cwkb-row-error {
@@ -2133,6 +2247,7 @@ window.__ModuleLoader__.load({
     }
     .cwkb-row-tags { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; overflow: hidden; }
     .cwkb-row-tags > * { flex: none; }
+    .cwkb-row > .cwkb-status,
     .cwkb-row > .cwkb-badge { flex: none; }
     .cwkb-check {
       flex: none;
@@ -2481,14 +2596,18 @@ window.__ModuleLoader__.load({
       min-height: 40px;
       padding: 0 var(--cwkb-s-4);
       border-top: 1px solid var(--cwkb-hairline);
-      background: var(--cwkb-surface);
+      background: var(--cwkb-bg);
       color: var(--cwkb-text-3);
       font-size: var(--cwkb-fs-meta);
     }
     .cwkb-foot-label { flex: none; color: var(--cwkb-text-2); }
-    .cwkb-foot-meter { flex: 1 1 auto; height: 4px; border-radius: 4px; background: var(--cwkb-inset); overflow: hidden; }
-    .cwkb-foot-meter-fill { height: 100%; border-radius: 4px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
-    .cwkb-foot-value { flex: none; font-variant-numeric: tabular-nums; }
+    /* A quota bar that is 0.8 % full has to be visible anyway: the track is what
+       says "this is a meter", and the fill is capped to a minimum so a nearly
+       empty workspace does not read as a broken bar. */
+    .cwkb-foot-meter { flex: 0 1 240px; height: 6px; border-radius: 6px; background: var(--cwkb-inset); overflow: hidden; }
+    .cwkb-foot-meter-fill { display: block; height: 100%; min-width: 6px; border-radius: 6px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
+    .cwkb-foot-value { flex: none; font-variant-numeric: tabular-nums; color: var(--cwkb-text-2); }
+    .cwkb-foot-percent { flex: none; font-variant-numeric: tabular-nums; color: var(--cwkb-text-3); }
     
     /* ------------------------------------------------------------------ *
      * 11. Skeletons
@@ -2659,13 +2778,17 @@ window.__ModuleLoader__.load({
       --cwkb-font: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
       --cwkb-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
     
-      --cwkb-fs-display: 16px;  /* panel, detail and dialog titles */
+      /* The ladder is deliberately short and the gaps deliberately wide: a panel
+         that mixes 12, 13, 14, 15 and 16 px reads as noise, so prose owns the
+         middle and everything else steps away from it by at least 1 px. */
+      --cwkb-fs-display: 18px;  /* panel, detail and dialog titles */
       --cwkb-fs-section: 14px;  /* card titles, section headings, the current tab */
       --cwkb-fs-title:   13px;  /* row titles, knowledge base names */
       --cwkb-fs-body:    14px;  /* prose: summary, wiki, preview, chunks */
       --cwkb-fs-ui:      13px;  /* buttons, inputs, tabs, row meta */
       --cwkb-fs-meta:    12px;  /* timestamps, counts, helper text */
       --cwkb-fs-tag:     11px;  /* badges and eyebrows */
+      --cwkb-fs-figure:  22px;  /* the numbers of the overview strip */
     
       --cwkb-lh-display: 1.35;
       --cwkb-lh-title:   1.45;
@@ -2699,7 +2822,7 @@ window.__ModuleLoader__.load({
       /* Control metrics. 32 px is the shortest a button can be and still be an easy
          target; rows are 40 so a list of documents breathes. */
       --cwkb-control-h: 32px;
-      --cwkb-row-h:     40px;
+      --cwkb-row-h:     44px;
     
       /* Colour. Every value is a host token; nothing here is a literal. */
       --cwkb-accent:      var(--dsw-alias-state-business-primary);
@@ -2712,6 +2835,12 @@ window.__ModuleLoader__.load({
       --cwkb-raised:        var(--dsw-alias-bg-layer-2);
       --cwkb-inset:         var(--dsw-alias-bg-skeleton);
       --cwkb-field:         var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
+      /* The page the panel draws on. It is the host's base, not a card, so a card
+         is one step *up* from the page rather than the same colour with a border. */
+      --cwkb-bg:            var(--dsw-alias-bg-base);
+      /* The reading surface of the detail pane: a document is read against a
+         calmer ground than the list it was picked from. */
+      --cwkb-well:          var(--dsw-alias-bg-layer-1);
     
       --cwkb-hairline:    var(--dsw-alias-border-l1);
       --cwkb-line:        var(--dsw-alias-border-l2);
@@ -2750,7 +2879,287 @@ window.__ModuleLoader__.load({
       --cwkb-type-entity:  #22a06b;
       --cwkb-type-concept: #e8833a;
       --cwkb-type-other:   #8b93a7;
+    
+      /* A document's family. A list of forty files is scanned by shape and colour
+         before it is read, so every family gets one hue and one tile. The hues are
+         the only literals outside the graph palette: a family colour has to be
+         recognisable across themes, and a token mix of a theme accent would make
+         every family the same colour in dark mode. */
+      --cwkb-fam-doc:    #2f6fed;
+      --cwkb-fam-pdf:    #d9483b;
+      --cwkb-fam-sheet:  #1f9d63;
+      --cwkb-fam-slide:  #d2711f;
+      --cwkb-fam-image:  #8b5cf6;
+      --cwkb-fam-text:   #6b7280;
+      --cwkb-fam-audio:  #0e9aa7;
+      --cwkb-fam-archive:#8a6d3b;
+      --cwkb-fam-other:  #8b93a7;
     }
+    
+    /* The family a tile is tinted with. A tile is a tinted label on a hairline, so
+       a row of twenty of them reads as twenty labels rather than twenty buttons. */
+    .cwkb-type-tile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 30px;
+      height: 30px;
+      border: 1px solid color-mix(in srgb, var(--cwkb-fam) 26%, transparent);
+      border-radius: var(--cwkb-r-control);
+      background: color-mix(in srgb, var(--cwkb-fam) 10%, transparent);
+      color: var(--cwkb-fam);
+      font-family: var(--cwkb-font-mono);
+      font-size: 9px;
+      font-weight: var(--cwkb-fw-semibold);
+      letter-spacing: .02em;
+      line-height: 1;
+      text-transform: uppercase;
+      user-select: none;
+    }
+    .cwkb-type-tile[data-family="doc"]     { --cwkb-fam: var(--cwkb-fam-doc); }
+    .cwkb-type-tile[data-family="pdf"]     { --cwkb-fam: var(--cwkb-fam-pdf); }
+    .cwkb-type-tile[data-family="sheet"]   { --cwkb-fam: var(--cwkb-fam-sheet); }
+    .cwkb-type-tile[data-family="slide"]   { --cwkb-fam: var(--cwkb-fam-slide); }
+    .cwkb-type-tile[data-family="image"]   { --cwkb-fam: var(--cwkb-fam-image); }
+    .cwkb-type-tile[data-family="text"]    { --cwkb-fam: var(--cwkb-fam-text); }
+    .cwkb-type-tile[data-family="audio"]   { --cwkb-fam: var(--cwkb-fam-audio); }
+    .cwkb-type-tile[data-family="archive"] { --cwkb-fam: var(--cwkb-fam-archive); }
+    .cwkb-type-tile[data-family="other"]   { --cwkb-fam: var(--cwkb-fam-other); }
+    /* The large variant names the type in the detail head, where there is room for
+       the whole word and not only its abbreviation. */
+    .cwkb-type-tile-lg { width: auto; min-width: 30px; height: 30px; padding: 0 8px; font-size: var(--cwkb-fs-tag); }
+    
+    /* A status is a dot and a word. The dot carries the colour and the word
+       carries the meaning, so the row is readable without relying on hue alone. */
+    .cwkb-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex: none;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-meta);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .cwkb-status::before {
+      content: "";
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cwkb-text-3);
+    }
+    .cwkb-status[data-tone="success"]::before { background: var(--cwkb-success); }
+    .cwkb-status[data-tone="info"]::before    { background: var(--cwkb-accent); }
+    .cwkb-status[data-tone="warning"]::before { background: var(--cwkb-warn); }
+    .cwkb-status[data-tone="error"]::before,
+    .cwkb-status[data-tone="danger"]::before  { background: var(--cwkb-error); }
+    .cwkb-status[data-tone="info"]    { color: var(--cwkb-accent); }
+    .cwkb-status[data-tone="warning"] { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+    .cwkb-status[data-tone="error"],
+    .cwkb-status[data-tone="danger"]  { color: var(--cwkb-error); }
+    
+    /* A segmented control: two or three mutually exclusive views of the same thing.
+       The current segment is filled, so the group reads as one object with a
+       position rather than as three buttons that happen to be neighbours. */
+    .cwkb-seg {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      height: var(--cwkb-control-h);
+      padding: 2px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-inset);
+    }
+    .cwkb-seg-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 100%;
+      padding: 0 8px;
+      border: 0;
+      border-radius: calc(var(--cwkb-r-control) - 2px);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-seg-item:hover:not(:disabled) { color: var(--cwkb-text); }
+    .cwkb-seg-item[aria-pressed="true"] { background: var(--cwkb-surface); color: var(--cwkb-text); box-shadow: var(--dsw-shadow-lv1, none); }
+    .cwkb-seg-item:disabled { opacity: .5; cursor: not-allowed; }
+    
+    /* An eyebrow: the small caps label that names a group without competing with
+       the content it names. */
+    .cwkb-eyebrow {
+      margin: 0;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-semibold);
+      line-height: 1.3;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    
+    /* A count that rides on a tab or a filter button. It is a figure, so it never
+       wraps and it never changes the height of what it sits on. */
+    .cwkb-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      min-width: 18px;
+      height: 16px;
+      padding: 0 5px;
+      border-radius: var(--cwkb-r-pill);
+      background: var(--cwkb-inset);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-medium);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .cwkb-tab[aria-selected="true"] .cwkb-count { background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+    .cwkb-filter-toggle[aria-expanded="true"] .cwkb-count,
+    .cwkb-filter-toggle[data-active="true"] .cwkb-count { background: var(--cwkb-accent); color: var(--cwkb-on-accent); }
+    
+    /* The filter button that stands in for a row of selects. */
+    .cwkb-filter-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: var(--cwkb-control-h);
+      padding: 0 10px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-filter-toggle:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); }
+    .cwkb-filter-toggle[data-active="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+    .cwkb-filter-toggle .cwkb-chevron { transition: transform 120ms var(--cwkb-ease); opacity: .7; }
+    .cwkb-filter-toggle[aria-expanded="true"] .cwkb-chevron { transform: rotate(180deg); }
+    
+    /* The panel of filters the toggle opens. It is a block in the list column, not
+       a popup: it belongs to the list and it pushes the list down. */
+    .cwkb-filter-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-2);
+      margin: 0 var(--cwkb-s-3) var(--cwkb-s-2);
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-inset);
+      animation: cwkb-rise 140ms var(--cwkb-ease);
+    }
+    
+    /* The capability row of a knowledge base card: an icon and a word for each
+       thing the base can do. They are labels, so they carry no border and no
+       fill — a card of four grey chips reads as four disabled buttons. */
+    .cwkb-cap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .cwkb-cap svg { flex: none; opacity: .85; }
+    
+    /* The overview strip above the knowledge base grid. It answers "how much is in
+       here" before the grid answers "which one do I want". */
+    .cwkb-overview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--cwkb-s-3);
+      flex: none;
+      padding: var(--cwkb-s-4) var(--cwkb-s-4) 0;
+    }
+    .cwkb-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      padding: var(--cwkb-s-3) var(--cwkb-s-4);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+    }
+    .cwkb-stat-label { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-stat-value {
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-figure);
+      font-weight: var(--cwkb-fw-semibold);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .cwkb-stat[data-tone="warning"] .cwkb-stat-value { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+    .cwkb-stat[data-tone="error"] .cwkb-stat-value { color: var(--cwkb-error); }
+    .cwkb-stat-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    
+    /* A breadcrumb: the path that says where the panel is, one level deep. */
+    .cwkb-crumb { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .cwkb-crumb-root {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+      height: 26px;
+      padding: 0 6px;
+      border: 0;
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-3);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 100ms var(--cwkb-ease), color 100ms var(--cwkb-ease);
+    }
+    .cwkb-crumb-root:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    .cwkb-crumb-sep { flex: none; color: var(--cwkb-text-3); opacity: .6; }
+    .cwkb-crumb-current {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-display);
+      font-weight: var(--cwkb-fw-semibold);
+      letter-spacing: var(--cwkb-track-display);
+      line-height: var(--cwkb-lh-display);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    /* The facts of a document, read before its content. */
+    .cwkb-facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: var(--cwkb-s-3) var(--cwkb-s-5);
+      margin: 0;
+      padding: var(--cwkb-s-3) 0 0;
+      border-top: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-facts dt { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    .cwkb-facts dd { margin: 2px 0 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); line-height: var(--cwkb-lh-ui); overflow-wrap: anywhere; }
     
     /* ------------------------------------------------------------------ *
      * 2. Primitives
@@ -2855,7 +3264,10 @@ window.__ModuleLoader__.load({
     .cwkb-tab:focus-visible,
     .cwkb-add:focus-visible,
     .cwkb-row-more:focus-visible,
-    .cwkb-check:focus-visible {
+    .cwkb-check:focus-visible,
+    .cwkb-seg-item:focus-visible,
+    .cwkb-filter-toggle:focus-visible,
+    .cwkb-crumb-root:focus-visible {
       outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
       outline-offset: 1px;
     }
@@ -3266,11 +3678,12 @@ window.__ModuleLoader__.load({
     @keyframes cwkb-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
     
     @media (prefers-reduced-motion: reduce) {
-      .cwkb-add-menu, .cwkb-row-menu, .cwkb-modal-mask, .cwkb-modal { animation: none; }
+      .cwkb-add-menu, .cwkb-row-menu, .cwkb-modal-mask, .cwkb-modal, .cwkb-filter-panel { animation: none; }
       .cwkb-skeleton, .cwkb-skeleton-line, .cwkb-skeleton-icon { animation: none; background: var(--cwkb-inset); }
       .cwkb-panel-button, .cwkb-btn, .cwkb-input, .cwkb-select, .cwkb-textarea,
       .cwkb-panel-select, .cwkb-panel-search, .cwkb-chip, .cwkb-menu-item,
-      .cwkb-modal-close, .cwkb-tab, .cwkb-row, .cwkb-card, .cwkb-kb-card { transition: none; }
+      .cwkb-modal-close, .cwkb-tab, .cwkb-row, .cwkb-card, .cwkb-kb-card,
+      .cwkb-seg-item, .cwkb-filter-toggle, .cwkb-crumb-root { transition: none; }
     }
     `
     
@@ -3625,6 +4038,28 @@ window.__ModuleLoader__.load({
       })
     }
     
+    /**
+     * The type tile of one document: a tinted square carrying the extension.
+     *
+     * A list of documents is scanned by shape and colour before it is read, and a
+     * neutral glyph cannot do that — forty identical page icons say nothing about
+     * which of the forty is the spreadsheet. The tile names the type in the
+     * extension itself, so it stays readable when the colour is not.
+     * @param {object} props - `fileType` is the extension the service reports,
+     * `large` asks for the variant that spells the extension out in full.
+     * @returns {object} the React element of the tile.
+     */
+    function TypeTile(props) {
+      const type = fileExtension(props?.fileType)
+      const label = type === '' ? fileBadge(props?.fileType) : (type.length > 4 ? type.slice(0, 4) : type)
+      return h('span', {
+        className: props?.large === true ? 'cwkb-type-tile cwkb-type-tile-lg' : 'cwkb-type-tile',
+        'data-family': fileFamily(props?.fileType),
+        title: type === '' ? label : `.${type}`,
+        'aria-hidden': 'true',
+      }, label)
+    }
+    
     /* ---- 15-docs.js ---- */
     /**
      * The documents tab: the files of one knowledge base.
@@ -3635,13 +4070,22 @@ window.__ModuleLoader__.load({
      * documents can be picked at once for the bulk operations.
      */
     
-    /** The parse status of a document, as a coloured pill. */
+    /**
+     * The parse status of a document, as a dot and a word.
+     *
+     * The dot carries the colour and the word carries the meaning, so a list of
+     * statuses is readable without relying on hue alone — and a row of tinted
+     * pills, which is what this was, makes a document list look like a row of
+     * traffic lights.
+     * @param {object} props - `status` as the service reports it, `t` the locale.
+     * @returns {object|null} the rendered status, or nothing when there is none.
+     */
     function StatusBadge(props) {
       const { status, t } = props
       const key = String(status ?? '').toLowerCase()
       if (key === '')
         return null
-      return h('span', { className: 'cwkb-badge', 'data-tone': statusTone(key) }, t(`docs.status.${key}`))
+      return h('span', { className: 'cwkb-status', 'data-tone': statusTone(key) }, t(`docs.status.${key}`))
     }
     
     /** One entry of a row menu or of the bulk action bar. */
@@ -3767,6 +4211,8 @@ window.__ModuleLoader__.load({
       const [sortBy, setSortBy] = useState('updated_at')
       const [sortOrder, setSortOrder] = useState('desc')
       const [view, setView] = useState('list')
+      /** Whether the filter panel is open; the filters are behind it by default. */
+      const [filtersOpen, setFiltersOpen] = useState(false)
       /** The documents the user picked for a bulk operation. */
       const [selected, setSelected] = useState([])
       /** The row whose action menu is open. */
@@ -4529,10 +4975,17 @@ window.__ModuleLoader__.load({
     
       const list = documents ?? []
       const filtersActive = folderPath !== '' || tagId !== '' || parseStatus !== ''
+      const activeFilterCount = [folderPath, tagId, parseStatus].filter(value => value !== '').length
     
-      /** The filter row above the list. */
+      /** One labelled filter row: the label is a caption, never a placeholder. */
+      const filterRow = (label, control) => h('div', { className: 'cwkb-filter-row' },
+        h('label', null, label),
+        control,
+      )
+    
+      /** The filters, behind the toggle. */
       const filterBar = h('div', { className: 'cwkb-filters' },
-        h('select', {
+        filterRow(t('docs.filter.folder'), h('select', {
           className: 'cwkb-panel-select',
           value: folderPath,
           'aria-label': t('docs.filter.folder'),
@@ -4540,30 +4993,30 @@ window.__ModuleLoader__.load({
         },
         h('option', { value: '' }, t('docs.filter.root')),
         folders.map(folder => h('option', { key: folder.path, value: folder.path }, `${folder.name} (${folder.documentCount})`)),
-        ),
-        h('select', {
+        )),
+        filterRow(t('docs.filter.tag'), h('select', {
           className: 'cwkb-panel-select',
           value: tagId,
           'aria-label': t('docs.filter.tag'),
           onChange: event => setTagId(event.target.value),
         },
-        h('option', { value: '' }, t('docs.filter.tag')),
+        h('option', { value: '' }, t('docs.filter.all')),
         tags.map(tag => h('option', { key: tag.id, value: tag.id }, `${tag.name} (${tag.knowledgeCount})`)),
-        ),
-        h('select', {
+        )),
+        filterRow(t('docs.filter.status'), h('select', {
           className: 'cwkb-panel-select',
           value: parseStatus,
           'aria-label': t('docs.filter.status'),
           onChange: event => setParseStatus(event.target.value),
         },
-        h('option', { value: '' }, t('docs.filter.status')),
+        h('option', { value: '' }, t('docs.filter.all')),
         h('option', { value: 'completed' }, t('docs.status.completed')),
         h('option', { value: 'processing' }, t('docs.status.processing')),
         h('option', { value: 'pending' }, t('docs.status.pending')),
         h('option', { value: 'failed' }, t('docs.status.failed')),
         h('option', { value: 'cancelled' }, t('docs.status.cancelled')),
-        ),
-        h('select', {
+        )),
+        filterRow(t('docs.sort'), h('select', {
           className: 'cwkb-panel-select',
           value: sortBy,
           'aria-label': t('docs.sort'),
@@ -4572,55 +5025,86 @@ window.__ModuleLoader__.load({
         h('option', { value: 'updated_at' }, t('docs.sort.updated')),
         h('option', { value: 'created_at' }, t('docs.sort.created')),
         h('option', { value: 'file_name' }, t('docs.sort.name')),
-        ),
-      )
-    
-      /* The tools are not filters: they change how the list is arranged rather than
-         what it contains, so they sit with the count and the primary action instead
-         of taking a row of their own. */
-      const toolButtons = [
-        h('button', {
-          key: 'order',
-          type: 'button',
-          className: 'cwkb-panel-button cwkb-panel-button-icon',
-          title: sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
-          'aria-label': sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
-          onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
-        }, h(Icon, { name: 'arrowDownUp', size: 15 })),
+        )),
         filtersActive
           ? h('button', {
-            key: 'clear',
             type: 'button',
-            className: 'cwkb-panel-button',
+            className: 'cwkb-panel-button cwkb-panel-button-ghost',
             onClick: () => {
               setFolderPath('')
               setTagId('')
               setParseStatus('')
             },
-          }, t('docs.filter.all'))
+          }, t('docs.filter.clear'))
           : null,
+        // Folder management belongs with the folder filter: it is what the filter
+        // reads, and putting it in the toolbar cost the row its width and pushed
+        // the primary action onto a second line.
+        h('div', { className: 'cwkb-filter-foot' },
+          h('span', { className: 'cwkb-hint' }, t('docs.folders.hint')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            onClick: () => {
+              setFolderFrom('')
+              setFolderTo('')
+              setModal('folders')
+            },
+          }, h(Icon, { name: 'folder', size: 15 }), t('docs.folders.manage')),
+        ),
+      )
+    
+      /* The tools are not filters: they change how the list is arranged rather than
+         what it contains, so they sit with the count and the primary action instead
+         of taking a row of their own. Every one of them carries a word or an icon
+         that names it — an icon alone is a guess, and "is this a folder or a view?"
+         is the question the old toolbar made the user ask twice. */
+      const toolButtons = [
+        h('button', {
+          key: 'filters',
+          type: 'button',
+          className: 'cwkb-filter-toggle',
+          'aria-expanded': filtersOpen ? 'true' : 'false',
+          'data-active': filtersActive ? 'true' : 'false',
+          onClick: () => setFiltersOpen(value => !value),
+        },
+        h(Icon, { name: 'sliders', size: 14 }),
+        t('docs.filter.toggle'),
+        filtersActive ? h('span', { key: 'n', className: 'cwkb-count' }, String(activeFilterCount)) : null,
+        h(Icon, { key: 'c', name: 'chevronDown', size: 13, className: 'cwkb-chevron' }),
+        ),
         h('span', { key: 'gap', className: 'cwkb-panel-spacer' }),
         h('button', {
-          key: 'folders',
+          key: 'order',
           type: 'button',
           className: 'cwkb-panel-button cwkb-panel-button-icon',
-          title: t('docs.folders.manage'),
-          'aria-label': t('docs.folders.manage'),
-          onClick: () => {
-            setFolderFrom('')
-            setFolderTo('')
-            setModal('folders')
-          },
-        }, h(Icon, { name: 'folder', size: 15 })),
-        h('button', {
+          title: `${t('docs.sort')}: ${sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc')}`,
+          'aria-label': `${t('docs.sort')}: ${sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc')}`,
+          onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
+        }, h(Icon, { name: sortOrder === 'desc' ? 'arrowDownUp' : 'chevronUp', size: 15 })),
+        h('div', {
           key: 'view',
+          className: 'cwkb-seg',
+          role: 'group',
+          'aria-label': t('docs.view.list'),
+        },
+        h('button', {
           type: 'button',
-          className: 'cwkb-panel-button cwkb-panel-button-icon',
+          className: 'cwkb-seg-item',
+          'aria-pressed': view === 'list' ? 'true' : 'false',
+          title: t('docs.view.list'),
+          'aria-label': t('docs.view.list'),
+          onClick: () => setView('list'),
+        }, h(Icon, { name: 'list', size: 14 })),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-seg-item',
           'aria-pressed': view === 'grid' ? 'true' : 'false',
           title: t('docs.view.grid'),
           'aria-label': t('docs.view.grid'),
-          onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
-        }, h(Icon, { name: view === 'grid' ? 'list' : 'grid', size: 15 })),
+          onClick: () => setView('grid'),
+        }, h(Icon, { name: 'grid', size: 14 })),
+        ),
       ]
     
       /** The action menu of one row. */
@@ -4698,7 +5182,7 @@ window.__ModuleLoader__.load({
         'aria-selected': detail?.document?.id === item.id ? 'true' : 'false',
         onClick: () => open(item),
       },
-      h(FileIcon, { fileType: item.fileType }),
+      h(TypeTile, { fileType: item.fileType }),
       h('span', { className: 'cwkb-row-main' },
         h('span', { className: 'cwkb-row-title', title: item.title || item.fileName || '' }, item.title || item.fileName || '—'),
         h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
@@ -4707,7 +5191,7 @@ window.__ModuleLoader__.load({
           : null,
         h('span', { className: 'cwkb-row-tags' },
           (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
-          item.folderPath ? h('span', { className: 'cwkb-chip' }, item.folderPath) : null,
+          item.folderPath ? h('span', { className: 'cwkb-row-folder', title: item.folderPath }, item.folderPath) : null,
         ),
       ),
       ),
@@ -4731,7 +5215,7 @@ window.__ModuleLoader__.load({
         'data-selected': selected.includes(item.id) ? 'true' : 'false',
       },
       h('div', { className: 'cwkb-card-head' },
-        h(FileIcon, { fileType: item.fileType }),
+        h(TypeTile, { fileType: item.fileType }),
         h(StatusBadge, { status: item.parseStatus, t }),
       ),
       h('button', {
@@ -4763,9 +5247,14 @@ window.__ModuleLoader__.load({
     
       return h('div', { className: 'cwkb-panel-body' },
         h('div', { className: 'cwkb-list-pane' },
+          // Two deliberate rows rather than one that wraps: the count and the
+          // primary action own the first, the list-shaping tools own the second.
+          // A single row of six controls in a 300–420 px column wraps at whatever
+          // width the window happens to be, which is how the primary action ended up
+          // alone on a line of its own.
           h('div', { className: 'cwkb-list-head' },
             h('span', null, t('common.total', { count: total })),
-            toolButtons,
+            h('span', { className: 'cwkb-panel-spacer' }),
             h('div', { className: 'cwkb-add' },
               h('button', {
                 type: 'button',
@@ -4807,9 +5296,9 @@ window.__ModuleLoader__.load({
                 : null,
             ),
           ),
-          filterBar,
-          failedNotice,
-          selected.length > 0
+          h('div', { className: 'cwkb-list-tools' }, toolButtons),
+          filtersOpen ? h('div', { className: 'cwkb-filter-panel' }, filterBar) : null,
+          failedNotice,      selected.length > 0
             ? h('div', { className: 'cwkb-bulk' },
               h('span', null, t('docs.selected', { count: selected.length })),
               h('span', { className: 'cwkb-panel-spacer' }),
@@ -4899,16 +5388,26 @@ window.__ModuleLoader__.load({
           detail && !detailLoading
             ? h('div', { className: 'cwkb-detail-scroll' },
               h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
-                h(FileIcon, { fileType: detail.document.fileType }),
+                h(TypeTile, { fileType: detail.document.fileType, large: true }),
                 h('div', { style: { minWidth: 0 } },
                   h('h3', { className: 'cwkb-detail-title' }, detail.document.title || detail.document.fileName),
+                  h('div', { className: 'cwkb-detail-meta' },
+                    h(StatusBadge, { status: detail.document.parseStatus, t }),
+                    h('span', null, formatSize(detail.document.fileSize)),
+                    h('span', null, formatTime(detail.document.updatedAt)),
+                    detail.document.folderPath ? h('span', { className: 'cwkb-row-folder' }, detail.document.folderPath) : null,
+                  ),
                 ),
                 h('div', { className: 'cwkb-detail-actions' },
                   detail.document.filePath
-                    ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, t('common.download'))
+                    ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, h(Icon, { name: 'download', size: 15 }), t('common.download'))
                     : null,
                 ),
               ),
+              (detail.document.tags ?? []).length > 0
+                ? h('div', { className: 'cwkb-chips', style: { padding: '0 0 12px' } },
+                  detail.document.tags.map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)))
+                : null,
               h('div', { className: 'cwkb-tabs cwkb-detail-tabs', role: 'tablist' },
                 h('button', {
                   type: 'button',
@@ -4916,14 +5415,14 @@ window.__ModuleLoader__.load({
                   className: 'cwkb-tab',
                   'aria-selected': detailTab === 'preview' ? 'true' : 'false',
                   onClick: () => setDetailTab('preview'),
-                }, t('docs.preview')),
+                }, h(Icon, { name: 'eye', size: 15 }), t('docs.preview')),
                 h('button', {
                   type: 'button',
                   role: 'tab',
                   className: 'cwkb-tab',
                   'aria-selected': detailTab === 'sourceInfo' ? 'true' : 'false',
                   onClick: () => setDetailTab('sourceInfo'),
-                }, t('docs.sourceInfo')),
+                }, h(Icon, { name: 'fileSearch', size: 15 }), t('docs.sourceInfo')),
               ),
               detailTab === 'preview'
                 ? h('div', { className: 'cwkb-detail-tab-body' },
@@ -5482,29 +5981,31 @@ window.__ModuleLoader__.load({
         ))
     }
     
-    /** The panel's toolbar row: the knowledge base picker, the search and the actions. */
+    /** The panel's toolbar row: where the panel is, what it searches, what it does. */
     function PanelHeader(props) {
       const { bases, base, baseId, onBaseChange, onBack, search, onSearch, onRefresh, loading, t } = props
       return h('div', { className: 'cwkb-panel-header' },
+        // With a knowledge base open the picker is the heading, and the path back to
+        // the list is a breadcrumb root rather than a second button with a label:
+        // "知识库列表" next to the name of the base says the same thing twice.
         base
-          ? h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button',
-            title: t('kb.back'),
-            onClick: onBack,
-          }, h(Icon, { name: 'chevronLeft', size: 15 }), t('kb.back'))
-          : null,
-        // With a knowledge base open the picker is the heading: a second copy of
-        // the same name next to it only crowds the row.
-        base ? null : h('h2', { className: 'cwkb-panel-title' }, t('panel.label')),
-        base
-          ? h('select', {
-            className: 'cwkb-panel-select cwkb-panel-select-heading',
-            value: baseId,
-            'aria-label': t('header.base'),
-            onChange: event => onBaseChange(event.target.value),
-          }, bases.map(candidate => h('option', { key: candidate.id, value: candidate.id }, candidate.name || candidate.id)))
-          : null,
+          ? h('div', { className: 'cwkb-crumb' },
+            h('button', {
+              type: 'button',
+              className: 'cwkb-crumb-root',
+              title: t('kb.back'),
+              'aria-label': t('kb.back'),
+              onClick: onBack,
+            }, h(Icon, { name: 'chevronLeft', size: 15 }), t('panel.label')),
+            h(Icon, { name: 'chevronRight', size: 14, className: 'cwkb-crumb-sep' }),
+            h('select', {
+              className: 'cwkb-panel-select cwkb-panel-select-heading',
+              value: baseId,
+              'aria-label': t('header.base'),
+              onChange: event => onBaseChange(event.target.value),
+            }, bases.map(candidate => h('option', { key: candidate.id, value: candidate.id }, candidate.name || candidate.id))),
+          )
+          : h('h2', { className: 'cwkb-panel-title' }, t('panel.label')),
         h('input', {
           className: 'cwkb-panel-search',
           type: 'search',
@@ -5514,12 +6015,15 @@ window.__ModuleLoader__.load({
           onChange: event => onSearch(event.target.value),
         }),
         h('span', { className: 'cwkb-panel-spacer' }),
-        h('button', {
-          type: 'button',
-          className: 'cwkb-panel-button cwkb-panel-button-ghost',
-          disabled: loading,
-          onClick: onRefresh,
-        }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
+        h('div', { className: 'cwkb-panel-actions' },
+          props.actions ?? null,
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-ghost',
+            disabled: loading,
+            onClick: onRefresh,
+          }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
+        ),
       )
     }
     
@@ -5528,20 +6032,56 @@ window.__ModuleLoader__.load({
       return h(Icon, { name: 'folder', size: props?.size ?? 20 })
     }
     
-    /** The capability badges of one knowledge base. */
+    /** The capability row of one knowledge base: an icon and a word per capability. */
     function CapabilityBadges(props) {
       const { base, t } = props
       const capabilities = base?.capabilities ?? {}
       const order = [
-        ['wiki', 'kb.cap.wiki'],
-        ['graph', 'kb.cap.graph'],
-        ['vector', 'kb.cap.vector'],
-        ['keyword', 'kb.cap.keyword'],
-        ['faq', 'kb.cap.faq'],
+        ['wiki', 'kb.cap.wiki', 'book'],
+        ['graph', 'kb.cap.graph', 'network'],
+        ['vector', 'kb.cap.vector', 'radar'],
+        ['keyword', 'kb.cap.keyword', 'hash'],
+        ['faq', 'kb.cap.faq', 'quote'],
       ]
       return order
         .filter(([key]) => capabilities[key] === true)
-        .map(([key, label]) => h('span', { key, className: 'cwkb-kb-badge', 'data-key': key }, t(label)))
+        .map(([key, label, icon]) => h('span', { key, className: 'cwkb-cap', 'data-key': key, title: t(label) },
+          h(Icon, { name: icon, size: 12 }), t(label)))
+    }
+    
+    /**
+     * The strip above the grid: what the workspace holds, before the grid says
+     * which one to open.
+     *
+     * A grid of folders answers "which one do I want" and nothing else, so a
+     * workspace of six bases and one of six hundred look the same from the first
+     * screen. These three figures are the panel's only summary, and they are
+     * computed from the list the panel already has — no extra request.
+     * @param {object} props - `bases` is the list, `t` the locale function.
+     * @returns {object} the rendered strip.
+     */
+    function KnowledgeOverview(props) {
+      const { bases, t } = props
+      const list = bases ?? []
+      const documents = list.reduce((sum, base) => sum + (Number(base?.knowledgeCount) || 0), 0)
+      const unready = list.filter(base => (base?.embeddingModelId ?? '') === '').length
+      return h('div', { className: 'cwkb-overview' },
+        h('div', { className: 'cwkb-stat' },
+          h('span', { className: 'cwkb-stat-label' }, t('kb.overview.bases')),
+          h('span', { className: 'cwkb-stat-value' }, String(list.length)),
+          h('span', { className: 'cwkb-stat-hint' }, t('kb.overview.basesHint')),
+        ),
+        h('div', { className: 'cwkb-stat' },
+          h('span', { className: 'cwkb-stat-label' }, t('kb.overview.documents')),
+          h('span', { className: 'cwkb-stat-value' }, String(documents)),
+          h('span', { className: 'cwkb-stat-hint' }, t('kb.overview.documentsHint')),
+        ),
+        h('div', { className: 'cwkb-stat', 'data-tone': unready > 0 ? 'warning' : undefined },
+          h('span', { className: 'cwkb-stat-label' }, unready > 0 ? t('kb.overview.unready') : t('kb.overview.ready')),
+          h('span', { className: 'cwkb-stat-value' }, String(unready > 0 ? unready : list.length - unready)),
+          h('span', { className: 'cwkb-stat-hint' }, unready > 0 ? t('kb.overview.unreadyHint') : t('kb.overview.readyHint')),
+        ),
+      )
     }
     
     /**
@@ -5550,11 +6090,12 @@ window.__ModuleLoader__.load({
      * knowledge base, the way the WeKnora knowledge base page works.
      */
     function KnowledgeBaseGrid(props) {
-      const { bases, keyword, onOpen, onAction, onCreate, t } = props
+      const { bases, keyword, onOpen, onAction, onCreate, onRepair, repairing, t } = props
       const needle = (keyword ?? '').trim().toLowerCase()
       const list = (bases ?? []).filter(base => needle === ''
         || `${base?.name ?? ''} ${base?.description ?? ''}`.toLowerCase().includes(needle))
       return h('div', { className: 'cwkb-kb-wrap' },
+        needle === '' ? h(KnowledgeOverview, { bases: bases ?? [], t }) : null,
         h('div', { className: 'cwkb-kb-toolbar' },
           h('span', null, t('common.total', { count: list.length })),
           h('span', { className: 'cwkb-panel-spacer' }),
@@ -5574,26 +6115,52 @@ window.__ModuleLoader__.load({
             list.map(base => h('div', {
               key: base.id,
               className: 'cwkb-kb-card',
+              onClick: () => onOpen(base.id),
             },
               h('button', {
                 type: 'button',
                 className: 'cwkb-kb-card-open',
                 title: t('kb.open'),
-                onClick: () => onOpen(base.id),
+                onClick: event => {
+                  event.stopPropagation()
+                  onOpen(base.id)
+                },
               },
                 h('div', { className: 'cwkb-kb-card-head' },
                   h('span', { className: 'cwkb-kb-icon-tile' }, h(FolderIcon, { size: 18 })),
                   h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
                 ),
-                h('div', { className: 'cwkb-kb-desc' }, base.description || t('kb.noDescription')),
-                (base.embeddingModelId ?? '') === ''
-                  ? h('div', { className: 'cwkb-kb-warn' }, t('kb.modelMissingShort'))
-                  : null,
-                h('div', { className: 'cwkb-kb-meta' },
-                  h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
-                  h('span', { className: 'cwkb-panel-spacer' }),
-                  h(CapabilityBadges, { base, t }),
-                ),
+                h('div', {
+                  className: 'cwkb-kb-desc',
+                  'data-empty': base.description ? 'false' : 'true',
+                }, base.description || t('kb.noDescription')),
+              ),
+              // The warning sits between the description and the facts, and it is a
+              // sibling of the card's button rather than a child of it: a button
+              // inside a button is invalid, and the repair has to be clickable
+              // without opening the base. The card itself carries the click, so the
+              // whole card still opens.
+              (base.embeddingModelId ?? '') === ''
+                ? h('div', { className: 'cwkb-kb-warn' },
+                  h(Icon, { name: 'triangleAlert', size: 14 }),
+                  h('span', null, t('kb.modelMissingShort')),
+                  onRepair
+                    ? h('button', {
+                      type: 'button',
+                      className: 'cwkb-panel-button',
+                      disabled: repairing === true,
+                      onClick: event => {
+                        event.stopPropagation()
+                        onRepair(base)
+                      },
+                    }, repairing === true ? t('common.loading') : t('kb.repair'))
+                    : null,
+                )
+                : null,
+              h('div', { className: 'cwkb-kb-meta' },
+                h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
+                h('span', { className: 'cwkb-panel-spacer' }),
+                h('span', { className: 'cwkb-kb-ops' }, h(CapabilityBadges, { base, t })),
               ),
               h('button', {
                 type: 'button',
@@ -5653,6 +6220,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'cwkb-foot-meter' },
           h('span', { className: 'cwkb-foot-meter-fill', style: { width: `${percent.toFixed(1)}%` } })),
         h('span', { className: 'cwkb-foot-value' }, `${formatSize(used)} / ${formatSize(quota)}`),
+        h('span', { className: 'cwkb-foot-percent' }, `${percent < 1 && percent > 0 ? '<1' : percent.toFixed(0)}%`),
         h('span', { className: 'cwkb-panel-spacer' }),
         account.tenantName ? h('span', { className: 'cwkb-hint' }, account.tenantName) : null)
     }
@@ -5661,21 +6229,21 @@ window.__ModuleLoader__.load({
     function PanelTabs(props) {
       const { tab, onTab, t } = props
       const tabs = [
-        ['docs', t('tab.docs')],
-        ['wiki', t('tab.wiki')],
-        ['graph', t('tab.graph')],
-        ['gallery', t('tab.gallery')],
-        ['search', t('tab.search')],
+        ['docs', t('tab.docs'), 'fileText'],
+        ['wiki', t('tab.wiki'), 'book'],
+        ['graph', t('tab.graph'), 'network'],
+        ['gallery', t('tab.gallery'), 'image'],
+        ['search', t('tab.search'), 'search'],
       ]
       return h('div', { className: 'cwkb-tabs', role: 'tablist' },
-        tabs.map(([id, label]) => h('button', {
+        tabs.map(([id, label, icon]) => h('button', {
           key: id,
           type: 'button',
           role: 'tab',
           className: 'cwkb-tab',
           'aria-selected': tab === id ? 'true' : 'false',
           onClick: () => onTab(id),
-        }, label)),
+        }, h(Icon, { name: icon, size: 15 }), label)),
       )
     }
     
@@ -6919,9 +7487,11 @@ window.__ModuleLoader__.load({
        * document. The repair takes the embedding model the service offers, writes
        * it to the base and rebuilds the index, so the documents that failed
        * earlier are parsed again.
+       * @param {object} target - the knowledge base to repair; the open one by default.
        */
-      const repairBase = async () => {
-        if (repairing || base === null)
+      const repairBase = async (target) => {
+        const subject = target ?? base
+        if (repairing || subject === null)
           return
         setRepairing(true)
         setKbError('')
@@ -6932,12 +7502,12 @@ window.__ModuleLoader__.load({
           if (!embedding)
             throw new Error(t('kb.noEmbeddingModel'))
           await bridgeRead('knowledge-base-update', {
-            knowledgeBaseId: base.id,
-            name: base.name,
-            description: base.description ?? '',
+            knowledgeBaseId: subject.id,
+            name: subject.name,
+            description: subject.description ?? '',
             embeddingModelId: embedding.id,
           })
-          await bridgeRead('knowledge-base-rebuild', { knowledgeBaseId: base.id })
+          await bridgeRead('knowledge-base-rebuild', { knowledgeBaseId: subject.id })
           setKbNotice(t('kb.modelsRepaired'))
           setRevision(current => current + 1)
         }
@@ -6990,7 +7560,7 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'cwkb-panel-button',
                 disabled: repairing,
-                onClick: repairBase,
+                onClick: () => repairBase(),
               }, repairing ? t('common.loading') : t('kb.modelRepair')))
           : null,
         error
@@ -7010,6 +7580,8 @@ window.__ModuleLoader__.load({
                   setKbTarget(target)
                   setKbAction('manage')
                 },
+                onRepair: repairBase,
+                repairing,
                 t,
               })
             : tab === 'docs'
@@ -7063,7 +7635,11 @@ window.__ModuleLoader__.load({
             t,
           })
           : null,
-        h(UsageFooter, { revision, t }),
+        // The quota belongs to the workspace, so it belongs on the screen that
+        // lists the workspace's knowledge bases. Inside one base it is a fact about
+        // something the user is not looking at, and it cost 40 px of the reading
+        // area on every tab.
+        base === null ? h(UsageFooter, { revision, t }) : null,
       )
     }
     
@@ -7522,19 +8098,35 @@ window.__ModuleLoader__.load({
       white-space: normal;
     }
     .cwkb-page .cwkb-card-desc { margin: 4px 0 0; }
+    /* A section that holds only switches reads as a wall of identical rows, so the
+       switches pair up: two per line on a wide settings window, one on a narrow. */
+    .cwkb-switch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: var(--cwkb-s-2) var(--cwkb-s-5);
+      padding: var(--cwkb-s-3) 0 var(--cwkb-s-2);
+    }
     
     .cwkb-form { padding: 0 var(--cwkb-s-4) var(--cwkb-s-3); }
     
     /* A labelled row: the label is a fixed column so a form of ten rows reads as
-       one table rather than as ten differently indented pairs. */
+       one table rather than as ten differently indented pairs. The row is a form
+       row, not a list row: it must not answer to the pointer, which is what the
+       list row's hover and radius would give it. */
     .cwkb-page .cwkb-row {
       display: grid;
       grid-template-columns: 136px minmax(0, 1fr);
       gap: var(--cwkb-s-3);
       align-items: start;
+      min-height: 0;
       padding: var(--cwkb-s-3) 0;
       border-bottom: 1px solid var(--cwkb-hairline);
+      border-radius: 0;
+      background: none;
+      cursor: default;
+      transition: none;
     }
+    .cwkb-page .cwkb-row:hover { background: none; }
     .cwkb-page .cwkb-row:last-child { border-bottom: 0; }
     .cwkb-page .cwkb-label {
       padding-top: 8px;
@@ -8316,15 +8908,19 @@ window.__ModuleLoader__.load({
                 onChange: event => update('toolPrefix', event.target.value),
               }),
             ),
-            ...TOOL_FIELDS.map(tool => h(SettingsRow, { key: tool.path, id: `cwkb-${tool.path}` },
-              h(SettingsSwitch, {
-                label: tx(tool.key, tool.label),
-                checked: draft[tool.path],
-                disabled: !writable,
-                onChange: (value) => update(tool.path, value),
-              }),
-              h('p', { className: 'cwkb-hint' }, tool.hint),
-            )),
+            // The tool switches are four identical rows with nothing to distinguish
+            // them; in a grid they read as one group of switches instead of a wall.
+            h('div', { className: 'cwkb-switch-grid' },
+              TOOL_FIELDS.map(tool => h('div', { key: tool.path, id: `cwkb-${tool.path}` },
+                h(SettingsSwitch, {
+                  label: tx(tool.key, tool.label),
+                  checked: draft[tool.path],
+                  disabled: !writable,
+                  onChange: (value) => update(tool.path, value),
+                }),
+                h('p', { className: 'cwkb-hint' }, tool.hint),
+              )),
+            ),
           ),
         ),
         h('section', { className: 'cwkb-card' },
@@ -8981,10 +9577,10 @@ window.__ModuleLoader__.load({
       position: fixed;
       z-index: 2400;
       box-sizing: border-box;
-      width: 300px;
+      width: 320px;
       max-height: 60vh;
       overflow: auto;
-      padding: var(--cwkb-s-3) var(--cwkb-s-3) var(--cwkb-s-3);
+      padding: var(--cwkb-s-4);
       border: 1px solid var(--cwkb-line);
       border-radius: var(--cwkb-r-card);
       background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
@@ -9097,11 +9693,23 @@ window.__ModuleLoader__.load({
     
     /** Normalize the scope the host stored for a conversation. */
     function normalizeScope(value) {
-      const mode = value?.mode === 'single' || value?.mode === 'multi' ? value.mode : 'all'
+      const mode = value?.mode === 'off' || value?.mode === 'single' || value?.mode === 'multi' ? value.mode : 'all'
       const ids = Array.isArray(value?.knowledgeBaseIds)
-        ? value.knowledgeBaseIds.filter(id => typeof id === 'string' && id.trim() !== '')
+        ? [...new Set(value.knowledgeBaseIds
+          .filter(id => typeof id === 'string')
+          .map(id => id.trim())
+          .filter(id => id !== ''))]
         : []
-      return { mode, knowledgeBaseIds: mode === 'all' ? [] : ids }
+      if (mode === 'all')
+        return { mode: 'all', knowledgeBaseIds: [] }
+      // The host turns a selection that names nothing into retrieval off, so the
+      // picker has to read that back the same way. Anything else would show every
+      // knowledge base as ticked while the tools refuse to search any of them.
+      if (mode === 'off' || ids.length === 0)
+        return { mode: 'off', knowledgeBaseIds: [] }
+      if (mode === 'single')
+        return { mode: 'single', knowledgeBaseIds: [ids[0]] }
+      return { mode: 'multi', knowledgeBaseIds: ids }
     }
     
     /**
@@ -9249,7 +9857,7 @@ window.__ModuleLoader__.load({
         const gap = 8
         const measured = panel.getBoundingClientRect()
         const height = measured.height
-        const width = measured.width || 300
+        const width = measured.width || 320
         const below = window.innerHeight - trigger.bottom - gap
         const above = trigger.top - gap
         const top = below >= height || below >= above
@@ -9299,7 +9907,7 @@ window.__ModuleLoader__.load({
         const rect = triggerRef.current?.getBoundingClientRect?.()
         if (!rect)
           return
-        const width = 300
+        const width = 320
         const viewport = typeof window !== 'undefined' ? window.innerWidth : rect.left + width
         setPosition({
           left: Math.max(8, Math.min(rect.left, viewport - width - 8)),
@@ -9399,7 +10007,7 @@ window.__ModuleLoader__.load({
             },
           }),
           h('span', { className: 'cwkb-scope-name' }, base?.name || id),
-          h('span', { className: 'cwkb-scope-count' }, String(base?.knowledgeCount ?? 0)),
+          h('span', { className: 'cwkb-scope-count' }, tx('kb.documents', '{count} 个文档', { count: base?.knowledgeCount ?? 0 })),
         )
       }
     

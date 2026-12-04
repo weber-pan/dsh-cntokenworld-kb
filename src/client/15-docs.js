@@ -7,13 +7,22 @@
  * documents can be picked at once for the bulk operations.
  */
 
-/** The parse status of a document, as a coloured pill. */
+/**
+ * The parse status of a document, as a dot and a word.
+ *
+ * The dot carries the colour and the word carries the meaning, so a list of
+ * statuses is readable without relying on hue alone — and a row of tinted
+ * pills, which is what this was, makes a document list look like a row of
+ * traffic lights.
+ * @param {object} props - `status` as the service reports it, `t` the locale.
+ * @returns {object|null} the rendered status, or nothing when there is none.
+ */
 function StatusBadge(props) {
   const { status, t } = props
   const key = String(status ?? '').toLowerCase()
   if (key === '')
     return null
-  return h('span', { className: 'cwkb-badge', 'data-tone': statusTone(key) }, t(`docs.status.${key}`))
+  return h('span', { className: 'cwkb-status', 'data-tone': statusTone(key) }, t(`docs.status.${key}`))
 }
 
 /** One entry of a row menu or of the bulk action bar. */
@@ -139,6 +148,8 @@ function DocsTab(props) {
   const [sortBy, setSortBy] = useState('updated_at')
   const [sortOrder, setSortOrder] = useState('desc')
   const [view, setView] = useState('list')
+  /** Whether the filter panel is open; the filters are behind it by default. */
+  const [filtersOpen, setFiltersOpen] = useState(false)
   /** The documents the user picked for a bulk operation. */
   const [selected, setSelected] = useState([])
   /** The row whose action menu is open. */
@@ -901,10 +912,17 @@ function DocsTab(props) {
 
   const list = documents ?? []
   const filtersActive = folderPath !== '' || tagId !== '' || parseStatus !== ''
+  const activeFilterCount = [folderPath, tagId, parseStatus].filter(value => value !== '').length
 
-  /** The filter row above the list. */
+  /** One labelled filter row: the label is a caption, never a placeholder. */
+  const filterRow = (label, control) => h('div', { className: 'cwkb-filter-row' },
+    h('label', null, label),
+    control,
+  )
+
+  /** The filters, behind the toggle. */
   const filterBar = h('div', { className: 'cwkb-filters' },
-    h('select', {
+    filterRow(t('docs.filter.folder'), h('select', {
       className: 'cwkb-panel-select',
       value: folderPath,
       'aria-label': t('docs.filter.folder'),
@@ -912,30 +930,30 @@ function DocsTab(props) {
     },
     h('option', { value: '' }, t('docs.filter.root')),
     folders.map(folder => h('option', { key: folder.path, value: folder.path }, `${folder.name} (${folder.documentCount})`)),
-    ),
-    h('select', {
+    )),
+    filterRow(t('docs.filter.tag'), h('select', {
       className: 'cwkb-panel-select',
       value: tagId,
       'aria-label': t('docs.filter.tag'),
       onChange: event => setTagId(event.target.value),
     },
-    h('option', { value: '' }, t('docs.filter.tag')),
+    h('option', { value: '' }, t('docs.filter.all')),
     tags.map(tag => h('option', { key: tag.id, value: tag.id }, `${tag.name} (${tag.knowledgeCount})`)),
-    ),
-    h('select', {
+    )),
+    filterRow(t('docs.filter.status'), h('select', {
       className: 'cwkb-panel-select',
       value: parseStatus,
       'aria-label': t('docs.filter.status'),
       onChange: event => setParseStatus(event.target.value),
     },
-    h('option', { value: '' }, t('docs.filter.status')),
+    h('option', { value: '' }, t('docs.filter.all')),
     h('option', { value: 'completed' }, t('docs.status.completed')),
     h('option', { value: 'processing' }, t('docs.status.processing')),
     h('option', { value: 'pending' }, t('docs.status.pending')),
     h('option', { value: 'failed' }, t('docs.status.failed')),
     h('option', { value: 'cancelled' }, t('docs.status.cancelled')),
-    ),
-    h('select', {
+    )),
+    filterRow(t('docs.sort'), h('select', {
       className: 'cwkb-panel-select',
       value: sortBy,
       'aria-label': t('docs.sort'),
@@ -944,55 +962,86 @@ function DocsTab(props) {
     h('option', { value: 'updated_at' }, t('docs.sort.updated')),
     h('option', { value: 'created_at' }, t('docs.sort.created')),
     h('option', { value: 'file_name' }, t('docs.sort.name')),
-    ),
-  )
-
-  /* The tools are not filters: they change how the list is arranged rather than
-     what it contains, so they sit with the count and the primary action instead
-     of taking a row of their own. */
-  const toolButtons = [
-    h('button', {
-      key: 'order',
-      type: 'button',
-      className: 'cwkb-panel-button cwkb-panel-button-icon',
-      title: sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
-      'aria-label': sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
-      onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
-    }, h(Icon, { name: 'arrowDownUp', size: 15 })),
+    )),
     filtersActive
       ? h('button', {
-        key: 'clear',
         type: 'button',
-        className: 'cwkb-panel-button',
+        className: 'cwkb-panel-button cwkb-panel-button-ghost',
         onClick: () => {
           setFolderPath('')
           setTagId('')
           setParseStatus('')
         },
-      }, t('docs.filter.all'))
+      }, t('docs.filter.clear'))
       : null,
+    // Folder management belongs with the folder filter: it is what the filter
+    // reads, and putting it in the toolbar cost the row its width and pushed
+    // the primary action onto a second line.
+    h('div', { className: 'cwkb-filter-foot' },
+      h('span', { className: 'cwkb-hint' }, t('docs.folders.hint')),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button',
+        onClick: () => {
+          setFolderFrom('')
+          setFolderTo('')
+          setModal('folders')
+        },
+      }, h(Icon, { name: 'folder', size: 15 }), t('docs.folders.manage')),
+    ),
+  )
+
+  /* The tools are not filters: they change how the list is arranged rather than
+     what it contains, so they sit with the count and the primary action instead
+     of taking a row of their own. Every one of them carries a word or an icon
+     that names it — an icon alone is a guess, and "is this a folder or a view?"
+     is the question the old toolbar made the user ask twice. */
+  const toolButtons = [
+    h('button', {
+      key: 'filters',
+      type: 'button',
+      className: 'cwkb-filter-toggle',
+      'aria-expanded': filtersOpen ? 'true' : 'false',
+      'data-active': filtersActive ? 'true' : 'false',
+      onClick: () => setFiltersOpen(value => !value),
+    },
+    h(Icon, { name: 'sliders', size: 14 }),
+    t('docs.filter.toggle'),
+    filtersActive ? h('span', { key: 'n', className: 'cwkb-count' }, String(activeFilterCount)) : null,
+    h(Icon, { key: 'c', name: 'chevronDown', size: 13, className: 'cwkb-chevron' }),
+    ),
     h('span', { key: 'gap', className: 'cwkb-panel-spacer' }),
     h('button', {
-      key: 'folders',
+      key: 'order',
       type: 'button',
       className: 'cwkb-panel-button cwkb-panel-button-icon',
-      title: t('docs.folders.manage'),
-      'aria-label': t('docs.folders.manage'),
-      onClick: () => {
-        setFolderFrom('')
-        setFolderTo('')
-        setModal('folders')
-      },
-    }, h(Icon, { name: 'folder', size: 15 })),
-    h('button', {
+      title: `${t('docs.sort')}: ${sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc')}`,
+      'aria-label': `${t('docs.sort')}: ${sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc')}`,
+      onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
+    }, h(Icon, { name: sortOrder === 'desc' ? 'arrowDownUp' : 'chevronUp', size: 15 })),
+    h('div', {
       key: 'view',
+      className: 'cwkb-seg',
+      role: 'group',
+      'aria-label': t('docs.view.list'),
+    },
+    h('button', {
       type: 'button',
-      className: 'cwkb-panel-button cwkb-panel-button-icon',
+      className: 'cwkb-seg-item',
+      'aria-pressed': view === 'list' ? 'true' : 'false',
+      title: t('docs.view.list'),
+      'aria-label': t('docs.view.list'),
+      onClick: () => setView('list'),
+    }, h(Icon, { name: 'list', size: 14 })),
+    h('button', {
+      type: 'button',
+      className: 'cwkb-seg-item',
       'aria-pressed': view === 'grid' ? 'true' : 'false',
       title: t('docs.view.grid'),
       'aria-label': t('docs.view.grid'),
-      onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
-    }, h(Icon, { name: view === 'grid' ? 'list' : 'grid', size: 15 })),
+      onClick: () => setView('grid'),
+    }, h(Icon, { name: 'grid', size: 14 })),
+    ),
   ]
 
   /** The action menu of one row. */
@@ -1070,7 +1119,7 @@ function DocsTab(props) {
     'aria-selected': detail?.document?.id === item.id ? 'true' : 'false',
     onClick: () => open(item),
   },
-  h(FileIcon, { fileType: item.fileType }),
+  h(TypeTile, { fileType: item.fileType }),
   h('span', { className: 'cwkb-row-main' },
     h('span', { className: 'cwkb-row-title', title: item.title || item.fileName || '' }, item.title || item.fileName || '—'),
     h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
@@ -1079,7 +1128,7 @@ function DocsTab(props) {
       : null,
     h('span', { className: 'cwkb-row-tags' },
       (item.tags ?? []).map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)),
-      item.folderPath ? h('span', { className: 'cwkb-chip' }, item.folderPath) : null,
+      item.folderPath ? h('span', { className: 'cwkb-row-folder', title: item.folderPath }, item.folderPath) : null,
     ),
   ),
   ),
@@ -1103,7 +1152,7 @@ function DocsTab(props) {
     'data-selected': selected.includes(item.id) ? 'true' : 'false',
   },
   h('div', { className: 'cwkb-card-head' },
-    h(FileIcon, { fileType: item.fileType }),
+    h(TypeTile, { fileType: item.fileType }),
     h(StatusBadge, { status: item.parseStatus, t }),
   ),
   h('button', {
@@ -1135,9 +1184,14 @@ function DocsTab(props) {
 
   return h('div', { className: 'cwkb-panel-body' },
     h('div', { className: 'cwkb-list-pane' },
+      // Two deliberate rows rather than one that wraps: the count and the
+      // primary action own the first, the list-shaping tools own the second.
+      // A single row of six controls in a 300–420 px column wraps at whatever
+      // width the window happens to be, which is how the primary action ended up
+      // alone on a line of its own.
       h('div', { className: 'cwkb-list-head' },
         h('span', null, t('common.total', { count: total })),
-        toolButtons,
+        h('span', { className: 'cwkb-panel-spacer' }),
         h('div', { className: 'cwkb-add' },
           h('button', {
             type: 'button',
@@ -1179,9 +1233,9 @@ function DocsTab(props) {
             : null,
         ),
       ),
-      filterBar,
-      failedNotice,
-      selected.length > 0
+      h('div', { className: 'cwkb-list-tools' }, toolButtons),
+      filtersOpen ? h('div', { className: 'cwkb-filter-panel' }, filterBar) : null,
+      failedNotice,      selected.length > 0
         ? h('div', { className: 'cwkb-bulk' },
           h('span', null, t('docs.selected', { count: selected.length })),
           h('span', { className: 'cwkb-panel-spacer' }),
@@ -1271,16 +1325,26 @@ function DocsTab(props) {
       detail && !detailLoading
         ? h('div', { className: 'cwkb-detail-scroll' },
           h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
-            h(FileIcon, { fileType: detail.document.fileType }),
+            h(TypeTile, { fileType: detail.document.fileType, large: true }),
             h('div', { style: { minWidth: 0 } },
               h('h3', { className: 'cwkb-detail-title' }, detail.document.title || detail.document.fileName),
+              h('div', { className: 'cwkb-detail-meta' },
+                h(StatusBadge, { status: detail.document.parseStatus, t }),
+                h('span', null, formatSize(detail.document.fileSize)),
+                h('span', null, formatTime(detail.document.updatedAt)),
+                detail.document.folderPath ? h('span', { className: 'cwkb-row-folder' }, detail.document.folderPath) : null,
+              ),
             ),
             h('div', { className: 'cwkb-detail-actions' },
               detail.document.filePath
-                ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, t('common.download'))
+                ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, h(Icon, { name: 'download', size: 15 }), t('common.download'))
                 : null,
             ),
           ),
+          (detail.document.tags ?? []).length > 0
+            ? h('div', { className: 'cwkb-chips', style: { padding: '0 0 12px' } },
+              detail.document.tags.map(tag => h('span', { key: tag.id, className: 'cwkb-chip cwkb-chip-tag' }, tag.name)))
+            : null,
           h('div', { className: 'cwkb-tabs cwkb-detail-tabs', role: 'tablist' },
             h('button', {
               type: 'button',
@@ -1288,14 +1352,14 @@ function DocsTab(props) {
               className: 'cwkb-tab',
               'aria-selected': detailTab === 'preview' ? 'true' : 'false',
               onClick: () => setDetailTab('preview'),
-            }, t('docs.preview')),
+            }, h(Icon, { name: 'eye', size: 15 }), t('docs.preview')),
             h('button', {
               type: 'button',
               role: 'tab',
               className: 'cwkb-tab',
               'aria-selected': detailTab === 'sourceInfo' ? 'true' : 'false',
               onClick: () => setDetailTab('sourceInfo'),
-            }, t('docs.sourceInfo')),
+            }, h(Icon, { name: 'fileSearch', size: 15 }), t('docs.sourceInfo')),
           ),
           detailTab === 'preview'
             ? h('div', { className: 'cwkb-detail-tab-body' },

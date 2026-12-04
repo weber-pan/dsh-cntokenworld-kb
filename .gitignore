@@ -4,3 +4,4 @@ node_modules/
 .preview/out/
 .preview/cache/
 __pycache__/
+.preview/before/

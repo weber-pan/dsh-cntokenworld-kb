@@ -42,6 +42,15 @@ const DICT = {
     'kb.new': '新建知识库',
     'kb.quota': '空间额度',
     'kb.quotaUnavailable': '暂时读不到额度',
+    'kb.overview.bases': '知识库',
+    'kb.overview.basesHint': '当前凭据可见',
+    'kb.overview.documents': '文档总数',
+    'kb.overview.documentsHint': '全部知识库合计',
+    'kb.overview.unready': '未就绪',
+    'kb.overview.unreadyHint': '缺嵌入模型，文档无法解析',
+    'kb.overview.ready': '就绪',
+    'kb.overview.readyHint': '可以正常检索',
+    'kb.repair': '修复',
     'kb.newTitle': '新建知识库',
     'kb.editTitle': '管理知识库',
     'kb.name': '名称',
@@ -168,6 +177,11 @@ const DICT = {
     'docs.filter.tag': '标签',
     'docs.filter.status': '状态',
     'docs.filter.all': '全部',
+    'docs.filter.toggle': '筛选',
+    'docs.filter.active': '已选 {count} 项',
+    'docs.filter.clear': '清空筛选',
+    'docs.facts': '文件属性',
+    'docs.order.label': '排序方向',
     'docs.filter.root': '根目录',
     'docs.sort': '排序',
     'docs.sort.updated': '更新时间',
@@ -503,6 +517,15 @@ const DICT = {
     'kb.documents': '{count} documents',
     'kb.quota': 'Storage',
     'kb.quotaUnavailable': 'Quota unavailable',
+    'kb.overview.bases': 'Knowledge bases',
+    'kb.overview.basesHint': 'visible to this credential',
+    'kb.overview.documents': 'Documents',
+    'kb.overview.documentsHint': 'across every base',
+    'kb.overview.unready': 'Not ready',
+    'kb.overview.unreadyHint': 'no embedding model, parsing blocked',
+    'kb.overview.ready': 'Ready',
+    'kb.overview.readyHint': 'searchable',
+    'kb.repair': 'Repair',
     'kb.open': 'Open',
     'kb.cap.wiki': 'Wiki',
     'kb.cap.graph': 'Graph',
@@ -636,6 +659,11 @@ const DICT = {
     'docs.filter.tag': 'Tag',
     'docs.filter.status': 'Status',
     'docs.filter.all': 'All',
+    'docs.filter.toggle': 'Filter',
+    'docs.filter.active': '{count} active',
+    'docs.filter.clear': 'Clear filters',
+    'docs.facts': 'File facts',
+    'docs.order.label': 'Sort direction',
     'docs.filter.root': 'Root folder',
     'docs.sort': 'Sort',
     'docs.sort.updated': 'Updated',
@@ -1250,6 +1278,28 @@ function fileBadge(fileType) {
 /** The lower-case extension of a file, without the dot. */
 function fileExtension(fileType) {
   return String(fileType ?? '').toLowerCase().replace(/^\./, '')
+}
+
+/**
+ * The colour family of a document, which is the `data-family` of its type tile.
+ *
+ * The kinds are the ones the preview and the icons already understand; the
+ * families are the smaller set a tile is tinted with, so a spreadsheet and a
+ * CSV are the same green rather than two near-identical greens.
+ * @param {string} fileType - the type as the service reports it.
+ * @returns {string} the family name.
+ */
+function fileFamily(fileType) {
+  const kind = fileKind(fileType)
+  if (kind === 'slides')
+    return 'slide'
+  if (kind === 'video')
+    return 'audio'
+  if (['doc', 'pdf', 'sheet', 'text', 'image', 'audio'].includes(kind))
+    return kind
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(fileExtension(fileType)))
+    return 'archive'
+  return 'other'
 }
 
 /** The wiki page types the panel knows, in the order the filters show them. */
