@@ -1995,7 +1995,11 @@ window.__ModuleLoader__.load({
     .cwkb-kb-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      grid-auto-rows: 1fr;
+      /* Rows size to their content. 1fr made the single row of a two-base library
+         stretch to the whole pane, leaving a card 900px tall with its facts pinned
+         to the bottom. Cards in one row still share a height: grid items stretch
+         to their row by default. */
+      grid-auto-rows: max-content;
       align-content: start;
       gap: var(--cwkb-s-3);
       flex: 1 1 auto;
@@ -2507,6 +2511,15 @@ window.__ModuleLoader__.load({
      * 8. Search
      * ------------------------------------------------------------------ */
     .cwkb-search-bar { display: flex; align-items: center; gap: var(--cwkb-s-2); padding: var(--cwkb-s-4) var(--cwkb-s-4) var(--cwkb-s-2); }
+    /* The search view is a column: the bar and the hint on top, the hits scrolling
+       underneath. Without this the panel body lays them out in a row, so the bar
+       stretches to the full height and centres its input in the middle of the pane
+       while the hint sits beside it. */
+    .cwkb-search-view { flex-direction: column; }
+    .cwkb-search-view > .cwkb-search-bar { flex: none; }
+    .cwkb-search-view > .cwkb-hint { flex: none; margin: 0; padding: 0 var(--cwkb-s-4) var(--cwkb-s-2); }
+    .cwkb-search-view > .cwkb-notice { flex: none; margin: 0 var(--cwkb-s-4) var(--cwkb-s-2); }
+    .cwkb-search-view > .cwkb-hit-list { flex: 1 1 auto; min-height: 0; }
     .cwkb-hit-count { padding: 0 var(--cwkb-s-4) var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
     .cwkb-hit-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); padding: 0 var(--cwkb-s-4) var(--cwkb-s-4); overflow-y: auto; }
     .cwkb-hit {
@@ -2529,10 +2542,15 @@ window.__ModuleLoader__.load({
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 3;
       overflow: hidden;
+      /* The snippet is a <pre>: without wrapping it runs past the card edge. */
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
       color: var(--cwkb-text-2);
       font-size: var(--cwkb-fs-ui);
       line-height: var(--cwkb-lh-ui);
     }
+    /* The action is a button, not a row of the card: it keeps its own width. */
+    .cwkb-hit > .cwkb-panel-button { align-self: flex-start; }
     
     /* ------------------------------------------------------------------ *
      * 9. Upload dialog and progress card
@@ -6477,7 +6495,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
                 h('div', { style: { minWidth: 0 } },
                   h('h3', { className: 'cwkb-detail-title' }, selected.title || selected.slug),
-                  h('div', { className: 'cwkb-row-meta' }, [wikiTypeLabel(t, selected.pageType), selected.slug].filter(Boolean).join(' · ')),
+                  h('div', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, selected.pageType)),
                 ),
                 h('div', { className: 'cwkb-detail-actions' },
                   h('button', {
@@ -7057,7 +7075,7 @@ window.__ModuleLoader__.load({
             onClick: () => simApi.current?.reheat?.(),
           }, t('graph.relayout')),
           h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
-            `${t('graph.nodes', { count: shown.length })} ﾷ ${t('graph.edges', { count: shownEdges.length })}`),
+            `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
         ),
         error
           ? h(Notice, { kind: 'error' }, error)
@@ -7068,7 +7086,7 @@ window.__ModuleLoader__.load({
         entity
           ? h('div', { className: 'cwkb-list-scroll', style: { maxHeight: '180px', borderBottom: '.5px solid var(--dsw-alias-border-l2)' } },
             h('div', { className: 'cwkb-section-title' }, t('graph.nodes', { count: (entity.entities ?? []).length })),
-            (entity.entities ?? []).map(item => h('div', { key: item.id, className: 'cwkb-row-meta' }, `${item.name} · ${item.knowledge_id ?? ''}`)),
+            (entity.entities ?? []).map(item => h('div', { key: item.id, className: 'cwkb-row-meta' }, item.name)),
           )
           : null,
         loading
@@ -7992,7 +8010,7 @@ window.__ModuleLoader__.load({
           })
       }
     
-      return h('div', { className: 'cwkb-panel-body cwkb-panel-body-single' },
+      return h('div', { className: 'cwkb-panel-body cwkb-panel-body-single cwkb-search-view' },
         h('div', { className: 'cwkb-search-bar' },
           h('input', {
             className: 'cwkb-panel-search cwkb-panel-search-wide',

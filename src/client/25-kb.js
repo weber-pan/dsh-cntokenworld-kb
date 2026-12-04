@@ -346,7 +346,7 @@ function SearchTab(props) {
       })
   }
 
-  return h('div', { className: 'cwkb-panel-body cwkb-panel-body-single' },
+  return h('div', { className: 'cwkb-panel-body cwkb-panel-body-single cwkb-search-view' },
     h('div', { className: 'cwkb-search-bar' },
       h('input', {
         className: 'cwkb-panel-search cwkb-panel-search-wide',
