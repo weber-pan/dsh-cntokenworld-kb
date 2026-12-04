@@ -93,10 +93,10 @@ const DICT = {
     'docs.hint': '点击文件可预览原文件内容',
     'docs.summary': '摘要',
     'docs.preview': '文件预览',
-    'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「源信息」查看服务端解析出的内容',
+    'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「解析内容」查看服务端解析出的内容',
     'docs.content': '解析内容',
     'docs.info': '文件信息',
-    'docs.sourceInfo': '源信息',
+    'docs.sourceInfo': '解析内容',
     'docs.size': '大小',
     'docs.type': '类型',
     'docs.status': '解析状态',
@@ -116,7 +116,7 @@ const DICT = {
     'docs.uploading': '正在上传 {current}/{total}：{name}',
     'docs.uploaded': '已上传 {count} 个文件',
     'docs.uploadFailed': '上传失败：{name} — {reason}',
-    'docs.failedNotice': '有 {count} 个文档解析失败：',
+    'docs.failedNotice': '有 {count} 个文档解析失败',
     'docs.failedRetry': '重新解析',
     'docs.tooLarge': '文件超过 50 MB，无法上传',
     'docs.urlTitle': '导入网页',
@@ -233,6 +233,8 @@ const DICT = {
     'wiki.links': '链接',
     'wiki.orphans': '孤立页面',
     'wiki.empty': '这个知识库里还没有 Wiki 页面',
+    'wiki.disabled': '这个知识库没有开启 Wiki',
+    'wiki.disabledHint': 'Wiki 由服务按知识库配置生成。请在知识库设置里打开 Wiki 生成，再重新解析文档。',
     'wiki.noSelection': '在左侧选择一个页面查看内容',
     'wiki.backToIndex': '返回索引',
     'wiki.edit': '编辑页面',
@@ -275,6 +277,7 @@ const DICT = {
     'graph.entityGraph': '加载实体图谱',
     'graph.disabled': '该知识库没有开启知识图谱',
     'graph.empty': '这个知识库里没有可展示的图谱数据',
+    'graph.disabledHint': '图谱来自 Wiki 页面之间的链接。请先在知识库设置里打开 Wiki 生成，再重新解析文档。',
     'graph.nodes': '{count} 个节点',
     'graph.edges': '{count} 条关系',
     'graph.legend.index': '索引',
@@ -555,10 +558,10 @@ const DICT = {
     'docs.hint': 'Click a file to preview it',
     'docs.summary': 'Summary',
     'docs.preview': 'File preview',
-    'docs.noNativePreview': 'The browser cannot render this format; switch to "Source info" to see the content parsed by the service',
+    'docs.noNativePreview': 'The browser cannot render this format; switch to "Parsed content" to see what the service extracted',
     'docs.content': 'Parsed content',
     'docs.info': 'File info',
-    'docs.sourceInfo': 'Source info',
+    'docs.sourceInfo': 'Parsed content',
     'docs.size': 'Size',
     'docs.type': 'Type',
     'docs.status': 'Parse status',
@@ -578,7 +581,7 @@ const DICT = {
     'docs.uploading': 'Uploading {current}/{total}: {name}',
     'docs.uploaded': '{count} file(s) uploaded',
     'docs.uploadFailed': 'Upload failed: {name} — {reason}',
-    'docs.failedNotice': '{count} document(s) failed to parse: ',
+    'docs.failedNotice': '{count} document(s) failed to parse',
     'docs.failedRetry': 'Parse again',
     'docs.tooLarge': 'The file is larger than 50 MB and cannot be uploaded',
     'docs.urlTitle': 'Import a web page',
@@ -695,6 +698,8 @@ const DICT = {
     'wiki.links': 'Links',
     'wiki.orphans': 'Orphan pages',
     'wiki.empty': 'This knowledge base has no wiki pages yet',
+    'wiki.disabled': 'Wiki is off for this knowledge base',
+    'wiki.disabledHint': 'The service builds wiki pages per knowledge base. Turn wiki generation on in the knowledge base settings, then parse the documents again.',
     'wiki.noSelection': 'Pick a page on the left to read it',
     'wiki.backToIndex': 'Back to the index',
     'wiki.edit': 'Edit the page',
@@ -737,6 +742,7 @@ const DICT = {
     'graph.entityGraph': 'Load the entity graph',
     'graph.disabled': 'This knowledge base has no knowledge graph',
     'graph.empty': 'This knowledge base has no graph data to show',
+    'graph.disabledHint': 'The graph comes from the links between wiki pages. Turn wiki generation on in the knowledge base settings, then parse the documents again.',
     'graph.nodes': '{count} nodes',
     'graph.edges': '{count} relations',
     'graph.legend.index': 'Index',
@@ -1146,6 +1152,20 @@ function formatTimeShort(value) {
   const clock = `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`
   const year = parsed.getFullYear()
   return year === new Date().getFullYear() ? `${day} ${clock}` : `${year}-${day}`
+}
+
+/**
+ * Whether a bridge failure says the service has a feature switched off for
+ * this knowledge base, rather than something having gone wrong.
+ *
+ * The service answers an unconfigured feature with HTTP 400 and error code
+ * 1000, so a raw red banner would read as a bug when the real answer is "turn
+ * the feature on". Those states get their own explanation instead.
+ * @param {string} message - the failure text the bridge produced.
+ * @returns {boolean} true when the feature is simply not enabled.
+ */
+function featureDisabled(message) {
+  return /not enabled for this knowledge base|error code:\s*1000\b/i.test(String(message ?? ''))
 }
 
 /** The human label of a document's parse status. */

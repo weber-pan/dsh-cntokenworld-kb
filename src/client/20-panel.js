@@ -496,15 +496,23 @@ function WikiTab(props) {
 
   const list = pages ?? []
   const counters = stats?.pages_by_type ?? {}
+  // An unconfigured feature is not a failure to report in red: the service says
+  // so in plain words, and the tab says what would turn it on.
+  if (featureDisabled(error))
+    return h('div', { className: 'cwkb-panel-body' },
+      h(EmptyState, {
+        kind: 'document',
+        title: t('wiki.disabled'),
+        hint: t('wiki.disabledHint'),
+      }),
+    )
   return h('div', { className: 'cwkb-panel-body' },
-    h('div', { className: 'cwkb-list-pane cwkb-list-pane-wide' },
+    h('div', { className: 'cwkb-list-pane' },
       h('div', { className: 'cwkb-list-head' },
         h('span', null, t('common.total', { count: total })),
         stats?.total_links
-          ? h('span', { style: { marginLeft: 'auto' } }, `${stats.total_links} ${t('wiki.links')}`)
+          ? h('span', null, `${stats.total_links} ${t('wiki.links')}`)
           : null,
-      ),
-      h('div', { className: 'cwkb-list-tools' },
         h('span', { className: 'cwkb-panel-spacer' }),
         h('button', {
           type: 'button',
@@ -513,7 +521,7 @@ function WikiTab(props) {
         }, t('wiki.lint')),
         h('button', {
           type: 'button',
-          className: 'cwkb-panel-button',
+          className: 'cwkb-panel-button cwkb-panel-button-primary',
           onClick: () => setDialog('editor'),
         }, t('wiki.new')),
       ),
@@ -580,7 +588,7 @@ function WikiTab(props) {
               }, t('wiki.edit')),
               h('button', {
                 type: 'button',
-                className: 'cwkb-panel-button cwkb-panel-button-danger',
+                className: 'cwkb-panel-button cwkb-panel-button-danger cwkb-panel-button-danger-quiet',
                 onClick: () => setDialog('delete'),
               }, t('wiki.delete')),
               h('button', {
@@ -1114,6 +1122,16 @@ function GraphTab(props) {
     const slugs = new Set(shown.map(node => node.slug))
     return edges.filter(edge => slugs.has(edge.source) && slugs.has(edge.target))
   }, [edges, shown])
+  // Without wiki pages there is no graph to lay out, and a red banner plus an
+  // empty canvas would read as two different problems. One explanation only.
+  if (featureDisabled(error))
+    return h('div', { className: 'cwkb-detail-pane', style: { flex: '1 1 auto' } },
+      h(EmptyState, {
+        kind: 'network',
+        title: t('graph.disabled'),
+        hint: t('graph.disabledHint'),
+      }),
+    )
   return h('div', { className: 'cwkb-detail-pane', style: { flex: '1 1 auto' } },
     h('div', { className: 'cwkb-graph-toolbar' },
       h('input', {

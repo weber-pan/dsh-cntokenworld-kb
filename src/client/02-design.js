@@ -217,6 +217,18 @@ body {
 }
 .cwkb-panel-button-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--cwkb-error) 86%, #000); border-color: transparent; }
 
+/* A destructive action sitting in a toolbar beside ordinary ones: the solid red
+   belongs to the dialog that confirms it, not to the button that opens it. */
+.cwkb-panel-button-danger-quiet {
+  border-color: color-mix(in srgb, var(--cwkb-error) 34%, transparent);
+  background: transparent;
+  color: var(--cwkb-error);
+}
+.cwkb-panel-button-danger-quiet:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--cwkb-error) 46%, transparent);
+  background: color-mix(in srgb, var(--cwkb-error) 10%, transparent);
+}
+
 /* The quiet rank: no border until it is hovered, so a toolbar of these does
    not read as a row of boxes. */
 .cwkb-panel-button-ghost,

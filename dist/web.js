@@ -377,10 +377,10 @@ window.__ModuleLoader__.load({
         'docs.hint': '点击文件可预览原文件内容',
         'docs.summary': '摘要',
         'docs.preview': '文件预览',
-        'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「源信息」查看服务端解析出的内容',
+        'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「解析内容」查看服务端解析出的内容',
         'docs.content': '解析内容',
         'docs.info': '文件信息',
-        'docs.sourceInfo': '源信息',
+        'docs.sourceInfo': '解析内容',
         'docs.size': '大小',
         'docs.type': '类型',
         'docs.status': '解析状态',
@@ -400,7 +400,7 @@ window.__ModuleLoader__.load({
         'docs.uploading': '正在上传 {current}/{total}：{name}',
         'docs.uploaded': '已上传 {count} 个文件',
         'docs.uploadFailed': '上传失败：{name} — {reason}',
-        'docs.failedNotice': '有 {count} 个文档解析失败：',
+        'docs.failedNotice': '有 {count} 个文档解析失败',
         'docs.failedRetry': '重新解析',
         'docs.tooLarge': '文件超过 50 MB，无法上传',
         'docs.urlTitle': '导入网页',
@@ -517,6 +517,8 @@ window.__ModuleLoader__.load({
         'wiki.links': '链接',
         'wiki.orphans': '孤立页面',
         'wiki.empty': '这个知识库里还没有 Wiki 页面',
+        'wiki.disabled': '这个知识库没有开启 Wiki',
+        'wiki.disabledHint': 'Wiki 由服务按知识库配置生成。请在知识库设置里打开 Wiki 生成，再重新解析文档。',
         'wiki.noSelection': '在左侧选择一个页面查看内容',
         'wiki.backToIndex': '返回索引',
         'wiki.edit': '编辑页面',
@@ -559,6 +561,7 @@ window.__ModuleLoader__.load({
         'graph.entityGraph': '加载实体图谱',
         'graph.disabled': '该知识库没有开启知识图谱',
         'graph.empty': '这个知识库里没有可展示的图谱数据',
+        'graph.disabledHint': '图谱来自 Wiki 页面之间的链接。请先在知识库设置里打开 Wiki 生成，再重新解析文档。',
         'graph.nodes': '{count} 个节点',
         'graph.edges': '{count} 条关系',
         'graph.legend.index': '索引',
@@ -839,10 +842,10 @@ window.__ModuleLoader__.load({
         'docs.hint': 'Click a file to preview it',
         'docs.summary': 'Summary',
         'docs.preview': 'File preview',
-        'docs.noNativePreview': 'The browser cannot render this format; switch to "Source info" to see the content parsed by the service',
+        'docs.noNativePreview': 'The browser cannot render this format; switch to "Parsed content" to see what the service extracted',
         'docs.content': 'Parsed content',
         'docs.info': 'File info',
-        'docs.sourceInfo': 'Source info',
+        'docs.sourceInfo': 'Parsed content',
         'docs.size': 'Size',
         'docs.type': 'Type',
         'docs.status': 'Parse status',
@@ -862,7 +865,7 @@ window.__ModuleLoader__.load({
         'docs.uploading': 'Uploading {current}/{total}: {name}',
         'docs.uploaded': '{count} file(s) uploaded',
         'docs.uploadFailed': 'Upload failed: {name} — {reason}',
-        'docs.failedNotice': '{count} document(s) failed to parse: ',
+        'docs.failedNotice': '{count} document(s) failed to parse',
         'docs.failedRetry': 'Parse again',
         'docs.tooLarge': 'The file is larger than 50 MB and cannot be uploaded',
         'docs.urlTitle': 'Import a web page',
@@ -979,6 +982,8 @@ window.__ModuleLoader__.load({
         'wiki.links': 'Links',
         'wiki.orphans': 'Orphan pages',
         'wiki.empty': 'This knowledge base has no wiki pages yet',
+        'wiki.disabled': 'Wiki is off for this knowledge base',
+        'wiki.disabledHint': 'The service builds wiki pages per knowledge base. Turn wiki generation on in the knowledge base settings, then parse the documents again.',
         'wiki.noSelection': 'Pick a page on the left to read it',
         'wiki.backToIndex': 'Back to the index',
         'wiki.edit': 'Edit the page',
@@ -1021,6 +1026,7 @@ window.__ModuleLoader__.load({
         'graph.entityGraph': 'Load the entity graph',
         'graph.disabled': 'This knowledge base has no knowledge graph',
         'graph.empty': 'This knowledge base has no graph data to show',
+        'graph.disabledHint': 'The graph comes from the links between wiki pages. Turn wiki generation on in the knowledge base settings, then parse the documents again.',
         'graph.nodes': '{count} nodes',
         'graph.edges': '{count} relations',
         'graph.legend.index': 'Index',
@@ -1432,6 +1438,20 @@ window.__ModuleLoader__.load({
       return year === new Date().getFullYear() ? `${day} ${clock}` : `${year}-${day}`
     }
     
+    /**
+     * Whether a bridge failure says the service has a feature switched off for
+     * this knowledge base, rather than something having gone wrong.
+     *
+     * The service answers an unconfigured feature with HTTP 400 and error code
+     * 1000, so a raw red banner would read as a bug when the real answer is "turn
+     * the feature on". Those states get their own explanation instead.
+     * @param {string} message - the failure text the bridge produced.
+     * @returns {boolean} true when the feature is simply not enabled.
+     */
+    function featureDisabled(message) {
+      return /not enabled for this knowledge base|error code:\s*1000\b/i.test(String(message ?? ''))
+    }
+    
     /** The human label of a document's parse status. */
     function statusLabel(status) {
       const map = {
@@ -1769,29 +1789,48 @@ window.__ModuleLoader__.load({
     /* One pane only: the list takes the whole body instead of sitting beside a
        detail pane that is not there. */
     .cwkb-panel-body-single > .cwkb-list-pane { flex: 1 1 auto; width: auto; border-right: 0; }
+    /* The list pane is a share of the panel, not a fixed 420px: a fixed width
+       crowds the detail pane on a small window and wastes it on a large one. The
+       clamp keeps it wide enough for two filter columns and narrow enough that the
+       preview still reads as the main thing. */
     .cwkb-list-pane {
       display: flex;
       flex-direction: column;
       flex: none;
-      width: 420px;
+      width: clamp(300px, 32%, 420px);
       min-width: 0;
       border-right: 1px solid var(--cwkb-hairline);
     }
     .cwkb-list-pane-wide { width: auto; flex: 1 1 auto; border-right: 0; }
+    /* Count on the left, actions on the right, one line. Stacking them vertically
+       cost a whole row of height for nothing. */
     .cwkb-list-head {
       display: flex;
-      flex-direction: column;
-      gap: var(--cwkb-s-2);
-      padding: var(--cwkb-s-3) var(--cwkb-s-3) var(--cwkb-s-2);
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px var(--cwkb-s-2);
+      min-height: 44px;
+      padding: var(--cwkb-s-2) var(--cwkb-s-3);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
     }
     .cwkb-list-head-row { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+    /* Two columns, not as many as fit: a select label like 更新时间 needs more than
+       the ~90px a third column would leave it. */
     .cwkb-filters {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px var(--cwkb-s-2);
+      padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
       min-width: 0;
     }
     .cwkb-list-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    /* An empty state that is the whole point of a scroll area should sit in the
+       middle of it, not hug the top. The scroll containers are block boxes, so
+       flex on the empty state alone cannot stretch it. */
+    .cwkb-list-scroll > .cwkb-empty,
+    .cwkb-detail-scroll > .cwkb-empty { min-height: 100%; }
     .cwkb-list-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 var(--cwkb-s-2) var(--cwkb-s-3); }
     .cwkb-list-scroll::-webkit-scrollbar,
     .cwkb-detail-scroll::-webkit-scrollbar,
@@ -2181,8 +2220,7 @@ window.__ModuleLoader__.load({
     .cwkb-meta-grid dd { margin: 2px 0 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); overflow-wrap: anywhere; }
     
     .cwkb-preview-image,
-    .cwkb-preview-frame,
-    .cwkb-preview-docx {
+    .cwkb-preview-frame {
       width: 100%;
       border: 1px solid var(--cwkb-hairline);
       border-radius: var(--cwkb-r-card);
@@ -2190,8 +2228,19 @@ window.__ModuleLoader__.load({
     }
     .cwkb-preview-image { display: block; height: auto; }
     .cwkb-preview-frame { height: 60vh; }
-    .cwkb-preview-docx { padding: var(--cwkb-s-5); overflow: auto; }
-    .cwkb-preview-docx-body { max-width: 78ch; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
+    /* docx-preview paints its own grey stage with a 30px gutter and a heavy page
+       shadow. Inside the panel that stage reads as an empty band above the first
+       page, so it is dropped and each page becomes the card instead. */
+    .cwkb-preview-docx { overflow: auto; }
+    .cwkb-preview-docx-body { max-width: none; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
+    .cwkb-preview-docx-body .docx-wrapper { background: transparent; padding: 0; gap: var(--cwkb-s-4); }
+    .cwkb-preview-docx-body .docx-wrapper > section.docx {
+      max-width: 100%;
+      margin: 0;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      box-shadow: none;
+    }
     .cwkb-preview-docx-styles { display: none; }
     
     .cwkb-wiki-heading {
@@ -2744,6 +2793,18 @@ window.__ModuleLoader__.load({
       color: var(--cwkb-on-accent);
     }
     .cwkb-panel-button-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--cwkb-error) 86%, #000); border-color: transparent; }
+    
+    /* A destructive action sitting in a toolbar beside ordinary ones: the solid red
+       belongs to the dialog that confirms it, not to the button that opens it. */
+    .cwkb-panel-button-danger-quiet {
+      border-color: color-mix(in srgb, var(--cwkb-error) 34%, transparent);
+      background: transparent;
+      color: var(--cwkb-error);
+    }
+    .cwkb-panel-button-danger-quiet:hover:not(:disabled) {
+      border-color: color-mix(in srgb, var(--cwkb-error) 46%, transparent);
+      background: color-mix(in srgb, var(--cwkb-error) 10%, transparent);
+    }
     
     /* The quiet rank: no border until it is hovered, so a toolbar of these does
        not read as a row of boxes. */
@@ -4491,9 +4552,11 @@ window.__ModuleLoader__.load({
       )
     
       /* The tools are not filters: they change how the list is arranged rather than
-         what it contains, so they get their own row instead of sharing the grid. */
-      const toolBar = h('div', { className: 'cwkb-list-tools' },
+         what it contains, so they sit with the count and the primary action instead
+         of taking a row of their own. */
+      const toolButtons = [
         h('button', {
+          key: 'order',
           type: 'button',
           className: 'cwkb-panel-button cwkb-panel-button-icon',
           title: sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc'),
@@ -4502,6 +4565,7 @@ window.__ModuleLoader__.load({
         }, h(Icon, { name: 'arrowDownUp', size: 15 })),
         filtersActive
           ? h('button', {
+            key: 'clear',
             type: 'button',
             className: 'cwkb-panel-button',
             onClick: () => {
@@ -4511,8 +4575,9 @@ window.__ModuleLoader__.load({
             },
           }, t('docs.filter.all'))
           : null,
-        h('span', { className: 'cwkb-panel-spacer' }),
+        h('span', { key: 'gap', className: 'cwkb-panel-spacer' }),
         h('button', {
+          key: 'folders',
           type: 'button',
           className: 'cwkb-panel-button cwkb-panel-button-icon',
           title: t('docs.folders.manage'),
@@ -4524,6 +4589,7 @@ window.__ModuleLoader__.load({
           },
         }, h(Icon, { name: 'folder', size: 15 })),
         h('button', {
+          key: 'view',
           type: 'button',
           className: 'cwkb-panel-button cwkb-panel-button-icon',
           'aria-pressed': view === 'grid' ? 'true' : 'false',
@@ -4531,7 +4597,7 @@ window.__ModuleLoader__.load({
           'aria-label': t('docs.view.grid'),
           onClick: () => setView(current => (current === 'grid' ? 'list' : 'grid')),
         }, h(Icon, { name: view === 'grid' ? 'list' : 'grid', size: 15 })),
-      )
+      ]
     
       /** The action menu of one row. */
       const rowMenuOf = item => h('div', { className: 'cwkb-row-menu', onClick: event => event.stopPropagation() },
@@ -4664,7 +4730,7 @@ window.__ModuleLoader__.load({
       const failedNotice = failed.length === 0
         ? null
         : h(Notice, { kind: 'error' },
-            h('span', null, `${t('docs.failedNotice', { count: failed.length })} ${failed[0].errorMessage ?? ''} `),
+            h('span', null, t('docs.failedNotice', { count: failed.length })),
             h('button', {
               type: 'button',
               className: 'cwkb-panel-button',
@@ -4675,7 +4741,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cwkb-list-pane' },
           h('div', { className: 'cwkb-list-head' },
             h('span', null, t('common.total', { count: total })),
-            h('span', { className: 'cwkb-panel-spacer' }),
+            toolButtons,
             h('div', { className: 'cwkb-add' },
               h('button', {
                 type: 'button',
@@ -4718,7 +4784,6 @@ window.__ModuleLoader__.load({
             ),
           ),
           filterBar,
-          toolBar,
           failedNotice,
           selected.length > 0
             ? h('div', { className: 'cwkb-bulk' },
@@ -5743,15 +5808,23 @@ window.__ModuleLoader__.load({
     
       const list = pages ?? []
       const counters = stats?.pages_by_type ?? {}
+      // An unconfigured feature is not a failure to report in red: the service says
+      // so in plain words, and the tab says what would turn it on.
+      if (featureDisabled(error))
+        return h('div', { className: 'cwkb-panel-body' },
+          h(EmptyState, {
+            kind: 'document',
+            title: t('wiki.disabled'),
+            hint: t('wiki.disabledHint'),
+          }),
+        )
       return h('div', { className: 'cwkb-panel-body' },
-        h('div', { className: 'cwkb-list-pane cwkb-list-pane-wide' },
+        h('div', { className: 'cwkb-list-pane' },
           h('div', { className: 'cwkb-list-head' },
             h('span', null, t('common.total', { count: total })),
             stats?.total_links
-              ? h('span', { style: { marginLeft: 'auto' } }, `${stats.total_links} ${t('wiki.links')}`)
+              ? h('span', null, `${stats.total_links} ${t('wiki.links')}`)
               : null,
-          ),
-          h('div', { className: 'cwkb-list-tools' },
             h('span', { className: 'cwkb-panel-spacer' }),
             h('button', {
               type: 'button',
@@ -5760,7 +5833,7 @@ window.__ModuleLoader__.load({
             }, t('wiki.lint')),
             h('button', {
               type: 'button',
-              className: 'cwkb-panel-button',
+              className: 'cwkb-panel-button cwkb-panel-button-primary',
               onClick: () => setDialog('editor'),
             }, t('wiki.new')),
           ),
@@ -5827,7 +5900,7 @@ window.__ModuleLoader__.load({
                   }, t('wiki.edit')),
                   h('button', {
                     type: 'button',
-                    className: 'cwkb-panel-button cwkb-panel-button-danger',
+                    className: 'cwkb-panel-button cwkb-panel-button-danger cwkb-panel-button-danger-quiet',
                     onClick: () => setDialog('delete'),
                   }, t('wiki.delete')),
                   h('button', {
@@ -6361,6 +6434,16 @@ window.__ModuleLoader__.load({
         const slugs = new Set(shown.map(node => node.slug))
         return edges.filter(edge => slugs.has(edge.source) && slugs.has(edge.target))
       }, [edges, shown])
+      // Without wiki pages there is no graph to lay out, and a red banner plus an
+      // empty canvas would read as two different problems. One explanation only.
+      if (featureDisabled(error))
+        return h('div', { className: 'cwkb-detail-pane', style: { flex: '1 1 auto' } },
+          h(EmptyState, {
+            kind: 'network',
+            title: t('graph.disabled'),
+            hint: t('graph.disabledHint'),
+          }),
+        )
       return h('div', { className: 'cwkb-detail-pane', style: { flex: '1 1 auto' } },
         h('div', { className: 'cwkb-graph-toolbar' },
           h('input', {
@@ -9295,12 +9378,31 @@ window.__ModuleLoader__.load({
           strokeLinejoin: 'round',
         })),
         ),
-        open
-          ? (typeof document !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof ReactDOM.createPortal === 'function'
-            ? ReactDOM.createPortal(popup, document.body)
-            : popup)
-          : null,
+        open ? portalOrInline(popup) : null,
       )
+    }
+    
+    /**
+     * Render the picker popup outside the composer when the host allows it.
+     *
+     * `ReactDOM` is `null` when the host's module table has no `react-dom`, and
+     * `typeof null` is `'object'`, so a bare `typeof ReactDOM !== 'undefined'`
+     * check passes and the next property read throws: the click handler dies and
+     * the popup never appears. The null case is therefore checked first.
+     *
+     * Without a portal the popup still has to be a sibling of the trigger rather
+     * than a child of it: a button may not contain interactive content, and any
+     * click inside a nested popup would bubble back to the trigger and close it
+     * again before the selection could be made.
+     * @param {object} node - the popup element.
+     * @returns {object} the popup, portalled to the body when possible.
+     */
+    function portalOrInline(node) {
+      if (typeof document === 'undefined')
+        return node
+      if (ReactDOM !== null && ReactDOM !== undefined && typeof ReactDOM.createPortal === 'function')
+        return ReactDOM.createPortal(node, document.body)
+      return node
     }
     
     /**
