@@ -371,6 +371,7 @@ body {
 .cwkb-overview {
   display: flex;
   align-items: center;
+  align-self: flex-start;
   gap: var(--cwkb-s-4);
   flex: none;
   margin: var(--cwkb-s-3) var(--cwkb-s-4) 0;
