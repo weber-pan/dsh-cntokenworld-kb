@@ -818,6 +818,11 @@ const PANEL_CSS = `
   transition: border-color var(--cwkb-dur) var(--cwkb-ease);
 }
 .cwkb-hit:hover { border-left-color: var(--cwkb-accent-line); }
+/* How a passage was found and how well it matched: two quiet words on the
+   right. A badge on every passage was a column of blue boxes, which said
+   "vector" eight times and nothing else. */
+.cwkb-hit-meta { display: inline-flex; align-items: baseline; gap: 8px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+.cwkb-hit-meta > [data-tone="warning"] { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
 .cwkb-hit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-width: 0; }
 .cwkb-hit-title { overflow: hidden; color: var(--cwkb-text); font-size: var(--cwkb-fs-title); font-weight: var(--cwkb-fw-medium); text-overflow: ellipsis; white-space: nowrap; }
 .cwkb-hit-score { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }

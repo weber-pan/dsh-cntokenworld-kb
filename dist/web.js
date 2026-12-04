@@ -2555,6 +2555,11 @@ window.__ModuleLoader__.load({
       transition: border-color var(--cwkb-dur) var(--cwkb-ease);
     }
     .cwkb-hit:hover { border-left-color: var(--cwkb-accent-line); }
+    /* How a passage was found and how well it matched: two quiet words on the
+       right. A badge on every passage was a column of blue boxes, which said
+       "vector" eight times and nothing else. */
+    .cwkb-hit-meta { display: inline-flex; align-items: baseline; gap: 8px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-hit-meta > [data-tone="warning"] { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
     .cwkb-hit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-width: 0; }
     .cwkb-hit-title { overflow: hidden; color: var(--cwkb-text); font-size: var(--cwkb-fs-title); font-weight: var(--cwkb-fw-medium); text-overflow: ellipsis; white-space: nowrap; }
     .cwkb-hit-score { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
@@ -3130,6 +3135,7 @@ window.__ModuleLoader__.load({
     .cwkb-overview {
       display: flex;
       align-items: center;
+      align-self: flex-start;
       gap: var(--cwkb-s-4);
       flex: none;
       margin: var(--cwkb-s-3) var(--cwkb-s-4) 0;
@@ -8111,10 +8117,12 @@ window.__ModuleLoader__.load({
               h('div', { className: 'cwkb-hit-group-body' },
                 group.hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
                   h('div', { className: 'cwkb-hit-head' },
-                    h('span', { className: 'cwkb-badge', 'data-tone': hit.matchType === 1 ? 'warning' : 'info' },
-                      hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
                     h('span', { className: 'cwkb-panel-spacer' }),
-                    h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+                    h('span', { className: 'cwkb-hit-meta' },
+                      h('span', { 'data-tone': hit.matchType === 1 ? 'warning' : undefined },
+                        hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
+                      h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+                    ),
                   ),
                   h('pre', { className: 'cwkb-hit-content' }, hit.content || ''),
                 ))),
