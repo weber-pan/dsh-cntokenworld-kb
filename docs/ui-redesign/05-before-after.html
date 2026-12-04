@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh-cntokenworld-kb · UI 重构前后对比</title>
+<style>
+  :root {
+    --bg: #fbfbfa; --surface: #fff; --ink: #1c1c1a; --ink2: #57564f; --ink3: #8b8a82;
+    --line: #e6e5e0; --line2: #d3d2cb; --accent: #2f6fed; --warn: #b45309; --ok: #1f7a4d;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131312; --surface: #1b1b1a; --ink: #ecebe6; --ink2: #a9a8a0; --ink3: #7b7a73;
+            --line: #2a2a28; --line2: #3a3a37; --accent: #6f9bff; --warn: #e0a458; --ok: #4fb783; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px 24px 80px; background: var(--bg); color: var(--ink);
+         font: 15px/1.7 "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.015em; }
+  h2 { margin: 56px 0 6px; font-size: 19px; letter-spacing: -0.01em; }
+  h3 { margin: 28px 0 6px; font-size: 15px; }
+  p { margin: 0 0 12px; color: var(--ink2); max-width: 78ch; }
+  .lede { color: var(--ink3); font-size: 13px; margin-bottom: 8px; }
+  .eyebrow { margin: 0 0 6px; color: var(--ink3); font-size: 11px; font-weight: 600;
+             letter-spacing: .06em; text-transform: uppercase; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 8px; }
+  @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } }
+  figure { margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  figcaption { display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+               border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 4px;
+         font-size: 11px; font-weight: 600; letter-spacing: .03em; }
+  .tag.before { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+  .tag.after  { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  figure img { display: block; width: 100%; height: auto; }
+  .notes { margin: 0; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .notes li { margin: 2px 0; color: var(--ink2); font-size: 13px; }
+  .notes ul { margin: 0; padding-left: 18px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 8px; font-size: 13px; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--ink3); font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+  td code, .mono { font-family: var(--mono); font-size: 12px; }
+  .callout { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); }
+  .callout.warn { border-color: color-mix(in srgb, var(--warn) 34%, transparent); }
+  .callout h4 { margin: 0 0 6px; font-size: 13px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .skip { color: var(--ink3); }
+  .files { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">TELE-2 · UI 全面重构与重新设计</p>
+  <h1>dsh-cntokenworld-kb 改造前后对比</h1>
+  <p class="lede">
+    截图由仓库自带的 <code class="mono">.preview/render.mjs</code> 生成：把真实面板挂到 jsdom，
+    注入宿主真实 <code class="mono">--dsw-*</code> token，再用无头浏览器在 1180×760 下截图。
+    <strong>是实拍，不是效果图。</strong>
+  </p>
+
+  <div class="callout warn">
+    <h4>验证边界</h4>
+    <p>
+      渲染台复现了宿主 token 层和 React 挂载，<strong>但没有在真实 DeepSeek Harness 里加载过这个插件</strong>。
+      它不复现宿主的真实布局上下文（面板实际宽度、滚动容器、Portal 定位）。
+      范围选择器弹层在实拍里与触发器重叠，原因是 jsdom 的
+      <code class="mono">getBoundingClientRect()</code> 返回 0，<strong>不是真实缺陷</strong>，
+      但也意味着弹层定位在真机上未经验证。合入前需要在真机过一遍。
+    </p>
+  </div>
+
+  <h2>1 · 知识库列表</h2>
+  <p>同一行卡片从「高度不齐、告警无处可操作、首屏下半全空」变成「等高、卡片内可修复、首屏给出总量」。</p>
+  <div class="pair">
+    <figure>
+      <figcaption><span class="tag before">改造前</span> v1.0.1</figcaption>
+      <img src="shots/before-grid.png" alt="改造前的知识库列表">
+      <div class="notes"><ul>
+        <li>同一行卡片高度不齐：描述 1 行的比 2 行的矮，meta 行错位</li>
+        <li>能力徽标是灰色 chip，读起来像「不可用」</li>
+        <li><code class="mono">暂无描述</code> 与真实描述同权重</li>
+        <li>缺嵌入模型只是一行橙字，卡片上没有修复入口</li>
+        <li>首屏下半屏全空</li>
+        <li>额度条 4px 高、0.8% 填充几乎不可见</li>
+      </ul></div>
+    </figure>
+    <figure>
+      <figcaption><span class="tag after">改造后</span> 本次</figcaption>
+      <img src="shots/after-grid.png" alt="改造后的知识库列表">
+      <div class="notes"><ul>
+        <li>概览条：6 个库 / 371 篇文档 / 1 个未就绪（由已有数据计算，零新增请求）</li>
+        <li>描述区固定两行高度，同一行卡片等高</li>
+        <li>能力行改为「12px 图标 + 文字」，是标签不是按钮</li>
+        <li><code class="mono">暂无描述</code> 降为三级色 + 斜体</li>
+        <li>告警条在描述与事实之间，带图标和「修复」按钮</li>
+        <li>额度条 6px + 最小可见填充 + 百分比</li>
+      </ul></div>
+    </figure>
+  </div>
+
+  <h2>2 · 文档工作台</h2>
+  <p>工具行从「三个靠猜的图标」变成「每个控件都自解释」；文件类型重新有了身份；高频事实从二级 Tab 提到详情头部。</p>
+  <div class="pair">
+    <figure>
+      <figcaption><span class="tag before">改造前</span> v1.0.1</figcaption>
+      <img src="shots/before-docs.png" alt="改造前的文档工作台">
+      <div class="notes"><ul>
+        <li>工具行 3 个纯图标按钮：文件夹管理 / 视图 / 排序，语义靠猜</li>
+        <li>4 个 select 常驻两行，占掉列表首屏</li>
+        <li>文件类型只剩中性图标，40 个文档里找不出哪个是表格</li>
+        <li>状态是带底色的胶囊，一列看过去像红绿灯</li>
+        <li>详情页头部只有标题；大小/时间/状态要切 Tab 才看到</li>
+        <li>面板底部额度条在每一页都占 40px</li>
+      </ul></div>
+    </figure>
+    <figure>
+      <figcaption><span class="tag after">改造后</span> 本次</figcaption>
+      <img src="shots/after-docs.png" alt="改造后的文档工作台">
+      <div class="notes"><ul>
+        <li>面包屑「知识库 › 法律法规」取代「知识库列表」按钮 + 重复标题</li>
+        <li>Tab 带图标；当前项加粗 + 强调下划线</li>
+        <li>工具行两行分明：计数与主操作一行，排列控件一行</li>
+        <li>筛选收进开关；文件夹管理移入筛选面板</li>
+        <li>类型色块 = 家族色 + 等宽后缀（PDF / DOCX / XLSX / PPTX / MD）</li>
+        <li>状态 = 圆点 + 文字，不依赖色觉</li>
+        <li>详情头：类型色块 + 标题 + 状态 + 大小 + 时间 + 标签，在内容之前</li>
+        <li>额度条只在知识库列表页</li>
+      </ul></div>
+    </figure>
+  </div>
+
+  <h2>3 · 范围选择器（Composer 下方）</h2>
+  <p>「全部」模式下的一列复选框点了没反应，是典型的无效控件；计数是裸数字。</p>
+  <div class="pair">
+    <figure>
+      <figcaption><span class="tag before">改造前</span> v1.0.1</figcaption>
+      <img src="shots/before-scope.png" alt="改造前的范围选择器">
+      <div class="notes"><ul>
+        <li>「全部」模式下仍显示一列复选框，点了没反应</li>
+        <li>计数是裸数字 <code class="mono">238</code>，没有单位</li>
+      </ul></div>
+    </figure>
+    <figure>
+      <figcaption><span class="tag after">改造后</span> 本次</figcaption>
+      <img src="shots/after-scope.png" alt="改造后的范围选择器">
+      <div class="notes"><ul>
+        <li>只读态不渲染 input，行变成清单；切到「单选」/「多选」才出现控件</li>
+        <li>计数带单位：<code class="mono">238 个文档</code></li>
+        <li>弹层加宽到 320px、内边距 16px</li>
+      </ul></div>
+    </figure>
+  </div>
+
+  <h2>4 · 逐项对照</h2>
+  <table>
+    <thead><tr><th>项</th><th>改造前</th><th>改造后</th></tr></thead>
+    <tbody>
+      <tr><td>面板标题字号</td><td>16px，与正文只差 2px</td><td>18px</td></tr>
+      <tr><td>列表行最小高度</td><td>40px</td><td>44px</td></tr>
+      <tr><td>同一行卡片高度</td><td class="skip">不齐</td><td>一致（描述区固定两行）</td></tr>
+      <tr><td>文件类型识别</td><td>中性图标</td><td>家族色块 + 等宽后缀</td></tr>
+      <tr><td>状态表达</td><td>带底色胶囊</td><td>圆点 + 文字</td></tr>
+      <tr><td>工具行无语义图标</td><td>3 个</td><td>0 个</td></tr>
+      <tr><td>筛选区常驻高度</td><td>两行 4 个 select</td><td>收起为 1 个开关</td></tr>
+      <tr><td>详情页高频事实</td><td>需切 Tab</td><td>在内容之前</td></tr>
+      <tr><td>缺嵌入模型可操作</td><td>二级菜单里</td><td>卡片上直接「修复」</td></tr>
+      <tr><td>无效控件</td><td>「全部」模式的复选框</td><td>已移除</td></tr>
+      <tr><td>额度条</td><td>4px、每页常驻</td><td>6px + 最小填充 + 百分比，仅列表页</td></tr>
+      <tr><td>设置页表单行</td><td>继承列表行的 hover / pointer / 圆角</td><td>显式复位为不可点</td></tr>
+      <tr><td>工具开关</td><td>4 行相同行</td><td>自适应两列网格</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5 · 明暗主题</h2>
+  <p>
+    全部颜色来自宿主 <code class="mono">--dsw-*</code> 语义 token，明暗自动跟随。
+    字面值只有两处且都有理由：图谱的 5 个页面类型色、文档的 9 个家族色——分类色必须
+    在两个主题下都保持可辨识，用主题强调色混出来的分类色在暗色模式下会全部变成同一个颜色。
+  </p>
+  <div class="pair">
+    <figure>
+      <figcaption><span class="tag after">暗色</span> 知识库列表</figcaption>
+      <img src="shots/after-grid-dark.png" alt="暗色主题下的知识库列表">
+    </figure>
+    <figure>
+      <figcaption><span class="tag after">暗色</span> 文档工作台</figcaption>
+      <img src="shots/after-docs-dark.png" alt="暗色主题下的文档工作台">
+    </figure>
+  </div>
+  <p class="lede">
+    改造过程中在暗色下发现并修掉一处缺陷：详情页的标签行继承了面板底色，
+    在阅读底上画出一条黑带。已让 <code class="mono">.cwkb-detail-tabs</code> 取透明底。
+  </p>
+
+  <h2>6 · 交付文件</h2>
+  <ul class="files">
+    <li><code class="mono">docs/ui-redesign/01-PRD.md</code> — 需求与设计方向、明确不做的事、验收判据</li>
+    <li><code class="mono">docs/ui-redesign/02-design-tokens.md</code> — 令牌表、组件规范、可访问性约定</li>
+    <li><code class="mono">docs/ui-redesign/03-design-review.md</code> — 审查报告、反模式处置、未验证项</li>
+    <li><code class="mono">docs/ui-redesign/04-wireframes.md</code> — 线框图与用户流程</li>
+    <li><code class="mono">docs/ui-redesign/05-before-after.html</code> — 本页</li>
+    <li><code class="mono">src/client/*.js</code> — 实际代码改造</li>
+  </ul>
+
+</div>
+</body>
+</html>

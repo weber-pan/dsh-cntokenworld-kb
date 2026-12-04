@@ -326,3 +326,25 @@ function FileTypeIcon(props) {
     className: props?.className === undefined ? 'cwkb-file-icon' : `cwkb-file-icon ${props.className}`,
   })
 }
+
+/**
+ * The type tile of one document: a tinted square carrying the extension.
+ *
+ * A list of documents is scanned by shape and colour before it is read, and a
+ * neutral glyph cannot do that — forty identical page icons say nothing about
+ * which of the forty is the spreadsheet. The tile names the type in the
+ * extension itself, so it stays readable when the colour is not.
+ * @param {object} props - `fileType` is the extension the service reports,
+ * `large` asks for the variant that spells the extension out in full.
+ * @returns {object} the React element of the tile.
+ */
+function TypeTile(props) {
+  const type = fileExtension(props?.fileType)
+  const label = type === '' ? fileBadge(props?.fileType) : (type.length > 4 ? type.slice(0, 4) : type)
+  return h('span', {
+    className: props?.large === true ? 'cwkb-type-tile cwkb-type-tile-lg' : 'cwkb-type-tile',
+    'data-family': fileFamily(props?.fileType),
+    title: type === '' ? label : `.${type}`,
+    'aria-hidden': 'true',
+  }, label)
+}

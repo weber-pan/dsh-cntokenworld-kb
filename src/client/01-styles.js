@@ -20,7 +20,7 @@ const PANEL_CSS = `
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: var(--dsw-alias-bg-base);
+  background: var(--cwkb-bg);
   color: var(--cwkb-text);
   font-family: var(--cwkb-font);
   font-size: var(--cwkb-fs-ui);
@@ -38,10 +38,10 @@ const PANEL_CSS = `
   display: flex;
   align-items: center;
   gap: var(--cwkb-s-2);
-  min-height: 48px;
+  min-height: 52px;
   padding: var(--cwkb-s-2) var(--cwkb-s-4);
   border-bottom: 1px solid var(--cwkb-hairline);
-  background: var(--dsw-alias-bg-base);
+  background: var(--cwkb-bg);
 }
 .cwkb-panel-title {
   display: flex;
@@ -58,23 +58,27 @@ const PANEL_CSS = `
 }
 .cwkb-panel-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cwkb-panel-spacer { flex: 1 1 auto; min-width: var(--cwkb-s-2); }
+.cwkb-panel-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 
 /* Tabs. The current tab is heavier and carries the only accent line in the
-   header, so the eye finds it without reading. */
+   header, so the eye finds it without reading. The icon says which kind of
+   thing the tab holds and the count says how much of it there is: a tab row
+   that only names five nouns makes the user open each one to find out. */
 .cwkb-tabs {
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 var(--cwkb-s-4);
   border-bottom: 1px solid var(--cwkb-hairline);
+  background: var(--cwkb-bg);
 }
 .cwkb-tab {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
+  height: 40px;
   padding: 0 10px;
   border: 0;
   background: transparent;
@@ -85,8 +89,10 @@ const PANEL_CSS = `
   cursor: pointer;
   transition: color var(--cwkb-dur) var(--cwkb-ease);
 }
+.cwkb-tab svg { flex: none; opacity: .8; }
 .cwkb-tab:hover { color: var(--cwkb-text); }
 .cwkb-tab[aria-selected="true"] { color: var(--cwkb-text); font-weight: var(--cwkb-fw-semibold); }
+.cwkb-tab[aria-selected="true"] svg { opacity: 1; }
 .cwkb-tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
@@ -124,22 +130,47 @@ const PANEL_CSS = `
   flex-wrap: wrap;
   align-items: center;
   gap: 6px var(--cwkb-s-2);
-  min-height: 44px;
+  min-height: 48px;
   padding: var(--cwkb-s-2) var(--cwkb-s-3);
   color: var(--cwkb-text-3);
   font-size: var(--cwkb-fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .cwkb-list-head-row { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
-/* Two columns, not as many as fit: a select label like 更新时间 needs more than
-   the ~90px a third column would leave it. */
+/* The tools row: the filter toggle on the left, the arrangement controls on the
+   right. It is its own row so the primary action never shares a line with six
+   controls in a 300–420 px column. */
+.cwkb-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
+}
+/* The filters are no longer a permanent block of four selects: the pane is
+   300–420 px wide, so four of them cost two rows of height on every visit and
+   only one of them is ever used. They now live behind a toggle and stack in a
+   single column, where each label has the room to say what it filters. */
 .cwkb-filters {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px var(--cwkb-s-2);
-  padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cwkb-s-2);
   min-width: 0;
 }
+.cwkb-filter-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+.cwkb-filter-row > label { color: var(--cwkb-text-2); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+.cwkb-filter-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cwkb-s-2);
+  padding-top: var(--cwkb-s-2);
+  border-top: 1px solid var(--cwkb-hairline);
+}
+.cwkb-filter-foot > .cwkb-hint { min-width: 0; flex: 1 1 auto; }
+/* The conditions that are in force, shown whether or not the panel is open, so
+   a filtered list never looks like a short list. */
+.cwkb-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 var(--cwkb-s-3) var(--cwkb-s-2); min-width: 0; }
 .cwkb-list-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* An empty state that is the whole point of a scroll area should sit in the
    middle of it, not hug the top. The scroll containers are block boxes, so
@@ -162,7 +193,7 @@ const PANEL_CSS = `
 .cwkb-detail-scroll:hover::-webkit-scrollbar-thumb,
 .cwkb-modal-body:hover::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-hover-l1, var(--cwkb-line-strong)); background-clip: padding-box; }
 
-.cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; background: var(--cwkb-well); }
 .cwkb-detail-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--cwkb-s-5) var(--cwkb-s-6) var(--cwkb-s-8); }
 /* Icon, title, actions on one line: the actions stay at the right edge and the
    title takes whatever is left, however long it is. */
@@ -170,8 +201,9 @@ const PANEL_CSS = `
 .cwkb-detail-head > div:not(.cwkb-detail-actions) { flex: 1 1 auto; min-width: 0; }
 .cwkb-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; margin-left: auto; }
 /* The tabs inside the detail pane sit flush with its text, not with the
-   panel's own gutter. */
-.cwkb-detail-tabs { padding: 0; margin-bottom: var(--cwkb-s-4); }
+   panel's own gutter, and they take the reading surface rather than the panel
+   base — otherwise the row paints a band across the detail pane. */
+.cwkb-detail-tabs { padding: 0; margin-bottom: var(--cwkb-s-4); background: transparent; }
 .cwkb-detail-tab-body { display: flex; flex-direction: column; gap: var(--cwkb-s-5); min-width: 0; }
 .cwkb-section { display: flex; flex-direction: column; gap: var(--cwkb-s-2); min-width: 0; }
 .cwkb-meta-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -221,33 +253,35 @@ const PANEL_CSS = `
 }
 .cwkb-kb-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
-  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-auto-rows: 1fr;
   align-content: start;
   gap: var(--cwkb-s-3);
   flex: 1 1 auto;
   min-height: 0;
-  padding: var(--cwkb-s-4);
+  padding: var(--cwkb-s-3) var(--cwkb-s-4) var(--cwkb-s-4);
   overflow-y: auto;
 }
 .cwkb-kb-card {
   position: relative;
   display: flex;
   flex-direction: column;
+  gap: var(--cwkb-s-3);
   padding: var(--cwkb-s-4);
   border: 1px solid var(--cwkb-line);
   border-radius: var(--cwkb-r-card);
   background: var(--cwkb-surface);
+  cursor: pointer;
   transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
 }
-/* The whole card is one button so that a click anywhere opens it. A button is
- * an inline-block that centres its text, so it has to be handed back the
- * column layout and the left alignment the card would otherwise have. */
+/* The card's own button carries the head and the description. The facts below
+ * it belong to the card, not to the button, so a click on them still opens the
+ * base through the card's own handler. */
 .cwkb-kb-card-open {
   display: flex;
   flex-direction: column;
   gap: var(--cwkb-s-3);
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -259,14 +293,14 @@ const PANEL_CSS = `
 }
 .cwkb-kb-card:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
 .cwkb-kb-card[aria-selected="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); }
-.cwkb-kb-card-head { display: flex; align-items: flex-start; gap: 10px; padding-right: 30px; min-width: 0; }
+.cwkb-kb-card-head { display: flex; align-items: center; gap: 10px; padding-right: 30px; min-width: 0; }
 .cwkb-kb-icon-tile {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border: 1px solid var(--cwkb-hairline);
   border-radius: var(--cwkb-r-card);
   background: var(--cwkb-inset);
@@ -288,18 +322,38 @@ const PANEL_CSS = `
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  min-height: calc(2 * var(--cwkb-fs-ui) * var(--cwkb-lh-ui));
   margin: 0;
   overflow: hidden;
   color: var(--cwkb-text-2);
   font-size: var(--cwkb-fs-ui);
   line-height: var(--cwkb-lh-ui);
 }
-.cwkb-kb-warn { display: flex; align-items: center; gap: 6px; color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); font-size: var(--cwkb-fs-meta); }
+/* A missing description is an absence, so it is set in the quietest colour and
+   in italics: it must not compete with the cards that do have one. */
+.cwkb-kb-desc[data-empty="true"] { color: var(--cwkb-text-3); font-style: italic; }
+/* A knowledge base that cannot parse is a state, not a footnote: it gets an
+   icon, a sentence and the button that fixes it, on the card itself. */
+.cwkb-kb-warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--cwkb-warn) 34%, transparent);
+  border-radius: var(--cwkb-r-control);
+  background: var(--cwkb-warn-soft);
+  color: var(--dsw-alias-state-warn-label, var(--cwkb-warn));
+  font-size: var(--cwkb-fs-meta);
+  line-height: var(--cwkb-lh-ui);
+}
+.cwkb-kb-warn svg { flex: none; }
+.cwkb-kb-warn > span { min-width: 0; flex: 1 1 auto; }
+.cwkb-kb-warn > .cwkb-panel-button { flex: none; height: 24px; padding: 0 8px; font-size: var(--cwkb-fs-meta); }
 .cwkb-kb-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px var(--cwkb-s-2);
+  gap: 6px var(--cwkb-s-3);
   margin-top: auto;
   padding-top: var(--cwkb-s-3);
   border-top: 1px solid var(--cwkb-hairline);
@@ -309,9 +363,9 @@ const PANEL_CSS = `
 }
 /* The count is a figure, not prose: it must never be squeezed into one
  * character per line, which is what happens when the badges ask for the row. */
-.cwkb-kb-count { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; }
-.cwkb-kb-ops { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
-.cwkb-kb-card > .cwkb-row-more { position: absolute; top: 12px; right: 12px; }
+.cwkb-kb-count { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; color: var(--cwkb-text-2); font-weight: var(--cwkb-fw-medium); }
+.cwkb-kb-ops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.cwkb-kb-card > .cwkb-row-more { position: absolute; top: 14px; right: 12px; }
 .cwkb-inline-confirm {
   position: absolute;
   inset: 0;
@@ -338,10 +392,10 @@ const PANEL_CSS = `
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--cwkb-s-2);
+  gap: 10px;
   width: 100%;
   min-height: var(--cwkb-row-h);
-  padding: 6px 8px 6px 10px;
+  padding: 8px 8px 8px 10px;
   border: 0;
   border-radius: var(--cwkb-r-control);
   background: none;
@@ -400,7 +454,7 @@ const PANEL_CSS = `
      before a tag is cut in half; the tags keep their width on one line. */
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px var(--cwkb-s-2);
+  gap: 3px var(--cwkb-s-2);
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -432,6 +486,16 @@ const PANEL_CSS = `
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* A folder is a place, not a tag: it is set in the mono face and prefixed with
+   the separator, so it is never mistaken for a label somebody typed. */
+.cwkb-row-folder {
+  overflow: hidden;
+  color: var(--cwkb-text-3);
+  font-family: var(--cwkb-font-mono);
+  font-size: var(--cwkb-fs-tag);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* The failure reason stays on one line: the row keeps the height of its
    neighbours, and the full text is in the tooltip and in the detail pane. */
 .cwkb-row-error {
@@ -442,6 +506,7 @@ const PANEL_CSS = `
 }
 .cwkb-row-tags { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; overflow: hidden; }
 .cwkb-row-tags > * { flex: none; }
+.cwkb-row > .cwkb-status,
 .cwkb-row > .cwkb-badge { flex: none; }
 .cwkb-check {
   flex: none;
@@ -790,14 +855,18 @@ const PANEL_CSS = `
   min-height: 40px;
   padding: 0 var(--cwkb-s-4);
   border-top: 1px solid var(--cwkb-hairline);
-  background: var(--cwkb-surface);
+  background: var(--cwkb-bg);
   color: var(--cwkb-text-3);
   font-size: var(--cwkb-fs-meta);
 }
 .cwkb-foot-label { flex: none; color: var(--cwkb-text-2); }
-.cwkb-foot-meter { flex: 1 1 auto; height: 4px; border-radius: 4px; background: var(--cwkb-inset); overflow: hidden; }
-.cwkb-foot-meter-fill { height: 100%; border-radius: 4px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
-.cwkb-foot-value { flex: none; font-variant-numeric: tabular-nums; }
+/* A quota bar that is 0.8 % full has to be visible anyway: the track is what
+   says "this is a meter", and the fill is capped to a minimum so a nearly
+   empty workspace does not read as a broken bar. */
+.cwkb-foot-meter { flex: 0 1 240px; height: 6px; border-radius: 6px; background: var(--cwkb-inset); overflow: hidden; }
+.cwkb-foot-meter-fill { display: block; height: 100%; min-width: 6px; border-radius: 6px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
+.cwkb-foot-value { flex: none; font-variant-numeric: tabular-nums; color: var(--cwkb-text-2); }
+.cwkb-foot-percent { flex: none; font-variant-numeric: tabular-nums; color: var(--cwkb-text-3); }
 
 /* ------------------------------------------------------------------ *
  * 11. Skeletons
