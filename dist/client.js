@@ -137,6 +137,20 @@ export class CntokenWorldClient {    config;
         }
         return url.toString();
     }
+    /**
+     * The service origin this client talks to. Failures name it, so a wrong
+     * address is visible in the message instead of hidden in a transport code.
+     * @returns {string} the origin, or an empty string when it cannot be read.
+     */
+    serviceOrigin() {
+        try {
+            const parsed = new URL(this.requireBaseUrl());
+            return `${parsed.protocol}//${parsed.host}`;
+        }
+        catch {
+            return '';
+        }
+    }
     async fetchJson(path, init, signal) {
         this.requireApiKey();
         const url = this.url(path, init.query);
@@ -150,7 +164,7 @@ export class CntokenWorldClient {    config;
             });
         }
         catch (cause) {
-            throw new CntokenWorldApiError(`${init.method} ${path} failed: ${describeTransportFailure(cause, signal)}`);
+            throw new CntokenWorldApiError(`${init.method} ${path} failed: ${describeTransportFailure(cause, signal, this.serviceOrigin())}`);
         }
         const text = await response.text();
         if (!response.ok) {
@@ -180,7 +194,7 @@ export class CntokenWorldClient {    config;
             });
         }
         catch (cause) {
-            throw new CntokenWorldApiError(`${init.method} ${path} failed: ${describeTransportFailure(cause, signal)}`);
+            throw new CntokenWorldApiError(`${init.method} ${path} failed: ${describeTransportFailure(cause, signal, this.serviceOrigin())}`);
         }
         const text = await response.text();
         if (!response.ok) {
@@ -495,7 +509,7 @@ export class CntokenWorldClient {    config;
             });
         }
         catch (cause) {
-            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/file failed: ${describeTransportFailure(cause, signal)}`);
+            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/file failed: ${describeTransportFailure(cause, signal, this.serviceOrigin())}`);
         }
         const text = await response.text();
         if (!response.ok) {
@@ -698,7 +712,7 @@ export class CntokenWorldClient {    config;
             });
         }
         catch (cause) {
-            throw new CntokenWorldApiError(`GET /knowledge/${knowledgeId}/download failed: ${describeTransportFailure(cause, signal)}`);
+            throw new CntokenWorldApiError(`GET /knowledge/${knowledgeId}/download failed: ${describeTransportFailure(cause, signal, this.serviceOrigin())}`);
         }
         if (!response.ok) {
             const text = await response.text();
@@ -742,7 +756,7 @@ export class CntokenWorldClient {    config;
             });
         }
         catch (cause) {
-            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/batch-download failed: ${describeTransportFailure(cause, signal)}`);
+            throw new CntokenWorldApiError(`POST /knowledge-bases/${input.knowledgeBaseId}/knowledge/batch-download failed: ${describeTransportFailure(cause, signal, this.serviceOrigin())}`);
         }
         if (!response.ok) {
             const text = await response.text();
@@ -902,7 +916,7 @@ export class CntokenWorldClient {    config;
             });
         }
         catch (cause) {
-            throw new CntokenWorldApiError(`GET /files failed: ${describeTransportFailure(cause, signal)}`);
+            throw new CntokenWorldApiError(`GET /files failed: ${describeTransportFailure(cause, signal, this.serviceOrigin())}`);
         }
         if (!response.ok) {
             const text = await response.text();
@@ -988,7 +1002,7 @@ export class CntokenWorldClient {    config;
             });
         }
         catch (cause) {
-            throw new CntokenWorldApiError(`POST ${path} failed: ${describeTransportFailure(cause, signal)}`);
+            throw new CntokenWorldApiError(`POST ${path} failed: ${describeTransportFailure(cause, signal, this.serviceOrigin())}`);
         }
         if (!response.ok) {
             const text = await response.text();
@@ -997,17 +1011,28 @@ export class CntokenWorldClient {    config;
         if (response.body === null) {
             throw new CntokenWorldApiError(`POST ${path} returned no response body`);
         }
-        return await assembleStream(response.body, input.sessionId, path, signal);
+        return await assembleStream(response.body, input.sessionId, path, signal, this.serviceOrigin());
     }
 }
 /** Turn an aborted or refused fetch into a message that names the real cause. */
-function describeTransportFailure(cause, callerSignal) {
+/**
+ * Describe a transport failure in words a reader can act on. The target is
+ * named, because "fetch failed" alone never says whether the service is
+ * down, the address is wrong, or the request simply timed out.
+ * @param {unknown} cause - the thrown error.
+ * @param {AbortSignal} [callerSignal] - the caller's cancellation.
+ * @param {string} [target] - the service origin the call was addressed to.
+ * @returns {string} the failure in one sentence.
+ */
+function describeTransportFailure(cause, callerSignal, target) {
+    const where = typeof target === 'string' && target !== '' ? ` at ${target}` : '';
     if (cause instanceof Error && cause.name === 'AbortError') {
-        return callerSignal?.aborted ? 'the call was cancelled' : 'the request timed out';
+        return callerSignal?.aborted ? 'the call was cancelled' : `the request${where} timed out`;
     }
     if (cause instanceof Error && cause.name === 'TimeoutError')
-        return 'the request timed out';
-    return cause instanceof Error ? cause.message : String(cause);
+        return `the request${where} timed out`;
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    return where === '' ? reason : `${reason} — ${target} did not answer`;
 }
 /**
  * Consume CntokenWorld KB's `text/event-stream` and assemble the parts a tool result
@@ -1015,7 +1040,7 @@ function describeTransportFailure(cause, callerSignal) {
  * Server-side `error` events become a thrown failure so the model is never
  * handed a silently empty answer.
  */
-async function assembleStream(body, sessionId, path, callerSignal) {
+async function assembleStream(body, sessionId, path, callerSignal, origin) {
     const decoder = new TextDecoder();
     const reader = body.getReader();
     const answer = [];
@@ -1085,7 +1110,7 @@ async function assembleStream(body, sessionId, path, callerSignal) {
     catch (cause) {
         if (cause instanceof CntokenWorldApiError)
             throw cause;
-        throw new CntokenWorldApiError(`POST ${path} stream failed: ${describeTransportFailure(cause, callerSignal)}`);
+        throw new CntokenWorldApiError(`POST ${path} stream failed: ${describeTransportFailure(cause, callerSignal, origin)}`);
     }
     finally {
         await reader.cancel().catch(() => undefined);
