@@ -129,12 +129,12 @@ const doc = (id, title, fileType, fileSize, parseStatus, createdAt, extra = {}) 
 
 const DOCUMENTS = [
   doc('d1', '中华人民共和国数据安全法（2021 修订）.pdf', 'pdf', 1_842_311, 'completed', '2026-11-28T09:12:00Z', {
-    tags: [{ slug: 't1', name: '法律', color: '#2f6fed' }],
+    tags: [{ id: 't1', name: '法律', color: '#2f6fed' }],
     profile: { gist: '数据分类分级保护、重要数据目录与跨境传输合规要求。', docType: '法律', topics: ['数据安全', '跨境传输'], typicalQuestion: '重要数据出境需要哪些评估？' },
   }),
   doc('d2', '个人信息保护法实施条例.docx', 'docx', 512_884, 'completed', '2026-11-26T15:40:00Z', {
     filePath: 'resource://sample.docx',
-    tags: [{ slug: 't1', name: '法律', color: '#2f6fed' }, { slug: 't2', name: '待复核', color: '#dd8629' }],
+    tags: [{ id: 't1', name: '法律', color: '#2f6fed' }, { id: 't2', name: '待复核', color: '#dd8629' }],
   }),
   doc('d3', '2026 年第一季度合规自查表.xlsx', 'xlsx', 288_120, 'completed', '2026-11-24T11:05:00Z'),
   doc('d4', '司法解释汇编（第三版）.pdf', 'pdf', 6_204_775, 'processing', '2026-11-23T18:22:00Z'),
@@ -218,11 +218,18 @@ const GALLERY = Array.from({ length: 12 }, (_, index) => ({
   documentId: DOCUMENTS[index % DOCUMENTS.length].id,
 }))
 
+/**
+ * The rows the retrieval tab shows.
+ *
+ * They carry the names the bridge hands over, camelCase and all: the bridge
+ * reads the service row that the client already renamed, so a fixture written
+ * in snake_case would quietly empty every field.
+ */
 const HITS = [
-  { slug: 'h1', documentId: 'd1', title: '中华人民共和国数据安全法（2021 修订）.pdf', score: 0.93, content: '第二十一条　国家建立数据分类分级保护制度。根据数据在经济社会发展中的重要程度，以及一旦遭到篡改、破坏、泄露或者非法获取、非法利用，对国家安全、公共利益或者个人、组织合法权益造成的危害程度，对数据实行分类分级保护。' },
-  { slug: 'h2', documentId: 'd2', title: '个人信息保护法实施条例.docx', score: 0.87, content: '处理者向境外提供个人信息的，应当按照规定进行安全评估、订立标准合同或者通过认证，并在出境前完成相应的合规义务。' },
-  { slug: 'h3', documentId: 'd5', title: '数据出境安全评估申报材料模板.docx', score: 0.79, content: '申报材料应当包括数据处理者基本情况、出境数据规模与类型、出境目的与方式、境外接收方情况以及安全保障措施。' },
-  { slug: 'h4', documentId: 'd7', title: '监管问询回复（2026-09）.md', score: 0.71, content: '问：重要数据目录是否已按行业要求完成备案？答：已完成，备案编号见附件三。' },
+  { id: 'h1', knowledgeId: 'd1', chunkIndex: 0, title: '中华人民共和国数据安全法（2021 修订）.pdf', fileName: '中华人民共和国数据安全法（2021 修订）.pdf', score: 0.93, matchType: 0, content: '第二十一条　国家建立数据分类分级保护制度。根据数据在经济社会发展中的重要程度，以及一旦遭到篡改、破坏、泄露或者非法获取、非法利用，对国家安全、公共利益或者个人、组织合法权益造成的危害程度，对数据实行分类分级保护。' },
+  { id: 'h2', knowledgeId: 'd2', chunkIndex: 3, title: '个人信息保护法实施条例.docx', fileName: '个人信息保护法实施条例.docx', score: 0.87, matchType: 1, content: '处理者向境外提供个人信息的，应当按照规定进行安全评估、订立标准合同或者通过认证，并在出境前完成相应的合规义务。' },
+  { id: 'h3', knowledgeId: 'd5', chunkIndex: 1, title: '数据出境安全评估申报材料模板.docx', fileName: '数据出境安全评估申报材料模板.docx', score: 0.79, matchType: 0, content: '申报材料应当包括数据处理者基本情况、出境数据规模与类型、出境目的与方式、境外接收方情况以及安全保障措施。' },
+  { id: 'h4', knowledgeId: 'd7', chunkIndex: 0, title: '监管问询回复（2026-09）.md', fileName: '监管问询回复（2026-09）.md', score: 0.71, matchType: 1, content: '问：重要数据目录是否已按行业要求完成备案？答：已完成，备案编号见附件三。' },
 ]
 
 /** Endpoints that answer with bytes rather than the JSON envelope. */
@@ -244,15 +251,17 @@ const ROUTES = {
   document: body => ({
     document: {
       ...(DOCUMENTS.find(item => item.id === body?.knowledgeId) ?? DOCUMENTS[0]),
-      summary: '《数据安全法》确立数据分类分级保护制度，明确重要数据目录、风险评估与跨境传输合规要求，并对危害国家安全、公共利益的数据实行更严格管理。',
-      chunks: [
-        { slug: 'c1', index: 0, content: '第二十一条　国家建立数据分类分级保护制度。' },
-        { slug: 'c2', index: 1, content: '第二十七条　开展数据处理活动应当依照法律、法规的规定，建立健全全流程数据安全管理制度。' },
-        { slug: 'c3', index: 2, content: '第三十一条　关键信息基础设施的运营者在中华人民共和国境内运营中收集和产生的重要数据的出境安全管理，适用《中华人民共和国网络安全法》的规定。' },
-      ],
+      description: '《数据安全法》确立数据分类分级保护制度，明确重要数据目录、风险评估与跨境传输合规要求，并对危害国家安全、公共利益的数据实行更严格管理。',
     },
+    // The bridge hands the segments next to the document, not inside it.
+    chunks: [
+      { id: 'c1', index: 0, type: 'text', content: '第二十一条　国家建立数据分类分级保护制度。根据数据在经济社会发展中的重要程度，以及一旦遭到篡改、破坏、泄露或者非法获取、非法利用，对国家安全、公共利益或者个人、组织合法权益造成的危害程度，对数据实行分类分级保护。' },
+      { id: 'c2', index: 1, type: 'text', content: '第二十七条　开展数据处理活动应当依照法律、法规的规定，建立健全全流程数据安全管理制度，明确数据处理者及相关方的责任与义务，对数据处理活动进行年度风险评估。' },
+      { id: 'c3', index: 2, type: 'text', content: '第三十一条　关键信息基础设施的运营者在中华人民共和国境内运营中收集和产生的重要数据的出境安全管理，适用《中华人民共和国网络安全法》的规定；其他数据处理者在中华人民共和国境内收集和产生的重要数据的出境安全管理，适用国家网信部门会同国务院有关部门制定的办法。' },
+    ],
+    chunkTotal: 3,
   }),
-  tags: () => ({ tags: [{ slug: 't1', name: '法律', color: '#2f6fed' }, { slug: 't2', name: '待复核', color: '#dd8629' }] }),
+  tags: () => ({ tags: [{ id: 't1', name: '法律', color: '#2f6fed', knowledgeCount: 12 }, { id: 't2', name: '待复核', color: '#dd8629', knowledgeCount: 3 }], total: 2 }),
   'documents-tags': () => ({ ok: true }),
   folders: () => ({ folders: [] }),
   models: () => ({ models: [{ slug: 'bge-m3', name: 'bge-m3', type: 'embedding' }] }),
@@ -530,6 +539,19 @@ const click = async (window, selector, text) => {
   await settle(window, 3)
 }
 
+/** Type into a field the way a person does, so React sees the change. */
+const type = async (window, selector, value) => {
+  const node = window.document.querySelector(selector)
+  if (!node)
+    throw new Error(`no ${selector} to type into`)
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    setter.call(node, value)
+    node.dispatchEvent(new window.Event('input', { bubbles: true }))
+  })
+  await settle(window, 4)
+}
+
 /** The routes as they ship, so each scenario starts from the same fixtures. */
 const BASE_ROUTES = { ...ROUTES }
 
@@ -701,6 +723,72 @@ const SCENARIOS = {
       await click(app.window, '.cwkb-search-bar .cwkb-panel-button-primary')
       await settle(app.window, 6)
     }
+  },
+  /**
+   * A hit whose preview button opens the document it names.
+   *
+   * The bridge used to read the snake_case names of a row the client had
+   * already renamed, so every hit came back without an id and the button led
+   * nowhere.
+   */
+  async searchPreview(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-tab', '检索')
+    await settle(app.window, 3)
+    await type(app.window, '.cwkb-search-bar .cwkb-panel-search', '数据出境需要哪些评估')
+    await click(app.window, '.cwkb-search-bar .cwkb-panel-button-primary')
+    await settle(app.window, 6)
+    const hit = app.window.document.querySelector('.cwkb-hit')
+    if (!hit)
+      throw new Error('the retrieval tab found nothing')
+    const named = hit.querySelector('.cwkb-hit-title')?.textContent ?? ''
+    await click(app.window, '.cwkb-hit .cwkb-panel-button')
+    await settle(app.window, 6)
+    const doc = app.window.document
+    const active = doc.querySelector('.cwkb-tab[aria-selected="true"]')?.textContent ?? ''
+    const shown = doc.querySelector('.cwkb-detail-title')?.textContent ?? ''
+    if (!active.includes('文档'))
+      throw new Error(`the panel stayed on ${active} instead of opening the document`)
+    if (!shown.includes(named.slice(0, 6)))
+      throw new Error(`the panel opened ${shown} instead of ${named}`)
+  },
+  /**
+   * The retrieval tab keeps its results when another tab is visited.
+   *
+   * The query and the hits used to live in the tab itself, so they were gone
+   * every time the user looked at the documents and came back.
+   */
+  async searchBack(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-tab', '检索')
+    await settle(app.window, 3)
+    await type(app.window, '.cwkb-search-bar .cwkb-panel-search', '数据出境需要哪些评估')
+    await click(app.window, '.cwkb-search-bar .cwkb-panel-button-primary')
+    await settle(app.window, 6)
+    const before = app.window.document.querySelectorAll('.cwkb-hit').length
+    if (before === 0)
+      throw new Error('the retrieval found nothing to keep')
+    await click(app.window, '.cwkb-tab', '文档')
+    await settle(app.window, 4)
+    await click(app.window, '.cwkb-tab', '检索')
+    await settle(app.window, 4)
+    const after = app.window.document.querySelectorAll('.cwkb-hit').length
+    if (after !== before)
+      throw new Error(`the retrieval kept ${after} of ${before} hits`)
+    const query = app.window.document.querySelector('.cwkb-search-bar .cwkb-panel-search')?.value ?? ''
+    if (query !== '数据出境需要哪些评估')
+      throw new Error(`the query came back as "${query}"`)
+  },
+  /** The parsed content of a document, whose segments must wrap inside the card. */
+  async parsed(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-row-open')
+    await settle(app.window, 4)
+    await click(app.window, '.cwkb-detail-tabs .cwkb-tab', '解析内容')
+    await settle(app.window, 4)
   },
   /** The service cannot be reached. */
   async error(app) {

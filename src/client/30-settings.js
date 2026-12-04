@@ -251,7 +251,6 @@ const SETTINGS_DEFAULTS = {
   // and the user fills it in. The placeholder shows the shape, not a real host.
   baseUrl: '',
   tenantId: '',
-  knowledgeBaseIds: '',
   agentId: '',
   maxResults: '8',
   maxChunkChars: '1200',
@@ -288,7 +287,6 @@ function toDraft(value) {
     baseUrl: settingsText(source.baseUrl, SETTINGS_DEFAULTS.baseUrl),
     apiKey: '',
     tenantId: settingsText(source.tenantId, SETTINGS_DEFAULTS.tenantId),
-    knowledgeBaseIds: Array.isArray(source.knowledgeBaseIds) ? source.knowledgeBaseIds.join(', ') : SETTINGS_DEFAULTS.knowledgeBaseIds,
     agentId: settingsText(source.agentId, SETTINGS_DEFAULTS.agentId),
     maxResults: String(source.maxResults ?? SETTINGS_DEFAULTS.maxResults),
     maxChunkChars: String(source.maxChunkChars ?? SETTINGS_DEFAULTS.maxChunkChars),
@@ -311,14 +309,6 @@ function toDraft(value) {
   for (const tool of TOOL_FIELDS)
     draft[tool.path] = tools[tool.path.slice('tools.'.length)] !== false
   return draft
-}
-
-/** Split a comma separated list of ids. */
-function splitIds(value) {
-  return String(value ?? '')
-    .split(',')
-    .map(entry => entry.trim())
-    .filter(entry => entry !== '')
 }
 
 /**
@@ -468,9 +458,7 @@ function SettingsPage(props) {
       if (key === 'apiKey' || key === 'asrToken' || key === 'asrMeetingToken')
         continue
       const value = draft?.[key]
-      if (key === 'knowledgeBaseIds')
-        ops.push({ op: 'set', path: ['knowledgeBaseIds'], value: splitIds(value) })
-      else if (key.startsWith('tools.'))
+      if (key.startsWith('tools.'))
         ops.push({ op: 'set', path: ['tools', key.slice('tools.'.length)], value: Boolean(value) })
       else if (NUMBER_FIELDS.includes(key))
         ops.push({ op: 'set', path: [key], value: Number(value) })
@@ -819,36 +807,6 @@ function SettingsPage(props) {
     ),
     h('section', { className: 'cwkb-card' },
       h('div', { className: 'cwkb-card-head' },
-        h('h3', { className: 'cwkb-card-title' }, tx('settings.card.scope', '检索范围')),
-        h('p', { className: 'cwkb-card-desc' }, tx('settings.card.scopeDesc', '限定可检索的知识库与代理；留空表示使用凭据可见的全部知识库。')),
-      ),
-      h('div', { className: 'cwkb-form' },
-        h(SettingsRow, { id: 'cwkb-kb-ids', label: tx('settings.field.knowledgeBaseIds', '知识库 ID'), hint: tx('settings.field.knowledgeBaseIdsHint', '多个 ID 用英文逗号分隔，例如 kb-1,kb-2。') },
-          h('input', {
-            id: 'cwkb-kb-ids',
-            className: 'cwkb-input',
-            type: 'text',
-            value: draft.knowledgeBaseIds,
-            disabled: !writable,
-            placeholder: SETTINGS_DEFAULTS.knowledgeBaseIds,
-            onChange: event => update('knowledgeBaseIds', event.target.value),
-          }),
-        ),
-        h(SettingsRow, { id: 'cwkb-agent-id', label: tx('settings.field.agentId', 'Agent ID'), hint: tx('settings.field.agentIdHint', '可选。填写后 ask 走服务端 agent 流水线，否则走普通 RAG。') },
-          h('input', {
-            id: 'cwkb-agent-id',
-            className: 'cwkb-input',
-            type: 'text',
-            value: draft.agentId,
-            disabled: !writable,
-            placeholder: SETTINGS_DEFAULTS.agentId,
-            onChange: event => update('agentId', event.target.value),
-          }),
-        ),
-      ),
-    ),
-    h('section', { className: 'cwkb-card' },
-      h('div', { className: 'cwkb-card-head' },
         h('h3', { className: 'cwkb-card-title' }, tx('settings.card.tools', '工具')),
         h('p', { className: 'cwkb-card-desc' }, tx('settings.card.toolsDesc', '按需关闭工具；名称前缀决定模型看到的工具名。')),
       ),
@@ -862,6 +820,21 @@ function SettingsPage(props) {
             disabled: !writable,
             placeholder: SETTINGS_DEFAULTS.toolPrefix,
             onChange: event => update('toolPrefix', event.target.value),
+          }),
+        ),
+        // Which knowledge bases a conversation searches is chosen in the picker
+        // under the composer, so it has no field here. The agent, though, is
+        // not a per conversation choice: it is the pipeline the ask tool runs
+        // on, and it belongs next to the tool switches that turn it on.
+        h(SettingsRow, { id: 'cwkb-agent-id', label: tx('settings.field.agentId', '服务端 Agent'), hint: tx('settings.field.agentIdHint', '可选。填写后 ask 走服务端 agent 流水线，否则走普通 RAG。') },
+          h('input', {
+            id: 'cwkb-agent-id',
+            className: 'cwkb-input',
+            type: 'text',
+            value: draft.agentId,
+            disabled: !writable,
+            placeholder: SETTINGS_DEFAULTS.agentId,
+            onChange: event => update('agentId', event.target.value),
           }),
         ),
         // The tool switches are four identical rows with nothing to distinguish

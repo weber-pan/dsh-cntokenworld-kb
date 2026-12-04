@@ -315,34 +315,34 @@ function KnowledgeBaseDialog(props) {
 
 /**
  * The retrieval tab: a hybrid search inside one knowledge base.
+ *
+ * The query and the hits live in the panel, not in this tab: the panel shows
+ * one tab at a time, so a tab that kept them would lose the results every
+ * time the user looked at another tab and came back.
  * @param {object} props - the tab's own props.
  * @returns {object} the rendered tab.
  */
 function SearchTab(props) {
   const { base, t } = props
-  const [query, setQuery] = useState('')
-  const [hits, setHits] = useState(null)
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const { query, hits, total, loading, error } = props.searchState
+  const patch = props.patchSearchState
 
   /** Run the search and show the chunks the service found. */
   const run = () => {
     const text = query.trim()
     if (text === '')
       return
-    setLoading(true)
-    setError('')
+    patch({ loading: true, error: '' })
     bridgeRead('hybrid-search', { knowledgeBaseId: base.id, query: text, topK: 20 })
       .then(value => {
-        setHits(Array.isArray(value.hits) ? value.hits : [])
-        setTotal(typeof value.total === 'number' ? value.total : 0)
-        setLoading(false)
+        patch({
+          hits: Array.isArray(value.hits) ? value.hits : [],
+          total: typeof value.total === 'number' ? value.total : 0,
+          loading: false,
+        })
       })
       .catch(failure => {
-        setError(failure?.message ?? String(failure))
-        setHits([])
-        setLoading(false)
+        patch({ error: failure?.message ?? String(failure), hits: [], loading: false })
       })
   }
 
@@ -354,7 +354,7 @@ function SearchTab(props) {
         value: query,
         placeholder: t('search.placeholder'),
         'aria-label': t('search.placeholder'),
-        onChange: event => setQuery(event.target.value),
+        onChange: event => patch({ query: event.target.value }),
         onKeyDown: event => {
           if (event.key === 'Enter')
             run()

@@ -205,13 +205,21 @@ function optionalConfig(value) {
 }
 /** Project one tag onto the fields the panel shows. */
 function toTagView(tag) {
+    // The service names a tag's identifier `id` on some deployments and `slug`
+    // on others, and counts arrive in snake_case or camelCase depending on the
+    // endpoint. Every field therefore falls back to its other spelling, so a
+    // tag never renders without an id (which would break the tag filter).
+    const id = tag?.id ?? tag?.slug ?? tag?.tag_id ?? tag?.tagId ?? '';
+    const knowledgeCount = tag?.knowledge_count ?? tag?.knowledgeCount;
+    const chunkCount = tag?.chunk_count ?? tag?.chunkCount;
+    const sortOrder = tag?.sort_order ?? tag?.sortOrder;
     return {
-        id: String(tag?.id ?? ''),
-        name: String(tag?.name ?? ''),
+        id: String(id ?? ''),
+        name: String(tag?.name ?? tag?.tag_name ?? tag?.tagName ?? ''),
         color: String(tag?.color ?? ''),
-        sortOrder: typeof tag?.sort_order === 'number' ? tag.sort_order : 0,
-        knowledgeCount: typeof tag?.knowledge_count === 'number' ? tag.knowledge_count : 0,
-        chunkCount: typeof tag?.chunk_count === 'number' ? tag.chunk_count : 0,
+        sortOrder: typeof sortOrder === 'number' ? sortOrder : 0,
+        knowledgeCount: typeof knowledgeCount === 'number' ? knowledgeCount : 0,
+        chunkCount: typeof chunkCount === 'number' ? chunkCount : 0,
     };
 }
 /** Project a stored document onto the fields the panel shows. */
@@ -999,11 +1007,18 @@ export function makeBridgeRoutes(getClient, connection) {
                         hits: result.hits.slice(0, topK).map(hit => ({
                             id: String(hit?.id ?? ''),
                             content: String(hit?.content ?? ''),
-                            knowledgeId: String(hit?.knowledge_id ?? ''),
-                            chunkIndex: typeof hit?.chunk_index === 'number' ? hit.chunk_index : 0,
-                            title: String(hit?.knowledge_title ?? ''),
+                            // The client already normalises the service row into
+                            // camelCase; reading snake_case here emptied every
+                            // field, which silently broke the preview link.
+                            knowledgeId: String(hit?.knowledgeId ?? ''),
+                            chunkIndex: typeof hit?.chunkIndex === 'number' ? hit.chunkIndex : 0,
+                            title: String(hit?.title ?? ''),
+                            fileName: String(hit?.fileName ?? ''),
                             score: typeof hit?.score === 'number' ? hit.score : 0,
-                            matchType: typeof hit?.match_type === 'number' ? hit.match_type : 0,
+                            matchType: typeof hit?.matchType === 'number' ? hit.matchType : 0,
+                            startAt: hit?.startAt ?? null,
+                            endAt: hit?.endAt ?? null,
+                            metadata: hit?.metadata ?? null,
                         })),
                         total: result.total,
                     },

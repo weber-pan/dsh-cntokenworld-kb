@@ -594,8 +594,6 @@ window.__ModuleLoader__.load({
         'settings.loadError': '插件配置服务尚未就绪，请刷新插件页面后重试。',
         'settings.card.connection': '连接',
         'settings.card.connectionDesc': 'CntokenWorld 知识库服务地址与凭据。凭据只写入本机配置，不会回显。',
-        'settings.card.scope': '检索范围',
-        'settings.card.scopeDesc': '限定可检索的知识库与代理；留空表示使用凭据可见的全部知识库。',
         'settings.card.tools': '工具',
         'settings.card.toolsDesc': '按需关闭工具；名称前缀决定模型看到的工具名。',
         'settings.card.advanced': '高级',
@@ -610,9 +608,7 @@ window.__ModuleLoader__.load({
         'settings.field.clearApiKey': '清除已保存的密钥',
         'settings.field.tenantId': '租户 ID',
         'settings.field.tenantIdHint': '可选，作为 X-Tenant-ID 发送；留空表示单租户部署。',
-        'settings.field.knowledgeBaseIds': '知识库 ID',
-        'settings.field.knowledgeBaseIdsHint': '多个 ID 用英文逗号分隔，例如 kb-1,kb-2。',
-        'settings.field.agentId': 'Agent ID',
+        'settings.field.agentId': '服务端 Agent',
         'settings.field.agentIdHint': '可选。填写后 ask 走服务端 agent 流水线，否则走普通 RAG。',
         'settings.field.toolPrefix': '工具名前缀',
         'settings.field.toolPrefixHint': '例如 cntokenworld_kb，最终工具名为 <前缀>_search。',
@@ -1076,8 +1072,6 @@ window.__ModuleLoader__.load({
         'settings.loadError': 'The plugin configuration service is not ready yet. Reload the plugin page and try again.',
         'settings.card.connection': 'Connection',
         'settings.card.connectionDesc': 'The CntokenWorld knowledge base service address and its credential. The credential is written to the local configuration only and never echoed back.',
-        'settings.card.scope': 'Retrieval scope',
-        'settings.card.scopeDesc': 'Limits the knowledge bases that may be searched and the agent that answers. Leave it empty to use every knowledge base the credential can see.',
         'settings.card.tools': 'Tools',
         'settings.card.toolsDesc': 'Turn tools off when they are not needed; the name prefix decides the tool names the model sees.',
         'settings.card.advanced': 'Advanced',
@@ -1092,9 +1086,7 @@ window.__ModuleLoader__.load({
         'settings.field.clearApiKey': 'Clear the stored key',
         'settings.field.tenantId': 'Tenant ID',
         'settings.field.tenantIdHint': 'Optional, sent as X-Tenant-ID; leave it empty for a single tenant deployment.',
-        'settings.field.knowledgeBaseIds': 'Knowledge base IDs',
-        'settings.field.knowledgeBaseIdsHint': 'Several IDs separated by commas, for example kb-1,kb-2.',
-        'settings.field.agentId': 'Agent ID',
+        'settings.field.agentId': 'Server side agent',
         'settings.field.agentIdHint': 'Optional. With it the ask tool uses the server side agent pipeline, otherwise the plain RAG pipeline.',
         'settings.field.toolPrefix': 'Tool name prefix',
         'settings.field.toolPrefixHint': 'For example cntokenworld_kb, which makes the tool names <prefix>_search.',
@@ -2345,12 +2337,19 @@ window.__ModuleLoader__.load({
       line-height: var(--cwkb-lh-body);
       overflow-wrap: anywhere;
     }
-    .cwkb-summary-text { white-space: pre-wrap; }
+    .cwkb-summary-text,
+    .cwkb-preview-text {
+      white-space: pre-wrap;
+    }
     .cwkb-chunk {
+      margin: 0;
       padding: var(--cwkb-s-3);
       border: 1px solid var(--cwkb-hairline);
       border-radius: var(--cwkb-r-card);
       background: var(--cwkb-surface);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .cwkb-meta-grid {
       display: grid;
@@ -5009,7 +5008,7 @@ window.__ModuleLoader__.load({
           'aria-label': t('docs.filter.folder'),
           onChange: event => setFolderPath(event.target.value),
         },
-        h('option', { value: '' }, t('docs.filter.root')),
+        h('option', { key: 'root', value: '' }, t('docs.filter.root')),
         folders.map(folder => h('option', { key: folder.path, value: folder.path }, `${folder.name} (${folder.documentCount})`)),
         )),
         filterRow(t('docs.filter.tag'), h('select', {
@@ -5018,7 +5017,7 @@ window.__ModuleLoader__.load({
           'aria-label': t('docs.filter.tag'),
           onChange: event => setTagId(event.target.value),
         },
-        h('option', { value: '' }, t('docs.filter.all')),
+        h('option', { key: 'all', value: '' }, t('docs.filter.all')),
         tags.map(tag => h('option', { key: tag.id, value: tag.id }, `${tag.name} (${tag.knowledgeCount})`)),
         )),
         filterRow(t('docs.filter.status'), h('select', {
@@ -5027,12 +5026,12 @@ window.__ModuleLoader__.load({
           'aria-label': t('docs.filter.status'),
           onChange: event => setParseStatus(event.target.value),
         },
-        h('option', { value: '' }, t('docs.filter.all')),
-        h('option', { value: 'completed' }, t('docs.status.completed')),
-        h('option', { value: 'processing' }, t('docs.status.processing')),
-        h('option', { value: 'pending' }, t('docs.status.pending')),
-        h('option', { value: 'failed' }, t('docs.status.failed')),
-        h('option', { value: 'cancelled' }, t('docs.status.cancelled')),
+        h('option', { key: 'all', value: '' }, t('docs.filter.all')),
+        h('option', { key: 'completed', value: 'completed' }, t('docs.status.completed')),
+        h('option', { key: 'processing', value: 'processing' }, t('docs.status.processing')),
+        h('option', { key: 'pending', value: 'pending' }, t('docs.status.pending')),
+        h('option', { key: 'failed', value: 'failed' }, t('docs.status.failed')),
+        h('option', { key: 'cancelled', value: 'cancelled' }, t('docs.status.cancelled')),
         )),
         filterRow(t('docs.sort'), h('select', {
           className: 'cwkb-panel-select',
@@ -5040,9 +5039,9 @@ window.__ModuleLoader__.load({
           'aria-label': t('docs.sort'),
           onChange: event => setSortBy(event.target.value),
         },
-        h('option', { value: 'updated_at' }, t('docs.sort.updated')),
-        h('option', { value: 'created_at' }, t('docs.sort.created')),
-        h('option', { value: 'file_name' }, t('docs.sort.name')),
+        h('option', { key: 'updated_at', value: 'updated_at' }, t('docs.sort.updated')),
+        h('option', { key: 'created_at', value: 'created_at' }, t('docs.sort.created')),
+        h('option', { key: 'file_name', value: 'file_name' }, t('docs.sort.name')),
         )),
         filtersActive
           ? h('button', {
@@ -7444,6 +7443,15 @@ window.__ModuleLoader__.load({
       const [kbError, setKbError] = useState('')
       /** The document another tab asked the documents tab to open. */
       const [focusId, setFocusId] = useState('')
+      /**
+       * The retrieval tab keeps its query and its hits here.
+       *
+       * The panel shows one tab at a time, so a tab that held them would lose the
+       * results every time the user looked at another tab and came back.
+       */
+      const [searchState, setSearchState] = useState({ query: '', hits: null, total: 0, loading: false, error: '' })
+      /** Change one part of the retrieval state without touching the others. */
+      const patchSearchState = patch => setSearchState(current => ({ ...current, ...patch }))
       /** The repair of a knowledge base that has no embedding model is running. */
       const [repairing, setRepairing] = useState(false)
       /** The connection form is open, which the unreachable state offers. */
@@ -7619,6 +7627,8 @@ window.__ModuleLoader__.load({
                     ? h(SearchTab, {
                       base,
                       t,
+                      searchState,
+                      patchSearchState,
                       onSelectDocument: id => {
                         setFocusId(id)
                         setTab('docs')
@@ -7979,34 +7989,34 @@ window.__ModuleLoader__.load({
     
     /**
      * The retrieval tab: a hybrid search inside one knowledge base.
+     *
+     * The query and the hits live in the panel, not in this tab: the panel shows
+     * one tab at a time, so a tab that kept them would lose the results every
+     * time the user looked at another tab and came back.
      * @param {object} props - the tab's own props.
      * @returns {object} the rendered tab.
      */
     function SearchTab(props) {
       const { base, t } = props
-      const [query, setQuery] = useState('')
-      const [hits, setHits] = useState(null)
-      const [total, setTotal] = useState(0)
-      const [loading, setLoading] = useState(false)
-      const [error, setError] = useState('')
+      const { query, hits, total, loading, error } = props.searchState
+      const patch = props.patchSearchState
     
       /** Run the search and show the chunks the service found. */
       const run = () => {
         const text = query.trim()
         if (text === '')
           return
-        setLoading(true)
-        setError('')
+        patch({ loading: true, error: '' })
         bridgeRead('hybrid-search', { knowledgeBaseId: base.id, query: text, topK: 20 })
           .then(value => {
-            setHits(Array.isArray(value.hits) ? value.hits : [])
-            setTotal(typeof value.total === 'number' ? value.total : 0)
-            setLoading(false)
+            patch({
+              hits: Array.isArray(value.hits) ? value.hits : [],
+              total: typeof value.total === 'number' ? value.total : 0,
+              loading: false,
+            })
           })
           .catch(failure => {
-            setError(failure?.message ?? String(failure))
-            setHits([])
-            setLoading(false)
+            patch({ error: failure?.message ?? String(failure), hits: [], loading: false })
           })
       }
     
@@ -8018,7 +8028,7 @@ window.__ModuleLoader__.load({
             value: query,
             placeholder: t('search.placeholder'),
             'aria-label': t('search.placeholder'),
-            onChange: event => setQuery(event.target.value),
+            onChange: event => patch({ query: event.target.value }),
             onKeyDown: event => {
               if (event.key === 'Enter')
                 run()
@@ -8313,7 +8323,6 @@ window.__ModuleLoader__.load({
       // and the user fills it in. The placeholder shows the shape, not a real host.
       baseUrl: '',
       tenantId: '',
-      knowledgeBaseIds: '',
       agentId: '',
       maxResults: '8',
       maxChunkChars: '1200',
@@ -8350,7 +8359,6 @@ window.__ModuleLoader__.load({
         baseUrl: settingsText(source.baseUrl, SETTINGS_DEFAULTS.baseUrl),
         apiKey: '',
         tenantId: settingsText(source.tenantId, SETTINGS_DEFAULTS.tenantId),
-        knowledgeBaseIds: Array.isArray(source.knowledgeBaseIds) ? source.knowledgeBaseIds.join(', ') : SETTINGS_DEFAULTS.knowledgeBaseIds,
         agentId: settingsText(source.agentId, SETTINGS_DEFAULTS.agentId),
         maxResults: String(source.maxResults ?? SETTINGS_DEFAULTS.maxResults),
         maxChunkChars: String(source.maxChunkChars ?? SETTINGS_DEFAULTS.maxChunkChars),
@@ -8373,14 +8381,6 @@ window.__ModuleLoader__.load({
       for (const tool of TOOL_FIELDS)
         draft[tool.path] = tools[tool.path.slice('tools.'.length)] !== false
       return draft
-    }
-    
-    /** Split a comma separated list of ids. */
-    function splitIds(value) {
-      return String(value ?? '')
-        .split(',')
-        .map(entry => entry.trim())
-        .filter(entry => entry !== '')
     }
     
     /**
@@ -8530,9 +8530,7 @@ window.__ModuleLoader__.load({
           if (key === 'apiKey' || key === 'asrToken' || key === 'asrMeetingToken')
             continue
           const value = draft?.[key]
-          if (key === 'knowledgeBaseIds')
-            ops.push({ op: 'set', path: ['knowledgeBaseIds'], value: splitIds(value) })
-          else if (key.startsWith('tools.'))
+          if (key.startsWith('tools.'))
             ops.push({ op: 'set', path: ['tools', key.slice('tools.'.length)], value: Boolean(value) })
           else if (NUMBER_FIELDS.includes(key))
             ops.push({ op: 'set', path: [key], value: Number(value) })
@@ -8881,36 +8879,6 @@ window.__ModuleLoader__.load({
         ),
         h('section', { className: 'cwkb-card' },
           h('div', { className: 'cwkb-card-head' },
-            h('h3', { className: 'cwkb-card-title' }, tx('settings.card.scope', '检索范围')),
-            h('p', { className: 'cwkb-card-desc' }, tx('settings.card.scopeDesc', '限定可检索的知识库与代理；留空表示使用凭据可见的全部知识库。')),
-          ),
-          h('div', { className: 'cwkb-form' },
-            h(SettingsRow, { id: 'cwkb-kb-ids', label: tx('settings.field.knowledgeBaseIds', '知识库 ID'), hint: tx('settings.field.knowledgeBaseIdsHint', '多个 ID 用英文逗号分隔，例如 kb-1,kb-2。') },
-              h('input', {
-                id: 'cwkb-kb-ids',
-                className: 'cwkb-input',
-                type: 'text',
-                value: draft.knowledgeBaseIds,
-                disabled: !writable,
-                placeholder: SETTINGS_DEFAULTS.knowledgeBaseIds,
-                onChange: event => update('knowledgeBaseIds', event.target.value),
-              }),
-            ),
-            h(SettingsRow, { id: 'cwkb-agent-id', label: tx('settings.field.agentId', 'Agent ID'), hint: tx('settings.field.agentIdHint', '可选。填写后 ask 走服务端 agent 流水线，否则走普通 RAG。') },
-              h('input', {
-                id: 'cwkb-agent-id',
-                className: 'cwkb-input',
-                type: 'text',
-                value: draft.agentId,
-                disabled: !writable,
-                placeholder: SETTINGS_DEFAULTS.agentId,
-                onChange: event => update('agentId', event.target.value),
-              }),
-            ),
-          ),
-        ),
-        h('section', { className: 'cwkb-card' },
-          h('div', { className: 'cwkb-card-head' },
             h('h3', { className: 'cwkb-card-title' }, tx('settings.card.tools', '工具')),
             h('p', { className: 'cwkb-card-desc' }, tx('settings.card.toolsDesc', '按需关闭工具；名称前缀决定模型看到的工具名。')),
           ),
@@ -8924,6 +8892,21 @@ window.__ModuleLoader__.load({
                 disabled: !writable,
                 placeholder: SETTINGS_DEFAULTS.toolPrefix,
                 onChange: event => update('toolPrefix', event.target.value),
+              }),
+            ),
+            // Which knowledge bases a conversation searches is chosen in the picker
+            // under the composer, so it has no field here. The agent, though, is
+            // not a per conversation choice: it is the pipeline the ask tool runs
+            // on, and it belongs next to the tool switches that turn it on.
+            h(SettingsRow, { id: 'cwkb-agent-id', label: tx('settings.field.agentId', '服务端 Agent'), hint: tx('settings.field.agentIdHint', '可选。填写后 ask 走服务端 agent 流水线，否则走普通 RAG。') },
+              h('input', {
+                id: 'cwkb-agent-id',
+                className: 'cwkb-input',
+                type: 'text',
+                value: draft.agentId,
+                disabled: !writable,
+                placeholder: SETTINGS_DEFAULTS.agentId,
+                onChange: event => update('agentId', event.target.value),
               }),
             ),
             // The tool switches are four identical rows with nothing to distinguish
