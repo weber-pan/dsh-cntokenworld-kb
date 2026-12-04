@@ -54,19 +54,35 @@ const SETTINGS_CSS = `
   white-space: normal;
 }
 .cwkb-page .cwkb-card-desc { margin: 4px 0 0; }
+/* A section that holds only switches reads as a wall of identical rows, so the
+   switches pair up: two per line on a wide settings window, one on a narrow. */
+.cwkb-switch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--cwkb-s-2) var(--cwkb-s-5);
+  padding: var(--cwkb-s-3) 0 var(--cwkb-s-2);
+}
 
 .cwkb-form { padding: 0 var(--cwkb-s-4) var(--cwkb-s-3); }
 
 /* A labelled row: the label is a fixed column so a form of ten rows reads as
-   one table rather than as ten differently indented pairs. */
+   one table rather than as ten differently indented pairs. The row is a form
+   row, not a list row: it must not answer to the pointer, which is what the
+   list row's hover and radius would give it. */
 .cwkb-page .cwkb-row {
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr);
   gap: var(--cwkb-s-3);
   align-items: start;
+  min-height: 0;
   padding: var(--cwkb-s-3) 0;
   border-bottom: 1px solid var(--cwkb-hairline);
+  border-radius: 0;
+  background: none;
+  cursor: default;
+  transition: none;
 }
+.cwkb-page .cwkb-row:hover { background: none; }
 .cwkb-page .cwkb-row:last-child { border-bottom: 0; }
 .cwkb-page .cwkb-label {
   padding-top: 8px;
@@ -848,15 +864,19 @@ function SettingsPage(props) {
             onChange: event => update('toolPrefix', event.target.value),
           }),
         ),
-        ...TOOL_FIELDS.map(tool => h(SettingsRow, { key: tool.path, id: `cwkb-${tool.path}` },
-          h(SettingsSwitch, {
-            label: tx(tool.key, tool.label),
-            checked: draft[tool.path],
-            disabled: !writable,
-            onChange: (value) => update(tool.path, value),
-          }),
-          h('p', { className: 'cwkb-hint' }, tool.hint),
-        )),
+        // The tool switches are four identical rows with nothing to distinguish
+        // them; in a grid they read as one group of switches instead of a wall.
+        h('div', { className: 'cwkb-switch-grid' },
+          TOOL_FIELDS.map(tool => h('div', { key: tool.path, id: `cwkb-${tool.path}` },
+            h(SettingsSwitch, {
+              label: tx(tool.key, tool.label),
+              checked: draft[tool.path],
+              disabled: !writable,
+              onChange: (value) => update(tool.path, value),
+            }),
+            h('p', { className: 'cwkb-hint' }, tool.hint),
+          )),
+        ),
       ),
     ),
     h('section', { className: 'cwkb-card' },

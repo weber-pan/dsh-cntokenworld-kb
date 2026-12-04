@@ -58,13 +58,17 @@ body {
   --cwkb-font: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
   --cwkb-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 
-  --cwkb-fs-display: 16px;  /* panel, detail and dialog titles */
+  /* The ladder is deliberately short and the gaps deliberately wide: a panel
+     that mixes 12, 13, 14, 15 and 16 px reads as noise, so prose owns the
+     middle and everything else steps away from it by at least 1 px. */
+  --cwkb-fs-display: 18px;  /* panel, detail and dialog titles */
   --cwkb-fs-section: 14px;  /* card titles, section headings, the current tab */
   --cwkb-fs-title:   13px;  /* row titles, knowledge base names */
   --cwkb-fs-body:    14px;  /* prose: summary, wiki, preview, chunks */
   --cwkb-fs-ui:      13px;  /* buttons, inputs, tabs, row meta */
   --cwkb-fs-meta:    12px;  /* timestamps, counts, helper text */
   --cwkb-fs-tag:     11px;  /* badges and eyebrows */
+  --cwkb-fs-figure:  22px;  /* the numbers of the overview strip */
 
   --cwkb-lh-display: 1.35;
   --cwkb-lh-title:   1.45;
@@ -98,7 +102,7 @@ body {
   /* Control metrics. 32 px is the shortest a button can be and still be an easy
      target; rows are 40 so a list of documents breathes. */
   --cwkb-control-h: 32px;
-  --cwkb-row-h:     40px;
+  --cwkb-row-h:     44px;
 
   /* Colour. Every value is a host token; nothing here is a literal. */
   --cwkb-accent:      var(--dsw-alias-state-business-primary);
@@ -111,6 +115,12 @@ body {
   --cwkb-raised:        var(--dsw-alias-bg-layer-2);
   --cwkb-inset:         var(--dsw-alias-bg-skeleton);
   --cwkb-field:         var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
+  /* The page the panel draws on. It is the host's base, not a card, so a card
+     is one step *up* from the page rather than the same colour with a border. */
+  --cwkb-bg:            var(--dsw-alias-bg-base);
+  /* The reading surface of the detail pane: a document is read against a
+     calmer ground than the list it was picked from. */
+  --cwkb-well:          var(--dsw-alias-bg-layer-1);
 
   --cwkb-hairline:    var(--dsw-alias-border-l1);
   --cwkb-line:        var(--dsw-alias-border-l2);
@@ -149,7 +159,287 @@ body {
   --cwkb-type-entity:  #22a06b;
   --cwkb-type-concept: #e8833a;
   --cwkb-type-other:   #8b93a7;
+
+  /* A document's family. A list of forty files is scanned by shape and colour
+     before it is read, so every family gets one hue and one tile. The hues are
+     the only literals outside the graph palette: a family colour has to be
+     recognisable across themes, and a token mix of a theme accent would make
+     every family the same colour in dark mode. */
+  --cwkb-fam-doc:    #2f6fed;
+  --cwkb-fam-pdf:    #d9483b;
+  --cwkb-fam-sheet:  #1f9d63;
+  --cwkb-fam-slide:  #d2711f;
+  --cwkb-fam-image:  #8b5cf6;
+  --cwkb-fam-text:   #6b7280;
+  --cwkb-fam-audio:  #0e9aa7;
+  --cwkb-fam-archive:#8a6d3b;
+  --cwkb-fam-other:  #8b93a7;
 }
+
+/* The family a tile is tinted with. A tile is a tinted label on a hairline, so
+   a row of twenty of them reads as twenty labels rather than twenty buttons. */
+.cwkb-type-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, var(--cwkb-fam) 26%, transparent);
+  border-radius: var(--cwkb-r-control);
+  background: color-mix(in srgb, var(--cwkb-fam) 10%, transparent);
+  color: var(--cwkb-fam);
+  font-family: var(--cwkb-font-mono);
+  font-size: 9px;
+  font-weight: var(--cwkb-fw-semibold);
+  letter-spacing: .02em;
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
+}
+.cwkb-type-tile[data-family="doc"]     { --cwkb-fam: var(--cwkb-fam-doc); }
+.cwkb-type-tile[data-family="pdf"]     { --cwkb-fam: var(--cwkb-fam-pdf); }
+.cwkb-type-tile[data-family="sheet"]   { --cwkb-fam: var(--cwkb-fam-sheet); }
+.cwkb-type-tile[data-family="slide"]   { --cwkb-fam: var(--cwkb-fam-slide); }
+.cwkb-type-tile[data-family="image"]   { --cwkb-fam: var(--cwkb-fam-image); }
+.cwkb-type-tile[data-family="text"]    { --cwkb-fam: var(--cwkb-fam-text); }
+.cwkb-type-tile[data-family="audio"]   { --cwkb-fam: var(--cwkb-fam-audio); }
+.cwkb-type-tile[data-family="archive"] { --cwkb-fam: var(--cwkb-fam-archive); }
+.cwkb-type-tile[data-family="other"]   { --cwkb-fam: var(--cwkb-fam-other); }
+/* The large variant names the type in the detail head, where there is room for
+   the whole word and not only its abbreviation. */
+.cwkb-type-tile-lg { width: auto; min-width: 30px; height: 30px; padding: 0 8px; font-size: var(--cwkb-fs-tag); }
+
+/* A status is a dot and a word. The dot carries the colour and the word
+   carries the meaning, so the row is readable without relying on hue alone. */
+.cwkb-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--cwkb-text-2);
+  font-size: var(--cwkb-fs-meta);
+  font-weight: var(--cwkb-fw-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+.cwkb-status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cwkb-text-3);
+}
+.cwkb-status[data-tone="success"]::before { background: var(--cwkb-success); }
+.cwkb-status[data-tone="info"]::before    { background: var(--cwkb-accent); }
+.cwkb-status[data-tone="warning"]::before { background: var(--cwkb-warn); }
+.cwkb-status[data-tone="error"]::before,
+.cwkb-status[data-tone="danger"]::before  { background: var(--cwkb-error); }
+.cwkb-status[data-tone="info"]    { color: var(--cwkb-accent); }
+.cwkb-status[data-tone="warning"] { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+.cwkb-status[data-tone="error"],
+.cwkb-status[data-tone="danger"]  { color: var(--cwkb-error); }
+
+/* A segmented control: two or three mutually exclusive views of the same thing.
+   The current segment is filled, so the group reads as one object with a
+   position rather than as three buttons that happen to be neighbours. */
+.cwkb-seg {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: var(--cwkb-control-h);
+  padding: 2px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: var(--cwkb-inset);
+}
+.cwkb-seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: calc(var(--cwkb-r-control) - 2px);
+  background: transparent;
+  color: var(--cwkb-text-2);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  font-weight: var(--cwkb-fw-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-seg-item:hover:not(:disabled) { color: var(--cwkb-text); }
+.cwkb-seg-item[aria-pressed="true"] { background: var(--cwkb-surface); color: var(--cwkb-text); box-shadow: var(--dsw-shadow-lv1, none); }
+.cwkb-seg-item:disabled { opacity: .5; cursor: not-allowed; }
+
+/* An eyebrow: the small caps label that names a group without competing with
+   the content it names. */
+.cwkb-eyebrow {
+  margin: 0;
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-tag);
+  font-weight: var(--cwkb-fw-semibold);
+  line-height: 1.3;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* A count that rides on a tab or a filter button. It is a figure, so it never
+   wraps and it never changes the height of what it sits on. */
+.cwkb-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: var(--cwkb-r-pill);
+  background: var(--cwkb-inset);
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-tag);
+  font-weight: var(--cwkb-fw-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.cwkb-tab[aria-selected="true"] .cwkb-count { background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+.cwkb-filter-toggle[aria-expanded="true"] .cwkb-count,
+.cwkb-filter-toggle[data-active="true"] .cwkb-count { background: var(--cwkb-accent); color: var(--cwkb-on-accent); }
+
+/* The filter button that stands in for a row of selects. */
+.cwkb-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--cwkb-control-h);
+  padding: 0 10px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text);
+  font: inherit;
+  font-size: var(--cwkb-fs-ui);
+  font-weight: var(--cwkb-fw-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-filter-toggle:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); }
+.cwkb-filter-toggle[data-active="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); color: var(--cwkb-accent); }
+.cwkb-filter-toggle .cwkb-chevron { transition: transform 120ms var(--cwkb-ease); opacity: .7; }
+.cwkb-filter-toggle[aria-expanded="true"] .cwkb-chevron { transform: rotate(180deg); }
+
+/* The panel of filters the toggle opens. It is a block in the list column, not
+   a popup: it belongs to the list and it pushes the list down. */
+.cwkb-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cwkb-s-2);
+  margin: 0 var(--cwkb-s-3) var(--cwkb-s-2);
+  padding: var(--cwkb-s-3);
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-card);
+  background: var(--cwkb-inset);
+  animation: cwkb-rise 140ms var(--cwkb-ease);
+}
+
+/* The capability row of a knowledge base card: an icon and a word for each
+   thing the base can do. They are labels, so they carry no border and no
+   fill — a card of four grey chips reads as four disabled buttons. */
+.cwkb-cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  line-height: 1;
+  white-space: nowrap;
+}
+.cwkb-cap svg { flex: none; opacity: .85; }
+
+/* The overview strip above the knowledge base grid. It answers "how much is in
+   here" before the grid answers "which one do I want". */
+.cwkb-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--cwkb-s-3);
+  flex: none;
+  padding: var(--cwkb-s-4) var(--cwkb-s-4) 0;
+}
+.cwkb-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--cwkb-s-3) var(--cwkb-s-4);
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-card);
+  background: var(--cwkb-surface);
+}
+.cwkb-stat-label { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+.cwkb-stat-value {
+  color: var(--cwkb-text);
+  font-size: var(--cwkb-fs-figure);
+  font-weight: var(--cwkb-fw-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.cwkb-stat[data-tone="warning"] .cwkb-stat-value { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+.cwkb-stat[data-tone="error"] .cwkb-stat-value { color: var(--cwkb-error); }
+.cwkb-stat-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+
+/* A breadcrumb: the path that says where the panel is, one level deep. */
+.cwkb-crumb { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cwkb-crumb-root {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text-3);
+  font: inherit;
+  font-size: var(--cwkb-fs-ui);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 100ms var(--cwkb-ease), color 100ms var(--cwkb-ease);
+}
+.cwkb-crumb-root:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+.cwkb-crumb-sep { flex: none; color: var(--cwkb-text-3); opacity: .6; }
+.cwkb-crumb-current {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cwkb-text);
+  font-size: var(--cwkb-fs-display);
+  font-weight: var(--cwkb-fw-semibold);
+  letter-spacing: var(--cwkb-track-display);
+  line-height: var(--cwkb-lh-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The facts of a document, read before its content. */
+.cwkb-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--cwkb-s-3) var(--cwkb-s-5);
+  margin: 0;
+  padding: var(--cwkb-s-3) 0 0;
+  border-top: 1px solid var(--cwkb-hairline);
+}
+.cwkb-facts dt { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+.cwkb-facts dd { margin: 2px 0 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); line-height: var(--cwkb-lh-ui); overflow-wrap: anywhere; }
 
 /* ------------------------------------------------------------------ *
  * 2. Primitives
@@ -254,7 +544,10 @@ body {
 .cwkb-tab:focus-visible,
 .cwkb-add:focus-visible,
 .cwkb-row-more:focus-visible,
-.cwkb-check:focus-visible {
+.cwkb-check:focus-visible,
+.cwkb-seg-item:focus-visible,
+.cwkb-filter-toggle:focus-visible,
+.cwkb-crumb-root:focus-visible {
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
   outline-offset: 1px;
 }
@@ -665,11 +958,12 @@ body {
 @keyframes cwkb-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .cwkb-add-menu, .cwkb-row-menu, .cwkb-modal-mask, .cwkb-modal { animation: none; }
+  .cwkb-add-menu, .cwkb-row-menu, .cwkb-modal-mask, .cwkb-modal, .cwkb-filter-panel { animation: none; }
   .cwkb-skeleton, .cwkb-skeleton-line, .cwkb-skeleton-icon { animation: none; background: var(--cwkb-inset); }
   .cwkb-panel-button, .cwkb-btn, .cwkb-input, .cwkb-select, .cwkb-textarea,
   .cwkb-panel-select, .cwkb-panel-search, .cwkb-chip, .cwkb-menu-item,
-  .cwkb-modal-close, .cwkb-tab, .cwkb-row, .cwkb-card, .cwkb-kb-card { transition: none; }
+  .cwkb-modal-close, .cwkb-tab, .cwkb-row, .cwkb-card, .cwkb-kb-card,
+  .cwkb-seg-item, .cwkb-filter-toggle, .cwkb-crumb-root { transition: none; }
 }
 `
 
