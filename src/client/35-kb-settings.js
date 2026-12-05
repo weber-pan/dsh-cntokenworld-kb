@@ -746,6 +746,9 @@ function KnowledgeBaseSettingsDialog(props) {
             )
         }
         if (field.type === 'vectorStore') {
+            // A knowledge base with no vector store of its own reads the one the
+            // workspace provides, so the note has to say which of the two it is.
+            const bound = (facts?.vectorStore?.id ?? '') !== '' || (facts?.vectorStore?.name ?? '') !== ''
             return h('div', { key: field.key, className: 'cwkb-kbset-row' },
                 label,
                 h('div', { className: 'cwkb-kbset-control' },
@@ -754,7 +757,8 @@ function KnowledgeBaseSettingsDialog(props) {
                             h('span', { className: 'cwkb-kbset-locked-value' }, vectorStoreName()),
                             h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, t('kbSettings.readonly')),
                         ),
-                        h('p', { className: 'cwkb-kbset-locked-note' }, t('kbSettings.readonlyReason')),
+                        h('p', { className: 'cwkb-kbset-locked-note' },
+                            bound ? t('kbSettings.readonlyReason') : t('kbSettings.vectorStoreDefaultReason')),
                     ),
                 ),
             )

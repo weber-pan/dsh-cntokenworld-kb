@@ -455,6 +455,7 @@ window.__ModuleLoader__.load({
         'kbSettings.saveFailed': '保存失败：{reason}',
         'kbSettings.readonly': '只读',
         'kbSettings.readonlyReason': '创建知识库时确定，之后不可更改',
+        'kbSettings.vectorStoreDefaultReason': '没有单独绑定，使用空间默认的向量库',
         'kbSettings.storageBound': '已绑定',
         'kbSettings.storageUnbound': '未绑定',
         'kbSettings.advanced.vectorStore': '向量库',
@@ -1040,6 +1041,7 @@ window.__ModuleLoader__.load({
         'kbSettings.saveFailed': 'Saving failed: {reason}',
         'kbSettings.readonly': 'Read-only',
         'kbSettings.readonlyReason': 'Fixed when the knowledge base was created, and it cannot be changed afterwards',
+        'kbSettings.vectorStoreDefaultReason': 'Not bound on its own: it uses the default store of the workspace',
         'kbSettings.storageBound': 'Bound',
         'kbSettings.storageUnbound': 'Not bound',
         'kbSettings.advanced.vectorStore': 'Vector store',
@@ -10607,6 +10609,9 @@ window.__ModuleLoader__.load({
                 )
             }
             if (field.type === 'vectorStore') {
+                // A knowledge base with no vector store of its own reads the one the
+                // workspace provides, so the note has to say which of the two it is.
+                const bound = (facts?.vectorStore?.id ?? '') !== '' || (facts?.vectorStore?.name ?? '') !== ''
                 return h('div', { key: field.key, className: 'cwkb-kbset-row' },
                     label,
                     h('div', { className: 'cwkb-kbset-control' },
@@ -10615,7 +10620,8 @@ window.__ModuleLoader__.load({
                                 h('span', { className: 'cwkb-kbset-locked-value' }, vectorStoreName()),
                                 h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, t('kbSettings.readonly')),
                             ),
-                            h('p', { className: 'cwkb-kbset-locked-note' }, t('kbSettings.readonlyReason')),
+                            h('p', { className: 'cwkb-kbset-locked-note' },
+                                bound ? t('kbSettings.readonlyReason') : t('kbSettings.vectorStoreDefaultReason')),
                         ),
                     ),
                 )
