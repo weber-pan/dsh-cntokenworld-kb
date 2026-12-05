@@ -119,6 +119,11 @@ JSON 路由的体积上限，而且文件本来就是人选的那个单位。
 
 面板是插件自己的呈现层，功能语义与字段才与服务端对齐。
 
+遵循仓库的界面设计规范（`docs/interface-design-spec.md`）：面板外壳与列表行
+结构照 §6.1 / §6.4，空态分「没有 / 筛完没有 / 失败」三种，弹窗走 §6.5 的五段式，
+导入进度走 §6.6 的进度卡，问答检索的两个参数走 §6.7。规范里的机器判据
+（§9.1）在 `src/client/26-faq.js` 上三项全零命中。
+
 - **类名**一律 `cwkb-` 前缀。问答面板新增 28 个类名（`.cwkb-faq-*`），
   没有一个 `t-` 前缀类名。
 - **颜色**一律取宿主语义变量：面板的问答部分没有写死一个色值，用的是
@@ -138,7 +143,7 @@ JSON 路由的体积上限，而且文件本来就是人选的那个单位。
 ```bash
 npm run build
 node scripts/test-faq.mjs        # 29 项：文件格式、接口契约、宿主桥接
-node .preview/check-faq.mjs      # 8 项：面板真的渲染成什么
+node .preview/check-faq.mjs      # 12 项：面板真的渲染成什么
 ```
 
 `scripts/test-faq.mjs` 钉住的是契约：CSV 与 JSON 读回来是什么、十三个接口各自
@@ -146,8 +151,9 @@ node .preview/check-faq.mjs      # 8 项：面板真的渲染成什么
 超过二十条的删除与批量字段更新怎么拆批。
 
 `.preview/check-faq.mjs` 把 `dist/web.js` 装进 jsdom，钉住的是呈现：问答型
-知识库打开后有没有文档页签、条目列出来了没有、编辑器里每个字段到没到位、
-批量条出不出现、检索有没有把阈值和条数带出去。
+知识库打开后有没有文档页签、条目列出来了没有、相似问能不能单独加、编辑器里
+每个字段到没到位、批量条与批量菜单出不出来、删除确认说的是不是选中的那条、
+筛完为空时给不给清空筛选、检索有没有把阈值和条数带出去。
 
-截图由 `.preview/render.mjs` 出：`faq`、`faqEdit`、`faqSearch`、`faqBulk`
-四个场景，浅色与深色各一张。
+截图由 `.preview/render.mjs` 出：`faq`、`faqEdit`、`faqSearch`、`faqBulk`、
+`faqBulkMenu`、`faqEmpty` 六个场景，浅色与深色各一张。
