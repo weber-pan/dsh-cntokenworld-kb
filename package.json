@@ -53,7 +53,7 @@
   "scripts": {
     "build": "node scripts/build-client.mjs && node --check dist/index.js && node --check dist/client.js && node --check dist/config.js && node --check dist/schema.js && node --check dist/tools.js && node --check dist/render.js && node --check dist/bridge.js && node --check dist/scope.js && node --check dist/asr.js && node --check dist/meeting.js && node --check dist/meeting-routes.js && node --check dist/meeting-report.js && node --check dist/web.js",
     "prepublishOnly": "npm run build",
-    "test": "node scripts/test-asr.mjs && node scripts/test-meeting.mjs && node scripts/test-meeting-report.mjs && node scripts/test-scope.mjs",
+    "test": "node scripts/test-asr.mjs && node scripts/test-meeting.mjs && node scripts/test-meeting-report.mjs && node scripts/test-scope.mjs && node scripts/test-task-progress.mjs && node scripts/test-task-routes.mjs",
     "test:live": "node scripts/test-asr-live.mjs && ASR_URL=${ASR_URL:-ws://127.0.0.1:10096} node scripts/test-meeting-routes.mjs",
     "test:host": "node scripts/test-host-bridge.mjs",
     "funasr": "bash scripts/funasr-local.sh"

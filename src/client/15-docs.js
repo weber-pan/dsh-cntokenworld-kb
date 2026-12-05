@@ -167,6 +167,11 @@ function DocsTab(props) {
   /** The folder the rename dialog moves. */
   const [folderFrom, setFolderFrom] = useState('')
   const [folderTo, setFolderTo] = useState('')
+  /** The card that follows an asynchronous task of the service. */
+  const { task, runTask, dismissTask } = useTaskRunner(t)
+  /** The knowledge bases the picked documents may be moved to. */
+  const [moveBases, setMoveBases] = useState([])
+  const [moveBaseChoice, setMoveBaseChoice] = useState('')
   /** The document another tab asked for, opened as soon as it is known. */
   const openedFocus = useRef('')
   /** The documents the running upload created, so the card can follow them. */
@@ -666,14 +671,54 @@ function DocsTab(props) {
       .catch(report)
   }
 
-  /** Delete the documents the delete dialog was opened for. */
+  /**
+   * Delete the documents the delete dialog was opened for.
+   *
+   * The service deletes them in the background and keeps no progress record
+   * of its own, so the documents are the record: one that is gone has been
+   * deleted, and the task is over when every one of them is gone. A document
+   * that is still there when the wait is over did not make it, and the card
+   * says so instead of dropping it.
+   */
   const deleteDocuments = () => {
     setUploadErrors([])
-    bridgeRead('documents-batch-delete', { knowledgeBaseId: base.id, knowledgeIds: targets })
+    const ids = [...targets]
+    bridgeRead('documents-batch-delete', { knowledgeBaseId: base.id, knowledgeIds: ids })
       .then(() => {
         setModal('')
         setSelected([])
-        done(t('docs.done'))
+        return runTask({
+          title: t('task.deleting'),
+          read: () => readTaskDocuments(base.id, ids),
+          isFinal: documents => documents.size === 0,
+          build: (documents, final) => {
+            const left = documents ?? new Map()
+            const gone = ids.length - left.size
+            // A document that is still there when the task is over was not
+            // deleted. The service keeps no reason for that, so the card says
+            // what it knows instead of inventing one.
+            const leftBehind = final
+              ? ids
+                .filter(id => left.has(id))
+                .map(id => ({
+                  name: left.get(id)?.title || left.get(id)?.fileName || id,
+                  reason: t('task.notDeleted'),
+                }))
+              : []
+            return {
+              percent: ids.length > 0 ? Math.round((gone / ids.length) * 100) : 100,
+              processed: gone,
+              total: ids.length,
+              failedCount: leftBehind.length,
+              failed: leftBehind,
+              message: '',
+              error: '',
+            }
+          },
+        })
+      })
+      .then(() => {
+        setReload(value => value + 1)
       })
       .catch(report)
   }
@@ -721,15 +766,118 @@ function DocsTab(props) {
       .catch(report)
   }
 
-  /** Parse the picked documents again. */
+  /**
+   * Parse the picked documents again.
+   *
+   * The service parses them in the background and keeps no progress record,
+   * so the documents are the record. A document that reached a final parse
+   * state after the task was submitted is done, and a document that failed
+   * says why, in the words of the service.
+   */
   const reparse = (ids) => {
     setUploadErrors([])
-    bridgeRead('documents-batch-reparse', { knowledgeBaseId: base.id, knowledgeIds: ids })
+    const list = [...ids]
+    const startedAt = Date.now()
+    bridgeRead('documents-batch-reparse', { knowledgeBaseId: base.id, knowledgeIds: list })
       .then(() => {
         setRowMenu('')
-        done(t('docs.done'))
+        return runTask({
+          title: t('task.reparsing'),
+          read: () => readTaskDocuments(base.id, list),
+          isFinal: documents => list.every(id => isReparsed(documents.get(id), startedAt)),
+          build: (documents, final) => {
+            const left = documents ?? new Map()
+            const done = list.filter(id => isReparsed(left.get(id), startedAt))
+            const broken = list
+              .filter(id => String(left.get(id)?.parseStatus ?? '').toLowerCase() === 'failed')
+              .map(id => ({
+                name: left.get(id)?.title || left.get(id)?.fileName || id,
+                reason: left.get(id)?.errorMessage ?? '',
+              }))
+            // A document the service never touched did not fail on its own —
+            // it simply never ran, and the card has to say so.
+            const untouched = final
+              ? list
+                .filter(id => !isReparsed(left.get(id), startedAt))
+                .map(id => ({
+                  name: left.get(id)?.title || left.get(id)?.fileName || id,
+                  reason: t('task.notParsed'),
+                }))
+              : []
+            return {
+              percent: list.length > 0 ? Math.round((done.length / list.length) * 100) : 100,
+              processed: done.length,
+              total: list.length,
+              failedCount: broken.length + untouched.length,
+              failed: broken.concat(untouched),
+              message: '',
+              error: '',
+            }
+          },
+        })
+      })
+      .then(() => {
+        setReload(value => value + 1)
       })
       .catch(report)
+  }
+
+  /**
+   * Move the picked documents into another knowledge base.
+   *
+   * The service moves them in the background and keeps a progress record of
+   * its own, so the card follows that record: how many documents it handled,
+   * how many failed and the reason it gave.
+   */
+  const moveToBase = () => {
+    setUploadErrors([])
+    const ids = [...targets]
+    const target = moveBaseChoice
+    bridgeRead('documents-move-to-base', {
+      knowledgeBaseId: base.id,
+      sourceKnowledgeBaseId: base.id,
+      targetKnowledgeBaseId: target,
+      knowledgeIds: ids,
+    })
+      .then(value => {
+        setModal('')
+        setSelected([])
+        if (!value.taskId) {
+          setUploadErrors([t('docs.moveBaseFailed', { reason: value.message ?? '' })])
+          return null
+        }
+        return runTask({
+          title: t('task.moving'),
+          read: async () => {
+            const progress = await bridgeRead('documents-move-progress', { taskId: value.taskId })
+            return progress?.progress ?? {}
+          },
+          isFinal: record => ['completed', 'failed'].includes(String(record?.status ?? '').toLowerCase()),
+          build: record => taskStateFromServerRecord(record),
+        })
+      })
+      .then(() => {
+        setReload(value => value + 1)
+        props.onBasesChanged?.()
+      })
+      .catch(report)
+  }
+
+  /**
+   * Read the knowledge bases the picked documents may be moved to.
+   */
+  const openMoveBase = () => {
+    setTargets(selected)
+    setMoveBaseChoice('')
+    setModal('moveBase')
+    bridgeRead('knowledge-bases', {})
+      .then(value => {
+        const list = Array.isArray(value?.knowledgeBases) ? value.knowledgeBases : []
+        setMoveBases(list.filter(item => item.id !== base.id))
+      })
+      .catch(failure => {
+        setUploadErrors([failure?.message ?? String(failure)])
+      })
   }
 
   /** Stop the parser of a document that is still working. */
@@ -1252,6 +1400,10 @@ function DocsTab(props) {
             },
           }),
           h(MenuButton, {
+            label: t('docs.bulk.moveBase'),
+            onClick: openMoveBase,
+          }),
+          h(MenuButton, {
             label: t('docs.bulk.tag'),
             onClick: () => {
               setTargets(selected)
@@ -1431,7 +1583,10 @@ function DocsTab(props) {
       className: 'cwkb-hidden-input',
       onChange: event => onFilesPicked(event, true),
     }),
-    h(UploadProgressCard, { progress, t }),
+    h('div', { className: 'cwkb-progress-stack' },
+      h(UploadProgressCard, { progress, t }),
+      h(TaskProgressCard, { task, t, onClose: dismissTask }),
+    ),
     modal === 'upload'
       ? h(PanelModal, {
         title: t('docs.uploadTitle'),
@@ -1656,6 +1811,34 @@ function DocsTab(props) {
             onClick: () => setMoveValue(folder.path),
           }, folder.name)))
         : null,
+      )
+      : null,
+    modal === 'moveBase'
+      ? h(PanelModal, {
+        title: t('docs.moveBaseTitle'),
+        onClose: () => setModal(''),
+        t,
+        footer: h('div', { className: 'cwkb-modal-actions' },
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-primary',
+            disabled: moveBaseChoice === '',
+            onClick: moveToBase,
+          }, t('common.confirm')),
+        ),
+      },
+      h('p', { className: 'cwkb-hint' }, t('docs.moveBaseHint')),
+      moveBases.length === 0
+        ? h(Notice, null, t('docs.moveBaseNone'))
+        : h('div', { className: 'cwkb-chip-row' },
+          moveBases.map(item => h('button', {
+            key: item.id,
+            type: 'button',
+            className: 'cwkb-chip cwkb-chip-button',
+            'data-active': moveBaseChoice === item.id ? 'true' : 'false',
+            onClick: () => setMoveBaseChoice(item.id),
+          }, item.name || item.id))),
       )
       : null,
     modal === 'folders'

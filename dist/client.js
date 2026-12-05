@@ -63,6 +63,32 @@ function fileNameOf(disposition) {
     return plain === null ? '' : plain[1].trim();
 }
 /**
+ * The progress of one asynchronous task, as the panel shows it.
+ *
+ * The service writes the counters as numbers and the status as a word
+ * (`pending`, `processing`, `completed`, `failed`). A field the service left
+ * out becomes a zero or an empty string here, so the panel never has to
+ * guess what a missing field means.
+ * @param {object} data - the progress record of the service.
+ * @returns {object} the normalised progress.
+ */
+function toTaskProgress(data) {
+    const number = value => {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : 0;
+    };
+    return {
+        taskId: String(data?.task_id ?? ''),
+        status: String(data?.status ?? ''),
+        progress: number(data?.progress),
+        total: number(data?.total),
+        processed: number(data?.processed),
+        failed: number(data?.failed),
+        message: String(data?.message ?? ''),
+        error: String(data?.error ?? ''),
+    };
+}
+/**
  * Encode a wiki slug for the wire. Slugs may carry a folder path, so every
  * segment is encoded on its own and the slashes stay readable.
  * @param {string} slug - the wiki slug, for example `concept/中华人民共和国`.
@@ -647,20 +673,72 @@ export class CntokenWorldClient {    config;
         const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}`, { method: 'DELETE' }, signal);
         return envelope.data ?? envelope;
     }
-    /** Copy a knowledge base: the copy keeps the settings, not the content. */
+    /**
+     * Copy a knowledge base: the copy keeps the settings, not the content.
+     *
+     * The service answers right away with the copy's id. A copy that also
+     * carries the content runs in the background and answers with a task id
+     * instead, so the task id is read here as well and the panel can follow
+     * the task when the service sends one.
+     * @param {string} knowledgeBaseId - the knowledge base to copy.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the copy's ids and the task that made it.
+     */
     async duplicateKnowledgeBase(knowledgeBaseId, signal) {
         const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/duplicate`, { method: 'POST', body: {} }, signal);
-        return envelope.data ?? {};
+        const data = envelope.data ?? {};
+        return {
+            taskId: String(data.task_id ?? ''),
+            sourceId: String(data.source_id ?? knowledgeBaseId),
+            targetId: String(data.target_id ?? ''),
+            message: String(data.message ?? ''),
+            knowledgeBase: data.knowledge_base ?? null,
+        };
+    }
+    /**
+     * Copy a knowledge base with its content into a new knowledge base.
+     *
+     * The service works in the background: it answers with a task id and the
+     * progress of that task is read with {@link getCopyProgress}.
+     * @param {string} sourceId - the knowledge base to copy.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the task and the ids of the copy.
+     */
+    async copyKnowledgeBase(sourceId, signal) {
+        const envelope = await this.fetchJson('/knowledge-bases/copy', {
+            method: 'POST',
+            body: { source_id: sourceId },
+        }, signal);
+        const data = envelope.data ?? {};
+        return {
+            taskId: String(data.task_id ?? ''),
+            sourceId: String(data.source_id ?? sourceId),
+            targetId: String(data.target_id ?? ''),
+            message: String(data.message ?? ''),
+        };
     }
     /** Ask the service to write a fresh AI description for the knowledge base. */
     async regenerateKnowledgeBaseProfile(knowledgeBaseId, signal) {
         const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/profile/generate`, { method: 'POST', body: {} }, signal);
         return envelope.data ?? {};
     }
-    /** Rebuild the whole index of a knowledge base. */
+    /**
+     * Rebuild the whole index of a knowledge base.
+     *
+     * The service re-parses the documents in the background and answers with
+     * the task ids of that work, so the panel can follow the documents while
+     * they are parsed again.
+     * @param {string} knowledgeBaseId - the knowledge base to rebuild.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the number of documents and the tasks.
+     */
     async rebuildKnowledgeBaseIndex(knowledgeBaseId, signal) {
         const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}/rebuild-index`, { method: 'POST', body: {} }, signal);
-        return envelope.data ?? {};
+        const data = envelope.data ?? {};
+        return {
+            documentCount: Number.isFinite(Number(data.document_count)) ? Number(data.document_count) : 0,
+            taskIds: Array.isArray(data.task_ids) ? data.task_ids.map(id => String(id)) : [],
+        };
     }
     /**
      * Change a document: its title, its description or the folder it lives
@@ -783,7 +861,19 @@ export class CntokenWorldClient {    config;
             folderPath: String(data?.folder_path ?? input.to),
         };
     }
-    /** Move documents into another knowledge base of the same space. */
+    /**
+     * Move documents into another knowledge base of the same space.
+     *
+     * The service moves them in the background and answers with the task that
+     * does it, so the panel can follow the task with {@link getMoveProgress}.
+     * @param {object} input - the move.
+     * @param {string[]} input.knowledgeIds - the documents to move.
+     * @param {string} input.sourceKnowledgeBaseId - the knowledge base they leave.
+     * @param {string} input.targetKnowledgeBaseId - the knowledge base they join.
+     * @param {string} [input.mode] - `reuse_vectors` or `reparse`.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the task and the knowledge bases of the move.
+     */
     async moveDocumentsAcrossBases(input, signal) {
         const envelope = await this.fetchJson('/knowledge/move', {
             method: 'POST',
@@ -794,9 +884,47 @@ export class CntokenWorldClient {    config;
                 mode: input.mode === 'reuse_vectors' ? 'reuse_vectors' : 'reparse',
             },
         }, signal);
-        return envelope.data ?? envelope;
+        const data = envelope.data ?? envelope;
+        return {
+            taskId: String(data?.task_id ?? ''),
+            sourceKbId: String(data?.source_kb_id ?? input.sourceKnowledgeBaseId),
+            targetKbId: String(data?.target_kb_id ?? input.targetKnowledgeBaseId),
+            knowledgeCount: Number.isFinite(Number(data?.knowledge_count)) ? Number(data.knowledge_count) : input.knowledgeIds.length,
+            message: String(data?.message ?? ''),
+        };
     }
-    /** Delete several documents of one knowledge base in a single request. */    async batchDeleteDocuments(input, signal) {
+    /**
+     * The progress of a move task.
+     * @param {string} taskId - the task the service answered with.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the progress of the task.
+     */
+    async getMoveProgress(taskId, signal) {
+        const envelope = await this.fetchJson(`/knowledge/move/progress/${encodeURIComponent(taskId)}`, { method: 'GET' }, signal);
+        return toTaskProgress(envelope.data ?? {});
+    }
+    /**
+     * The progress of a knowledge base copy.
+     * @param {string} taskId - the task the service answered with.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the progress of the task.
+     */
+    async getCopyProgress(taskId, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/copy/progress/${encodeURIComponent(taskId)}`, { method: 'GET' }, signal);
+        return toTaskProgress(envelope.data ?? {});
+    }
+    /**
+     * Delete several documents of one knowledge base in a single request.
+     *
+     * The service deletes them in the background and answers with the task
+     * that does it.
+     * @param {object} input - the deletion.
+     * @param {string[]} input.knowledgeIds - the documents to delete.
+     * @param {string} [input.knowledgeBaseId] - the knowledge base they live in.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the task and the number of documents.
+     */
+    async batchDeleteDocuments(input, signal) {
         const envelope = await this.fetchJson('/knowledge/batch-delete', {
             method: 'POST',
             body: {
@@ -804,9 +932,23 @@ export class CntokenWorldClient {    config;
                 ids: input.knowledgeIds,
             },
         }, signal);
-        return envelope.data ?? envelope;
+        const data = envelope.data ?? envelope;
+        return {
+            taskId: String(data?.task_id ?? ''),
+            deletedCount: Number.isFinite(Number(data?.deleted_count)) ? Number(data.deleted_count) : input.knowledgeIds.length,
+        };
     }
-    /** Parse several documents again in one request. */
+    /**
+     * Parse several documents again in one request.
+     *
+     * The service parses them in the background and answers with the task
+     * that does it.
+     * @param {object} input - the reparse.
+     * @param {string[]} input.knowledgeIds - the documents to parse again.
+     * @param {string} [input.knowledgeBaseId] - the knowledge base they live in.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the task and the number of documents.
+     */
     async batchReparseDocuments(input, signal) {
         const envelope = await this.fetchJson('/knowledge/batch-reparse', {
             method: 'POST',
@@ -815,7 +957,11 @@ export class CntokenWorldClient {    config;
                 ids: input.knowledgeIds,
             },
         }, signal);
-        return envelope.data ?? envelope;
+        const data = envelope.data ?? envelope;
+        return {
+            taskId: String(data?.task_id ?? ''),
+            reparseCount: Number.isFinite(Number(data?.reparse_count)) ? Number(data.reparse_count) : input.knowledgeIds.length,
+        };
     }
     /**
      * Attach tags to documents. The service replaces the tag set of every

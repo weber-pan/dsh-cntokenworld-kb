@@ -901,7 +901,12 @@ export function makeBridgeRoutes(getClient, connection) {
                 return failure(error);
             }
         },
-        /** Delete several documents in one request. */
+        /**
+         * Delete several documents in one request.
+         *
+         * The service deletes them in the background, so the answer carries
+         * the task that does it.
+         */
         async documentsBatchDelete(request) {
             const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
             const knowledgeIds = Array.isArray(request?.knowledgeIds) ? request.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
@@ -913,13 +918,18 @@ export function makeBridgeRoutes(getClient, connection) {
                     ...knowledgeBaseId === '' ? {} : { knowledgeBaseId },
                     knowledgeIds,
                 });
-                return { ok: true, value: { result } };
+                return { ok: true, value: { taskId: result.taskId, deletedCount: result.deletedCount } };
             }
             catch (error) {
                 return failure(error);
             }
         },
-        /** Parse several documents again in one request. */
+        /**
+         * Parse several documents again in one request.
+         *
+         * The service parses them in the background, so the answer carries
+         * the task that does it.
+         */
         async documentsBatchReparse(request) {
             const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
             const knowledgeIds = Array.isArray(request?.knowledgeIds) ? request.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
@@ -931,7 +941,7 @@ export function makeBridgeRoutes(getClient, connection) {
                     ...knowledgeBaseId === '' ? {} : { knowledgeBaseId },
                     knowledgeIds,
                 });
-                return { ok: true, value: { result } };
+                return { ok: true, value: { taskId: result.taskId, reparseCount: result.reparseCount } };
             }
             catch (error) {
                 return failure(error);
@@ -1156,8 +1166,71 @@ export function makeBridgeRoutes(getClient, connection) {
                 return { ok: false, error: 'knowledgeBaseId is required' };
             try {
                 const client = getClient();
-                const base = await client.duplicateKnowledgeBase(knowledgeBaseId);
-                return { ok: true, value: { base: toKnowledgeBaseView(base) } };
+                const copy = await client.duplicateKnowledgeBase(knowledgeBaseId);
+                return {
+                    ok: true,
+                    value: {
+                        base: toKnowledgeBaseView(copy.knowledgeBase),
+                        targetId: copy.targetId,
+                        taskId: copy.taskId,
+                        message: copy.message,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Copy a knowledge base with its content into a new one.
+         *
+         * The service works in the background: it answers with the task that
+         * does it, and the browser follows that task with the progress route.
+         */
+        async knowledgeBaseCopy(request) {
+            const sourceId = typeof request?.sourceKnowledgeBaseId === 'string' ? request.sourceKnowledgeBaseId.trim() : '';
+            if (sourceId === '')
+                return { ok: false, error: 'sourceKnowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const copy = await client.copyKnowledgeBase(sourceId);
+                return {
+                    ok: true,
+                    value: {
+                        taskId: copy.taskId,
+                        sourceId: copy.sourceId,
+                        targetId: copy.targetId,
+                        message: copy.message,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The progress of a knowledge base copy. */
+        async knowledgeBaseCopyProgress(request) {
+            const taskId = typeof request?.taskId === 'string' ? request.taskId.trim() : '';
+            if (taskId === '')
+                return { ok: false, error: 'taskId is required' };
+            try {
+                const client = getClient();
+                const progress = await client.getCopyProgress(taskId);
+                return { ok: true, value: { progress } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The progress of a move between two knowledge bases. */
+        async documentsMoveProgress(request) {
+            const taskId = typeof request?.taskId === 'string' ? request.taskId.trim() : '';
+            if (taskId === '')
+                return { ok: false, error: 'taskId is required' };
+            try {
+                const client = getClient();
+                const progress = await client.getMoveProgress(taskId);
+                return { ok: true, value: { progress } };
             }
             catch (error) {
                 return failure(error);
@@ -1346,6 +1419,12 @@ export function makeBridgeRoutes(getClient, connection) {
             }
         },
         /** Move documents into another knowledge base. */
+        /**
+         * Move documents into another knowledge base.
+         *
+         * The service moves them in the background, so the answer carries the
+         * task that does it.
+         */
         async documentsMoveToBase(request) {
             const knowledgeIds = Array.isArray(request?.knowledgeIds) ? request.knowledgeIds.filter(id => typeof id === 'string' && id !== '') : [];
             const sourceKnowledgeBaseId = typeof request?.sourceKnowledgeBaseId === 'string' ? request.sourceKnowledgeBaseId.trim() : '';
@@ -1364,7 +1443,16 @@ export function makeBridgeRoutes(getClient, connection) {
                     targetKnowledgeBaseId,
                     mode: request?.mode === 'reuse_vectors' ? 'reuse_vectors' : 'reparse',
                 });
-                return { ok: true, value: { result } };
+                return {
+                    ok: true,
+                    value: {
+                        taskId: result.taskId,
+                        sourceKbId: result.sourceKbId,
+                        targetKbId: result.targetKbId,
+                        knowledgeCount: result.knowledgeCount,
+                        message: result.message,
+                    },
+                };
             }
             catch (error) {
                 return failure(error);
@@ -1442,6 +1530,9 @@ export function makeBridgeRoutes(getClient, connection) {
         jsonRoute('wiki-autofix', handlers.wikiAutoFix),
         jsonRoute('folders-move', handlers.foldersMove),
         jsonRoute('documents-move-to-base', handlers.documentsMoveToBase),
+        jsonRoute('documents-move-progress', handlers.documentsMoveProgress),
+        jsonRoute('knowledge-base-copy', handlers.knowledgeBaseCopy),
+        jsonRoute('knowledge-base-copy-progress', handlers.knowledgeBaseCopyProgress),
         {
             // Several documents packed into one ZIP archive. The browser
             // cannot authenticate against the service, so the host streams
