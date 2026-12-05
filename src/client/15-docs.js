@@ -110,8 +110,12 @@ function DocsTab(props) {
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [preview, setPreview] = useState(null)
-  /** Which half of the detail pane is visible: the native preview or the source info. */
+  /** Which half of the detail pane is visible: the native preview, the source info or the chunks. */
   const [detailTab, setDetailTab] = useState('preview')
+  /** The chunk whose workspace is open, if any. */
+  const [chunkOpen, setChunkOpen] = useState('')
+  /** Bumped after a chunk changed, so the chunk list reads itself again. */
+  const [chunkVersion, setChunkVersion] = useState(0)
   /** The object URL of the previewed file, so it can be released again. */
   const previewUrl = useRef('')
   /** The "add document" menu and the dialog it opens. */
@@ -818,6 +822,7 @@ function DocsTab(props) {
     setDetail(null)
     setPreview(null)
     setDetailTab('preview')
+    setChunkOpen('')
     bridgeRead('document', { knowledgeId: document_.id })
       .then(value => {
         setDetail(value)
@@ -828,6 +833,35 @@ function DocsTab(props) {
         setDetailLoading(false)
       })
     loadPreview(document_)
+  }
+
+  /**
+   * Read the selected document again.
+   *
+   * A chunk that was edited or deleted leaves the document's own copy of the
+   * chunks behind, so the detail is read again after such a change.
+   */
+  const reloadDetail = () => {
+    const id = String(detail?.document?.id ?? '').trim()
+    if (id === '')
+      return
+    bridgeRead('document', { knowledgeId: id })
+      .then(value => setDetail(value))
+      .catch(() => {
+        // The chunk list carries its own error; the detail keeps what it has.
+      })
+  }
+
+  /**
+   * A chunk was changed in the workspace.
+   *
+   * The list beside the workspace still shows the chunk as it was, so it is
+   * read again; the document detail is read again as well, because it keeps
+   * a copy of the chunks of its own.
+   */
+  const chunkChanged = () => {
+    setChunkVersion(current => current + 1)
+    reloadDetail()
   }
 
   /**
@@ -1359,7 +1393,14 @@ function DocsTab(props) {
               className: 'cwkb-tab',
               'aria-selected': detailTab === 'sourceInfo' ? 'true' : 'false',
               onClick: () => setDetailTab('sourceInfo'),
-            }, h(Icon, { name: 'fileSearch', size: 15 }), t('docs.sourceInfo')),
+            }, h(Icon, { name: 'fileSearch', size: 15 }), t('docs.info')),
+            h('button', {
+              type: 'button',
+              role: 'tab',
+              className: 'cwkb-tab',
+              'aria-selected': detailTab === 'chunks' ? 'true' : 'false',
+              onClick: () => setDetailTab('chunks'),
+            }, h(Icon, { name: 'boxes', size: 15 }), t('chunk.tab')),
           ),
           detailTab === 'preview'
             ? h('div', { className: 'cwkb-detail-tab-body' },
@@ -1368,10 +1409,20 @@ function DocsTab(props) {
                 : previewPane,
             )
             : null,
+          detailTab === 'chunks'
+            ? h('div', { className: 'cwkb-detail-tab-body' },
+              h(ChunkList, {
+                knowledgeId: detail.document.id,
+                version: chunkVersion,
+                t,
+                onOpen: chunk => setChunkOpen(chunk.id),
+                onChanged: reloadDetail,
+              }),
+            )
+            : null,
           detailTab === 'sourceInfo'
             ? h('div', { className: 'cwkb-detail-tab-body' },
               h('section', { className: 'cwkb-section' },
-                h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
                 h('div', { className: 'cwkb-meta-grid' },
                   h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
                   h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
@@ -1405,12 +1456,6 @@ function DocsTab(props) {
                   h('p', { className: 'cwkb-summary-text' }, detail.document.description),
                 )
                 : null,
-              h('section', { className: 'cwkb-section' },
-                h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
-                (detail.chunks ?? []).length === 0
-                  ? h(Notice, null, t('common.empty'))
-                  : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
-              ),
             )
             : null,
         )
@@ -1766,5 +1811,14 @@ function DocsTab(props) {
       h('p', null, t('docs.batchDeleteConfirm', { count: targets.length })),
       )
       : null,
+    chunkOpen === ''
+      ? null
+      : h(ChunkWorkspace, {
+        knowledgeId: detail.document.id,
+        chunkId: chunkOpen,
+        t,
+        onClose: () => setChunkOpen(''),
+        onChanged: chunkChanged,
+      }),
   )
 }
