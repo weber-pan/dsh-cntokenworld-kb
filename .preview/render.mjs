@@ -149,6 +149,22 @@ const KB_SETTINGS_VIEW = {
   capabilities: { wiki: true, graph: true, faq: false, keyword: true, vector: true },
 }
 
+/**
+ * The same knowledge base before either binding was made: the service holds no
+ * vector store and no storage backend, so the storage group is where a person
+ * picks them for the first time.
+ */
+const KB_SETTINGS_UNBOUND = {
+  ...KB_SETTINGS_VIEW,
+  draft: {
+    ...KB_SETTINGS_VIEW.draft,
+    storageBackendId: '',
+    vectorStoreId: '',
+  },
+  vectorStore: { id: '', name: '', source: '', engineType: '', status: '' },
+  storageBackend: { id: '' },
+}
+
 const doc = (id, title, fileType, fileSize, parseStatus, createdAt, extra = {}) => ({
   id,
   title,
@@ -727,6 +743,30 @@ const SCENARIOS = {
       group.style.display = 'none'
     await settle(app.window, 2)
   },
+  /**
+   * The storage group of a knowledge base that has neither binding yet: the
+   * picker is where a person makes the first binding, and the vector store
+   * stays a read-only fact either way.
+   */
+  async kbSettingsUnbound(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-tools .cwkb-row-more')
+    await settle(app.window, 4)
+    const doc = app.window.document
+    const panel = doc.querySelector('.cwkb-kbset')
+    if (!panel)
+      throw new Error('the settings panel never rendered')
+    const storage = [...panel.querySelectorAll('.cwkb-kbset-group')]
+      .find(group => group.textContent.includes('存储与向量库'))
+    if (!storage)
+      throw new Error('the storage group never rendered')
+    for (const group of panel.querySelectorAll('.cwkb-kbset-group'))
+      if (group !== storage)
+        group.style.display = 'none'
+    if (!storage.querySelector('select'))
+      throw new Error('an unbound storage backend offers no picker')
+    await settle(app.window, 2)
+  },
   /** The same list with the .docx open, which the browser renders itself. */
   async docx(app) {
     await settle(app.window)
@@ -969,6 +1009,9 @@ const PREPARE = {
   },
   empty() {
     ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [] })
+  },
+  kbSettingsUnbound() {
+    ROUTES['knowledge-base-settings'] = () => ({ base: KB_SETTINGS_UNBOUND })
   },
 }
 
