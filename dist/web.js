@@ -349,6 +349,10 @@ window.__ModuleLoader__.load({
         'kb.updated': '知识库已更新',
         'kb.duplicate': '复制设置',
         'kb.duplicated': '已按现有设置复制出新的知识库',
+        'kb.copyContent': '复制内容',
+        'kb.copyContentHint': '把文档也复制到一个新的知识库，服务端在后台完成',
+        'kb.copyDone': '内容已复制到新的知识库',
+        'kb.copyNoTask': '服务端没有返回任务，进度无法跟踪',
         'kb.rebuild': '重建索引',
         'kb.rebuildDone': '重建索引任务已提交',
         'kb.profile': '生成画像',
@@ -672,6 +676,18 @@ window.__ModuleLoader__.load({
         'docs.progressFileUploading': '上传中',
         'docs.progressFileUploaded': '已上传',
         'docs.progressFileFailed': '上传失败',
+        'task.counted': '已处理 {processed} / {total}',
+        'task.failedCount': '有 {count} 项失败',
+        'task.timeout': '任务没有在等待时间内结束，进度停在最后一次读到的状态',
+        'task.deleting': '批量删除文档',
+        'task.reparsing': '批量重新解析文档',
+        'task.moving': '移动文档到其他知识库',
+        'task.copying': '复制知识库',
+        'task.rebuilding': '重建索引',
+        'task.done': '任务已完成',
+        'task.failed': '任务失败',
+        'task.notDeleted': '该文档没有删除成功',
+        'task.notParsed': '该文档没有重新解析',
         'docs.status.completed': '已解析',
         'docs.status.parsing': '解析中',
         'docs.status.processing': '解析中',
@@ -701,6 +717,12 @@ window.__ModuleLoader__.load({
         'docs.selected': '已选 {count} 项',
         'docs.bulk.reparse': '批量重新解析',
         'docs.bulk.move': '批量移动',
+        'docs.bulk.moveBase': '移动到其他知识库',
+        'docs.moveBaseTitle': '移动到其他知识库',
+        'docs.moveBaseHint': '服务端在后台移动文档，并在目标知识库里重新解析。',
+        'docs.moveBasePick': '选择目标知识库',
+        'docs.moveBaseNone': '没有别的知识库可以选',
+        'docs.moveBaseFailed': '移动失败：{reason}',
         'docs.bulk.tag': '批量打标签',
         'docs.bulk.delete': '批量删除',
         'docs.bulk.clear': '取消选择',
@@ -1096,6 +1118,10 @@ window.__ModuleLoader__.load({
         'kb.updated': 'Knowledge base updated',
         'kb.duplicate': 'Copy the settings',
         'kb.duplicated': 'A new knowledge base with the same settings was created',
+        'kb.copyContent': 'Copy the content',
+        'kb.copyContentHint': 'Copies the documents into a new knowledge base; the service does it in the background',
+        'kb.copyDone': 'The content was copied into a new knowledge base',
+        'kb.copyNoTask': 'The service sent no task, so the progress cannot be followed',
         'kb.rebuild': 'Rebuild the index',
         'kb.rebuildDone': 'The rebuild task was submitted',
         'kb.profile': 'Generate the profile',
@@ -1419,6 +1445,18 @@ window.__ModuleLoader__.load({
         'docs.progressFileUploading': 'Uploading',
         'docs.progressFileUploaded': 'Uploaded',
         'docs.progressFileFailed': 'Upload failed',
+        'task.counted': '{processed} of {total} handled',
+        'task.failedCount': '{count} failed',
+        'task.timeout': 'The task did not end in time; the progress stops at the last reading',
+        'task.deleting': 'Deleting documents',
+        'task.reparsing': 'Parsing documents again',
+        'task.moving': 'Moving documents to another knowledge base',
+        'task.copying': 'Copying the knowledge base',
+        'task.rebuilding': 'Rebuilding the index',
+        'task.done': 'The task is finished',
+        'task.failed': 'The task failed',
+        'task.notDeleted': 'this document was not deleted',
+        'task.notParsed': 'this document was not parsed again',
         'docs.status.completed': 'Parsed',
         'docs.status.parsing': 'Parsing',
         'docs.status.processing': 'Parsing',
@@ -1448,6 +1486,12 @@ window.__ModuleLoader__.load({
         'docs.selected': '{count} selected',
         'docs.bulk.reparse': 'Reparse',
         'docs.bulk.move': 'Move',
+        'docs.bulk.moveBase': 'Move to another base',
+        'docs.moveBaseTitle': 'Move to another knowledge base',
+        'docs.moveBaseHint': 'The service moves the documents in the background and parses them again in the target knowledge base.',
+        'docs.moveBasePick': 'Pick the target knowledge base',
+        'docs.moveBaseNone': 'There is no other knowledge base to move them to',
+        'docs.moveBaseFailed': 'The move failed: {reason}',
         'docs.bulk.tag': 'Tag',
         'docs.bulk.delete': 'Delete',
         'docs.bulk.clear': 'Clear the selection',
@@ -3252,7 +3296,9 @@ window.__ModuleLoader__.load({
     .cwkb-upload-check { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); cursor: pointer; }
     .cwkb-upload-count { width: 72px; }
     
-    .cwkb-progress {
+    /* The cards that follow a running task float over the panel. One stack holds
+       them, so a second card sits below the first one instead of on top of it. */
+    .cwkb-progress-stack {
       position: fixed;
       right: var(--cwkb-s-5);
       bottom: var(--cwkb-s-5);
@@ -3261,6 +3307,14 @@ window.__ModuleLoader__.load({
       flex-direction: column;
       gap: var(--cwkb-s-2);
       width: 300px;
+      max-width: calc(100vw - 2 * var(--cwkb-s-5));
+    }
+    .cwkb-progress {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-2);
+      width: auto;
       padding: var(--cwkb-s-3);
       border: 1px solid var(--cwkb-line);
       border-radius: var(--cwkb-r-card);
@@ -3279,6 +3333,17 @@ window.__ModuleLoader__.load({
     .cwkb-progress-state { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
     .cwkb-progress-state[data-state="done"] { color: var(--cwkb-success); }
     .cwkb-progress-state[data-state="failed"] { color: var(--cwkb-error); }
+    
+    /* The card of an asynchronous task: the share of the work, the items that
+       failed and the reason the service gave for them. */
+    .cwkb-progress-meta { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-progress-failed-count { color: var(--cwkb-error); }
+    .cwkb-progress-message { color: var(--cwkb-text-2); font-size: var(--cwkb-fs-meta); }
+    .cwkb-progress-error { color: var(--cwkb-error); font-size: var(--cwkb-fs-meta); overflow-wrap: anywhere; }
+    .cwkb-progress-failures { display: flex; flex-direction: column; gap: var(--cwkb-s-1); max-height: 132px; overflow-y: auto; }
+    .cwkb-progress-failure { display: flex; flex-direction: column; gap: 1px; }
+    .cwkb-progress-reason { color: var(--cwkb-error); font-size: var(--cwkb-fs-meta); overflow-wrap: anywhere; }
+    .cwkb-progress-close { align-self: flex-start; }
     
     /* ------------------------------------------------------------------ *
      * 10. Footer: storage quota
@@ -3393,7 +3458,7 @@ window.__ModuleLoader__.load({
       .cwkb-tabs { padding: 0 var(--cwkb-s-2); }
       .cwkb-detail-scroll { padding: var(--cwkb-s-4) var(--cwkb-s-3) var(--cwkb-s-5); }
       .cwkb-kb-grid { grid-template-columns: minmax(0, 1fr); padding: var(--cwkb-s-3); }
-      .cwkb-progress { left: var(--cwkb-s-3); right: var(--cwkb-s-3); width: auto; }
+      .cwkb-progress-stack { left: var(--cwkb-s-3); right: var(--cwkb-s-3); width: auto; }
     }
     `
     
@@ -4937,6 +5002,11 @@ window.__ModuleLoader__.load({
       /** The folder the rename dialog moves. */
       const [folderFrom, setFolderFrom] = useState('')
       const [folderTo, setFolderTo] = useState('')
+      /** The card that follows an asynchronous task of the service. */
+      const { task, runTask, dismissTask } = useTaskRunner(t)
+      /** The knowledge bases the picked documents may be moved to. */
+      const [moveBases, setMoveBases] = useState([])
+      const [moveBaseChoice, setMoveBaseChoice] = useState('')
       /** The document another tab asked for, opened as soon as it is known. */
       const openedFocus = useRef('')
       /** The documents the running upload created, so the card can follow them. */
@@ -5436,14 +5506,54 @@ window.__ModuleLoader__.load({
           .catch(report)
       }
     
-      /** Delete the documents the delete dialog was opened for. */
+      /**
+       * Delete the documents the delete dialog was opened for.
+       *
+       * The service deletes them in the background and keeps no progress record
+       * of its own, so the documents are the record: one that is gone has been
+       * deleted, and the task is over when every one of them is gone. A document
+       * that is still there when the wait is over did not make it, and the card
+       * says so instead of dropping it.
+       */
       const deleteDocuments = () => {
         setUploadErrors([])
-        bridgeRead('documents-batch-delete', { knowledgeBaseId: base.id, knowledgeIds: targets })
+        const ids = [...targets]
+        bridgeRead('documents-batch-delete', { knowledgeBaseId: base.id, knowledgeIds: ids })
           .then(() => {
             setModal('')
             setSelected([])
-            done(t('docs.done'))
+            return runTask({
+              title: t('task.deleting'),
+              read: () => readTaskDocuments(base.id, ids),
+              isFinal: documents => documents.size === 0,
+              build: (documents, final) => {
+                const left = documents ?? new Map()
+                const gone = ids.length - left.size
+                // A document that is still there when the task is over was not
+                // deleted. The service keeps no reason for that, so the card says
+                // what it knows instead of inventing one.
+                const leftBehind = final
+                  ? ids
+                    .filter(id => left.has(id))
+                    .map(id => ({
+                      name: left.get(id)?.title || left.get(id)?.fileName || id,
+                      reason: t('task.notDeleted'),
+                    }))
+                  : []
+                return {
+                  percent: ids.length > 0 ? Math.round((gone / ids.length) * 100) : 100,
+                  processed: gone,
+                  total: ids.length,
+                  failedCount: leftBehind.length,
+                  failed: leftBehind,
+                  message: '',
+                  error: '',
+                }
+              },
+            })
+          })
+          .then(() => {
+            setReload(value => value + 1)
           })
           .catch(report)
       }
@@ -5491,15 +5601,118 @@ window.__ModuleLoader__.load({
           .catch(report)
       }
     
-      /** Parse the picked documents again. */
+      /**
+       * Parse the picked documents again.
+       *
+       * The service parses them in the background and keeps no progress record,
+       * so the documents are the record. A document that reached a final parse
+       * state after the task was submitted is done, and a document that failed
+       * says why, in the words of the service.
+       */
       const reparse = (ids) => {
         setUploadErrors([])
-        bridgeRead('documents-batch-reparse', { knowledgeBaseId: base.id, knowledgeIds: ids })
+        const list = [...ids]
+        const startedAt = Date.now()
+        bridgeRead('documents-batch-reparse', { knowledgeBaseId: base.id, knowledgeIds: list })
           .then(() => {
             setRowMenu('')
-            done(t('docs.done'))
+            return runTask({
+              title: t('task.reparsing'),
+              read: () => readTaskDocuments(base.id, list),
+              isFinal: documents => list.every(id => isReparsed(documents.get(id), startedAt)),
+              build: (documents, final) => {
+                const left = documents ?? new Map()
+                const done = list.filter(id => isReparsed(left.get(id), startedAt))
+                const broken = list
+                  .filter(id => String(left.get(id)?.parseStatus ?? '').toLowerCase() === 'failed')
+                  .map(id => ({
+                    name: left.get(id)?.title || left.get(id)?.fileName || id,
+                    reason: left.get(id)?.errorMessage ?? '',
+                  }))
+                // A document the service never touched did not fail on its own —
+                // it simply never ran, and the card has to say so.
+                const untouched = final
+                  ? list
+                    .filter(id => !isReparsed(left.get(id), startedAt))
+                    .map(id => ({
+                      name: left.get(id)?.title || left.get(id)?.fileName || id,
+                      reason: t('task.notParsed'),
+                    }))
+                  : []
+                return {
+                  percent: list.length > 0 ? Math.round((done.length / list.length) * 100) : 100,
+                  processed: done.length,
+                  total: list.length,
+                  failedCount: broken.length + untouched.length,
+                  failed: broken.concat(untouched),
+                  message: '',
+                  error: '',
+                }
+              },
+            })
+          })
+          .then(() => {
+            setReload(value => value + 1)
           })
           .catch(report)
+      }
+    
+      /**
+       * Move the picked documents into another knowledge base.
+       *
+       * The service moves them in the background and keeps a progress record of
+       * its own, so the card follows that record: how many documents it handled,
+       * how many failed and the reason it gave.
+       */
+      const moveToBase = () => {
+        setUploadErrors([])
+        const ids = [...targets]
+        const target = moveBaseChoice
+        bridgeRead('documents-move-to-base', {
+          knowledgeBaseId: base.id,
+          sourceKnowledgeBaseId: base.id,
+          targetKnowledgeBaseId: target,
+          knowledgeIds: ids,
+        })
+          .then(value => {
+            setModal('')
+            setSelected([])
+            if (!value.taskId) {
+              setUploadErrors([t('docs.moveBaseFailed', { reason: value.message ?? '' })])
+              return null
+            }
+            return runTask({
+              title: t('task.moving'),
+              read: async () => {
+                const progress = await bridgeRead('documents-move-progress', { taskId: value.taskId })
+                return progress?.progress ?? {}
+              },
+              isFinal: record => ['completed', 'failed'].includes(String(record?.status ?? '').toLowerCase()),
+              build: record => taskStateFromServerRecord(record),
+            })
+          })
+          .then(() => {
+            setReload(value => value + 1)
+            props.onBasesChanged?.()
+          })
+          .catch(report)
+      }
+    
+      /**
+       * Read the knowledge bases the picked documents may be moved to.
+       */
+      const openMoveBase = () => {
+        setTargets(selected)
+        setMoveBaseChoice('')
+        setModal('moveBase')
+        bridgeRead('knowledge-bases', {})
+          .then(value => {
+            const list = Array.isArray(value?.knowledgeBases) ? value.knowledgeBases : []
+            setMoveBases(list.filter(item => item.id !== base.id))
+          })
+          .catch(failure => {
+            setUploadErrors([failure?.message ?? String(failure)])
+          })
       }
     
       /** Stop the parser of a document that is still working. */
@@ -6052,6 +6265,10 @@ window.__ModuleLoader__.load({
                 },
               }),
               h(MenuButton, {
+                label: t('docs.bulk.moveBase'),
+                onClick: openMoveBase,
+              }),
+              h(MenuButton, {
                 label: t('docs.bulk.tag'),
                 onClick: () => {
                   setTargets(selected)
@@ -6242,7 +6459,10 @@ window.__ModuleLoader__.load({
           className: 'cwkb-hidden-input',
           onChange: event => onFilesPicked(event, true),
         }),
-        h(UploadProgressCard, { progress, t }),
+        h('div', { className: 'cwkb-progress-stack' },
+          h(UploadProgressCard, { progress, t }),
+          h(TaskProgressCard, { task, t, onClose: dismissTask }),
+        ),
         modal === 'upload'
           ? h(PanelModal, {
             title: t('docs.uploadTitle'),
@@ -6467,6 +6687,34 @@ window.__ModuleLoader__.load({
                 onClick: () => setMoveValue(folder.path),
               }, folder.name)))
             : null,
+          )
+          : null,
+        modal === 'moveBase'
+          ? h(PanelModal, {
+            title: t('docs.moveBaseTitle'),
+            onClose: () => setModal(''),
+            t,
+            footer: h('div', { className: 'cwkb-modal-actions' },
+              h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => setModal('') }, t('common.close')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-primary',
+                disabled: moveBaseChoice === '',
+                onClick: moveToBase,
+              }, t('common.confirm')),
+            ),
+          },
+          h('p', { className: 'cwkb-hint' }, t('docs.moveBaseHint')),
+          moveBases.length === 0
+            ? h(Notice, null, t('docs.moveBaseNone'))
+            : h('div', { className: 'cwkb-chip-row' },
+              moveBases.map(item => h('button', {
+                key: item.id,
+                type: 'button',
+                className: 'cwkb-chip cwkb-chip-button',
+                'data-active': moveBaseChoice === item.id ? 'true' : 'false',
+                onClick: () => setMoveBaseChoice(item.id),
+              }, item.name || item.id))),
           )
           : null,
         modal === 'folders'
@@ -7285,6 +7533,317 @@ window.__ModuleLoader__.load({
         )
         : null,
       )
+    }
+    
+    /* ---- 16-task-progress.js ---- */
+    /**
+     * The card that follows an asynchronous task.
+     *
+     * Four operations run in the background on the service: deleting documents,
+     * parsing documents again, moving documents into another knowledge base and
+     * copying a knowledge base. The service answers with a task, and the panel
+     * follows it here — how far the task is, how many items it has handled and
+     * which items failed, with the reason the service gave for every one of them,
+     * word for word.
+     *
+     * Two kinds of task come through this card. A move and a copy have a progress
+     * record of their own in the service, so the card follows that record. A
+     * deletion and a reparse have none: the service only says that the task was
+     * accepted, so the card reads the documents the task works on and counts what
+     * has happened to them.
+     */
+    
+    /** The pause between two reads of a task. */
+    const TASK_POLL_INTERVAL_MS = 2000
+    /** How long a task may run before the panel stops waiting for it. */
+    const TASK_POLL_TIMEOUT_MS = 10 * 60 * 1000
+    /** The parse states a document may end in. */
+    const TASK_PARSE_STATES = ['completed', 'failed', 'cancelled']
+    /** The states a task of the service may end in. */
+    const TASK_END_STATES = ['completed', 'failed']
+    
+    /**
+     * The card that follows a running task.
+     *
+     * The card is the only place the outcome of a task is shown, so it carries
+     * everything the service said: the share of the work that is done, the number
+     * of items it handled, the items that failed with their reason and the
+     * message of the task itself.
+     * @param {object} props - the card's own props.
+     * @returns {object} the rendered card.
+     */
+    function TaskProgressCard(props) {
+      const { task, t, onClose } = props
+      if (!task)
+        return null
+      const failed = Array.isArray(task.failed) ? task.failed : []
+      const failedCount = Number(task.failedCount ?? 0)
+      const percent = Math.max(0, Math.min(100, Number(task.percent ?? 0)))
+      const running = task.status === 'running'
+      return h('div', { className: 'cwkb-progress cwkb-progress-task', 'data-status': task.status ?? 'running' },
+        h('div', { className: 'cwkb-progress-head' },
+          h('span', { className: 'cwkb-progress-title' }, task.title ?? ''),
+          h('span', { className: 'cwkb-progress-ratio' }, `${percent}%`),
+        ),
+        h('div', { className: 'cwkb-progress-bar' },
+          h('div', { className: 'cwkb-progress-fill', style: { width: `${percent}%` } })),
+        h('div', { className: 'cwkb-progress-meta' },
+          t('task.counted', { processed: task.processed ?? 0, total: task.total ?? 0 })),
+        failedCount > 0
+          ? h('div', { className: 'cwkb-progress-meta cwkb-progress-failed-count' }, t('task.failedCount', { count: failedCount }))
+          : null,
+        task.message ? h('div', { className: 'cwkb-progress-message' }, task.message) : null,
+        task.error ? h('div', { className: 'cwkb-progress-error' }, task.error) : null,
+        failed.length > 0
+          ? h('div', { className: 'cwkb-progress-failures' },
+            failed.map((item, index) => h('div', { key: `failed-${index}`, className: 'cwkb-progress-failure' },
+              h('span', { className: 'cwkb-progress-name', title: item.name }, item.name),
+              h('span', { className: 'cwkb-progress-reason' }, item.reason ?? ''))))
+          : null,
+        running
+          ? null
+          : h('button', {
+            type: 'button',
+            className: 'cwkb-progress-close',
+            onClick: onClose,
+          }, t('common.close')),
+      )
+    }
+    
+    /**
+     * Follow one task until it ends.
+     *
+     * The loop has three ways out and no fourth: the task succeeded, the task
+     * failed, or the deadline passed. A loop without the deadline would keep
+     * asking about a task that ended long ago, and a loop that stops on the
+     * first error would give up on a service that is only busy for a moment —
+     * so a read that fails is tried again, and only three failures in a row end
+     * the wait.
+     * @param {object} options - the options of the loop.
+     * @param {Function} options.read - reads the state of the task.
+     * @param {Function} options.isFinal - tells whether the state is a final one.
+     * @param {Function} [options.onUpdate] - receives every state that was read.
+     * @param {number} [options.timeoutMs] - how long the loop may run.
+     * @param {number} [options.intervalMs] - the pause between two reads.
+     * @param {string} [options.timeoutMessage] - the message of the deadline.
+     * @returns {Promise<object>} the last state that was read.
+     */
+    async function followTask(options) {
+      const {
+        read,
+        isFinal,
+        onUpdate,
+        timeoutMs = TASK_POLL_TIMEOUT_MS,
+        intervalMs = TASK_POLL_INTERVAL_MS,
+        timeoutMessage = '',
+      } = options
+      const deadline = Date.now() + timeoutMs
+      let misses = 0
+      for (;;) {
+        let state = null
+        try {
+          state = await read()
+          misses = 0
+        }
+        catch (error) {
+          misses += 1
+          if (misses >= 3)
+            throw error
+        }
+        if (state !== null) {
+          onUpdate?.(state)
+          if (isFinal(state))
+            return state
+        }
+        if (Date.now() >= deadline)
+          throw new Error(timeoutMessage === '' ? 'the task did not finish in time' : timeoutMessage)
+        await new Promise(resolve => { setTimeout(resolve, intervalMs) })
+      }
+    }
+    
+    /**
+     * Read the documents a task works on, with the state each one is in.
+     *
+     * The service has no progress record for a deletion or a reparse, so the
+     * documents themselves are the record: a document that is gone has been
+     * deleted, and a document that carries a new parse state has been parsed
+     * again. The list of a knowledge base is paged, so the pages are read until
+     * every document of the task has been seen or the list has run out.
+     * @param {string} knowledgeBaseId - the knowledge base of the documents.
+     * @param {string[]} ids - the documents the task works on.
+     * @returns {Promise<Map<string, object>>} the documents that are still there.
+     */
+    async function readTaskDocuments(knowledgeBaseId, ids) {
+      const wanted = new Set(ids ?? [])
+      const found = new Map()
+      let page = 1
+      let total = 0
+      for (;;) {
+        const value = await bridgeRead('documents', { knowledgeBaseId, page, pageSize: 100 })
+        const documents = Array.isArray(value?.documents) ? value.documents : []
+        total = typeof value?.total === 'number' ? value.total : documents.length
+        for (const document of documents) {
+          if (wanted.has(document.id))
+            found.set(document.id, document)
+        }
+        if (found.size === wanted.size)
+          break
+        if (documents.length === 0 || page * 100 >= total)
+          break
+        page += 1
+      }
+      return found
+    }
+    
+    /**
+     * Whether a document has been parsed again since a task was submitted.
+     *
+     * The state of a document is not enough on its own: a document that was
+     * parsed yesterday still carries the state of that run and would look
+     * finished at once. The timestamp of the document settles it — the service
+     * writes the row again when it starts the new parse.
+     * @param {object} document - the document as the panel sees it.
+     * @param {number} startedAt - when the task was submitted, in milliseconds.
+     * @returns {boolean} whether the document was parsed again.
+     */
+    function isReparsed(document, startedAt) {
+      if (document === undefined || document === null)
+        return false
+      const status = String(document.parseStatus ?? '').toLowerCase()
+      if (!TASK_PARSE_STATES.includes(status))
+        return false
+      const updated = new Date(document.updatedAt ?? 0).getTime()
+      return Number.isFinite(updated) && updated > startedAt
+    }
+    
+    /**
+     * Follow a task the service keeps a progress record for.
+     *
+     * A move between knowledge bases and a copy of a knowledge base both answer
+     * with a task id, and the service answers with the progress of that task
+     * until it ends.
+     * @param {object} options - the options of the task.
+     * @param {string} options.endpoint - the bridge endpoint of the progress.
+     * @param {string} options.taskId - the task the service answered with.
+     * @param {Function} options.onUpdate - receives every progress record.
+     * @param {string} [options.timeoutMessage] - the message of the deadline.
+     * @param {number} [options.timeoutMs] - how long the task may run.
+     * @returns {Promise<object>} the last progress record.
+     */
+    async function followServerTask(options) {
+      const { endpoint, taskId, onUpdate, timeoutMessage = '', timeoutMs } = options
+      return followTask({
+        read: async () => {
+          const value = await bridgeRead(endpoint, { taskId })
+          return value?.progress ?? {}
+        },
+        isFinal: record => TASK_END_STATES.includes(String(record?.status ?? '').toLowerCase()),
+        onUpdate,
+        timeoutMessage,
+        ...timeoutMs === undefined ? {} : { timeoutMs },
+      })
+    }
+    
+    /**
+     * The state of a task the service keeps a progress record for, as the card
+     * shows it. The service's own words are kept as they are: the message of the
+     * task and the reason it failed are what the user has to act on.
+     * @param {object} record - the progress record of the service.
+     * @returns {object} the state of the card.
+     */
+    function taskStateFromServerRecord(record) {
+      const status = String(record?.status ?? '').toLowerCase()
+      const total = Number(record?.total ?? 0)
+      const processed = Number(record?.processed ?? 0)
+      const failed = Number(record?.failed ?? 0)
+      const percent = Number.isFinite(Number(record?.progress))
+        ? Number(record.progress)
+        : (total > 0 ? Math.round((processed / total) * 100) : 0)
+      return {
+        status: status === 'failed' ? 'failed' : (status === 'completed' ? 'done' : 'running'),
+        percent,
+        processed,
+        total,
+        failedCount: failed,
+        failed: [],
+        message: String(record?.message ?? ''),
+        error: String(record?.error ?? ''),
+      }
+    }
+    
+    /**
+     * Follow a task and keep the card in step with it.
+     *
+     * The hook owns the card's state: the caller says which task to follow and
+     * how to read it, and the hook keeps the card up to date until the task
+     * ends. A finished task leaves its final state on the card, so the user can
+     * read what happened before the card is closed.
+     * @param {Function} t - the translation function of the panel.
+     * @returns {object} the state of the card and the functions that drive it.
+     */
+    function useTaskRunner(t) {
+      const [task, setTask] = useState(null)
+      /** The number of the running task: a new one makes the old one stale. */
+      const runId = useRef(0)
+    
+      /**
+       * Follow a task until it ends and put its state on the card.
+       *
+       * The builder is called with every state that was read and once more when
+       * the task ends, so a builder can tell the running task from the finished
+       * one — a document that did not make it is only a failure when the task is
+       * over.
+       * @param {object} options - the options of the task.
+       * @param {string} options.title - the title of the card.
+       * @param {Function} options.read - reads the state of the task.
+       * @param {Function} options.isFinal - tells whether the state is final.
+       * @param {Function} options.build - turns a state into the state of the card.
+       * @param {number} [options.timeoutMs] - how long the task may run.
+       * @returns {Promise<object>} the last state, or nothing when the task failed.
+       */
+      const runTask = async (options) => {
+        const { title, read, isFinal, build, timeoutMs } = options
+        const id = runId.current + 1
+        runId.current = id
+        const alive = () => runId.current === id
+        let last = null
+        setTask({ title, status: 'running', ...build(null, false) })
+        try {
+          const state = await followTask({
+            read,
+            isFinal,
+            timeoutMs,
+            timeoutMessage: t('task.timeout'),
+            onUpdate: value => {
+              last = value
+              if (alive())
+                setTask({ title, status: 'running', ...build(value, false) })
+            },
+          })
+          if (alive())
+            setTask({ title, status: 'done', ...build(state, true) })
+          return state
+        }
+        catch (failure) {
+          if (alive()) {
+            setTask({
+              title,
+              status: 'failed',
+              ...build(last, true),
+              error: failure?.message ?? String(failure),
+            })
+          }
+          return null
+        }
+      }
+    
+      /** Close the card and stop the task that runs, if any. */
+      const dismissTask = () => {
+        runId.current += 1
+        setTask(null)
+      }
+    
+      return { task, runTask, dismissTask }
     }
     
     /* ---- 20-panel.js ---- */
@@ -9299,6 +9858,8 @@ window.__ModuleLoader__.load({
         index_mode: 'question_answer',
         question_index_mode: 'combined',
       })
+      /** The card that follows an asynchronous task of the service. */
+      const { task, runTask, dismissTask } = useTaskRunner(t)
     
       // The service holds the models; the browser cannot reach it, so the host
       // hands the list over when the dialog opens.
@@ -9392,6 +9953,29 @@ window.__ModuleLoader__.load({
           return bridgeRead('knowledge-base-rebuild', { knowledgeBaseId: base.id })
             .then(() => ({ note: t('kb.modelsRepaired') }))
             .catch(() => null)
+        })
+      }
+    
+      /**
+       * Copy this knowledge base with its content into a new one.
+       *
+       * The service works in the background and answers with the task that does
+       * it, so the card follows that task: how many documents it handled, how
+       * many failed and the reason the service gave, in its own words.
+       */
+      const copyContent = () => {
+        run('knowledge-base-copy', { sourceKnowledgeBaseId: base.id }, t('kb.duplicated'), value => {
+          if (!value.taskId)
+            throw new Error(value.message ?? t('kb.copyNoTask'))
+          return runTask({
+            title: t('task.copying'),
+            read: async () => {
+              const progress = await bridgeRead('knowledge-base-copy-progress', { taskId: value.taskId })
+              return progress?.progress ?? {}
+            },
+            isFinal: record => ['completed', 'failed'].includes(String(record?.status ?? '').toLowerCase()),
+            build: record => taskStateFromServerRecord(record),
+          }).then(state => (state === null ? null : { note: t('kb.copyDone') }))
         })
       }
     
@@ -9501,6 +10085,12 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'cwkb-panel-button',
           disabled: busy,
+          onClick: copyContent,
+        }, t('kb.copyContent')),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button',
+          disabled: busy,
           onClick: () => run('knowledge-base-rebuild', { knowledgeBaseId: base.id }, t('kb.rebuildDone')),
         }, t('kb.rebuild')),
         h('button', {
@@ -9530,7 +10120,8 @@ window.__ModuleLoader__.load({
             disabled: busy,
             onClick: () => setConfirmDelete(true),
           }, t('kb.delete')),
-      ),
+        ),
+        h(TaskProgressCard, { task, t, onClose: dismissTask }),
       )
     }
     
