@@ -105,6 +105,93 @@ const BASES = [
   kb('kb-hr', '人力资源制度', '考勤、假期、绩效与晋升流程的现行版本。', 12, { wiki: true, keyword: true }),
 ]
 
+/**
+ * The FAQ knowledge base.
+ *
+ * It is kept out of the list of the other bases on purpose: a FAQ base has
+ * its own panel, and the folder list of the other scenarios should look the
+ * way it always looked.
+ */
+const FAQ_BASE = kb('kb-faq', '客服问答库', '产品常见问题的标准问、相似问与对应答案。', 1, { faq: true, keyword: true, vector: true }, { type: 'faq', faqConfig: { index_mode: 'question_answer', question_index_mode: 'combined' } })
+
+/**
+ * The FAQ entries of the FAQ knowledge base.
+ *
+ * They carry the names the bridge hands over, camelCase and all: the bridge
+ * reads the service row that the client already renamed, so a fixture written
+ * in snake_case would quietly empty every field.
+ */
+const FAQ_ENTRIES = [
+  {
+    id: 101,
+    standardQuestion: '订单多久发货？',
+    similarQuestions: ['什么时候发货', '几天能寄出', '发货时间是多久'],
+    negativeQuestions: ['订单取消'],
+    answers: ['现货商品在付款后 48 小时内发出，预售商品以商品页标注的时间为准。'],
+    answerStrategy: 'all',
+    tagId: 7,
+    tagName: '物流',
+    isEnabled: true,
+    isRecommended: true,
+    updatedAt: '2026-11-28T09:12:00Z',
+    createdAt: '2026-09-01T08:00:00Z',
+    score: 0,
+    matchType: 0,
+    matchedQuestion: '',
+  },
+  {
+    id: 102,
+    standardQuestion: '可以开发票吗？',
+    similarQuestions: ['怎么开发票', '发票怎么申请'],
+    negativeQuestions: [],
+    answers: ['下单时填写抬头即可开具电子普通发票，电子专票请联系客服。'],
+    answerStrategy: 'random',
+    tagId: 7,
+    tagName: '物流',
+    isEnabled: true,
+    isRecommended: false,
+    updatedAt: '2026-11-26T15:40:00Z',
+    createdAt: '2026-09-01T08:00:00Z',
+    score: 0,
+    matchType: 0,
+    matchedQuestion: '',
+  },
+  {
+    id: 103,
+    standardQuestion: '支持货到付款吗？',
+    similarQuestions: ['能付现金吗'],
+    negativeQuestions: [],
+    answers: ['部分地区支持货到付款，下单时在支付方式里选择。'],
+    answerStrategy: 'all',
+    tagId: 0,
+    tagName: '',
+    isEnabled: false,
+    isRecommended: false,
+    updatedAt: '2026-11-24T11:05:00Z',
+    createdAt: '2026-09-01T08:00:00Z',
+    score: 0,
+    matchType: 0,
+    matchedQuestion: '',
+  },
+  {
+    id: 104,
+    standardQuestion: '退货运费谁承担？',
+    similarQuestions: ['退货要运费吗'],
+    negativeQuestions: [],
+    answers: ['七天无理由退货运费由买家承担，质量问题由卖家承担。'],
+    answerStrategy: 'all',
+    tagId: 9,
+    tagName: '售后',
+    isEnabled: true,
+    isRecommended: false,
+    updatedAt: '2026-11-23T18:22:00Z',
+    createdAt: '2026-09-01T08:00:00Z',
+    score: 0,
+    matchType: 0,
+    matchedQuestion: '',
+  },
+]
+
 const doc = (id, title, fileType, fileSize, parseStatus, createdAt, extra = {}) => ({
   id,
   title,
@@ -261,7 +348,15 @@ const ROUTES = {
     ],
     chunkTotal: 3,
   }),
-  tags: () => ({ tags: [{ id: 't1', name: '法律', color: '#2f6fed', knowledgeCount: 12 }, { id: 't2', name: '待复核', color: '#dd8629', knowledgeCount: 3 }], total: 2 }),
+  tags: body => (body?.knowledgeBaseId === 'kb-faq'
+    ? {
+        tags: [
+          { id: 't7', seqId: 7, name: '物流', color: '#2f6fed', knowledgeCount: 18 },
+          { id: 't9', seqId: 9, name: '售后', color: '#1f9d63', knowledgeCount: 26 },
+        ],
+        total: 2,
+      }
+    : { tags: [{ id: 't1', name: '法律', color: '#2f6fed', knowledgeCount: 12 }, { id: 't2', name: '待复核', color: '#dd8629', knowledgeCount: 3 }], total: 2 }),
   'documents-tags': () => ({ ok: true }),
   folders: () => ({ folders: [] }),
   models: () => ({ models: [{ slug: 'bge-m3', name: 'bge-m3', type: 'embedding' }] }),
@@ -274,6 +369,39 @@ const ROUTES = {
   'graph-search': () => ({ nodes: WIKI_GRAPH.nodes.slice(0, 3) }),
   gallery: () => ({ images: GALLERY, total: GALLERY.length, page: 1, pageSize: 60 }),
   'hybrid-search': () => ({ hits: HITS, total: HITS.length }),
+  'faq-entries': body => {
+    // The fixture honours the keyword, so a scenario can show the list as it
+    // looks after a search that matched nothing.
+    const keyword = String(body?.keyword ?? '').trim()
+    const rows = keyword === ''
+      ? FAQ_ENTRIES
+      : FAQ_ENTRIES.filter(entry => entry.standardQuestion.includes(keyword))
+    return {
+      entries: rows,
+      total: rows.length,
+      page: body?.page ?? 1,
+      pageSize: 20,
+    }
+  },
+  'faq-entry': body => ({ entry: FAQ_ENTRIES.find(item => item.id === body?.entryId) ?? FAQ_ENTRIES[0] }),
+  'faq-search': () => ({
+    entries: [
+      { ...FAQ_ENTRIES[0], score: 0.86, matchedQuestion: '几天能寄出' },
+      { ...FAQ_ENTRIES[1], score: 0.61, matchedQuestion: '怎么开发票' },
+    ],
+  }),
+  'faq-import-progress': () => ({
+    progress: {
+      taskId: 'task-1',
+      status: 'completed',
+      progress: 100,
+      total: 4,
+      processed: 4,
+      successCount: 3,
+      failedCount: 1,
+      failedEntries: [{ index: 2, reason: '与已有条目重复：订单多久发货？', standardQuestion: '订单几天发货' }],
+    },
+  }),
   'asr-status': () => ({ enabled: false }),
   'session-scope': () => ({ scope: null }),
   'meeting-state': () => ({ session: null }),
@@ -629,6 +757,64 @@ const SCENARIOS = {
   async grid(app) {
     await settle(app.window)
   },
+  /**
+   * A FAQ knowledge base: the entries of the base and the detail of the
+   * one that is open.
+   */
+  async faq(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '客服问答库')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-row-open')
+    await settle(app.window, 6)
+  },
+  /** The same FAQ base with the editor of an entry open. */
+  async faqEdit(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '客服问答库')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-row-open')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-detail-actions .cwkb-panel-button')
+    await settle(app.window, 6)
+  },
+  /** The retrieval of a FAQ base, with the hits it answered with. */
+  async faqSearch(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '客服问答库')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-tab', '问答检索')
+    await settle(app.window, 4)
+    await type(app.window, '.cwkb-search-bar .cwkb-panel-search', '几天发货')
+    await click(app.window, '.cwkb-search-bar .cwkb-panel-button-primary')
+    await settle(app.window, 6)
+  },
+  /** The FAQ base with the entries picked for a bulk action. */
+  async faqBulk(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '客服问答库')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-list-scroll .cwkb-check')
+    await settle(app.window, 4)
+  },
+  /** The FAQ base with the menu of the bulk actions open. */
+  async faqBulkMenu(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '客服问答库')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-list-scroll .cwkb-check')
+    await settle(app.window, 4)
+    await click(app.window, '.cwkb-faq-bulk .cwkb-panel-button-icon')
+    await settle(app.window, 4)
+  },
+  /** The FAQ base after a search that matched nothing. */
+  async faqEmpty(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '客服问答库')
+    await settle(app.window, 6)
+    await type(app.window, '.cwkb-panel-header .cwkb-panel-search', '没有这个条目')
+    await settle(app.window, 6)
+  },
   /** A knowledge base with its documents, and one document opened. */
   async docs(app) {
     await settle(app.window)
@@ -878,6 +1064,27 @@ const PREPARE = {
   },
   empty() {
     ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [] })
+  },
+  // The FAQ scenarios need a FAQ base on the folder list. It is added here
+  // rather than to the shared list, so the other scenarios keep the folder
+  // list they have always had.
+  faq() {
+    ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [FAQ_BASE, ...BASES] })
+  },
+  faqEdit() {
+    ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [FAQ_BASE, ...BASES] })
+  },
+  faqSearch() {
+    ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [FAQ_BASE, ...BASES] })
+  },
+  faqBulk() {
+    ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [FAQ_BASE, ...BASES] })
+  },
+  faqBulkMenu() {
+    ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [FAQ_BASE, ...BASES] })
+  },
+  faqEmpty() {
+    ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [FAQ_BASE, ...BASES] })
   },
 }
 

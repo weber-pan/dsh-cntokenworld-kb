@@ -87,6 +87,14 @@ function KnowledgeBaseDialog(props) {
   const [modelsError, setModelsError] = useState('')
   const [embeddingModelId, setEmbeddingModelId] = useState(base?.embeddingModelId ?? '')
   const [summaryModelId, setSummaryModelId] = useState(base?.summaryModelId ?? '')
+  // The type of a new base decides what it holds: files, or question and
+  // answer entries. A FAQ base is read and written through its own
+  // endpoints, so the choice is made once, here.
+  const [type, setType] = useState('document')
+  const [faqConfig, setFaqConfig] = useState({
+    index_mode: 'question_answer',
+    question_index_mode: 'combined',
+  })
 
   // The service holds the models; the browser cannot reach it, so the host
   // hands the list over when the dialog opens.
@@ -153,6 +161,8 @@ function KnowledgeBaseDialog(props) {
       description: description.trim() === '' ? undefined : description.trim(),
       embeddingModelId,
       summaryModelId: summaryModelId.trim() === '' ? undefined : summaryModelId,
+      type,
+      ...type === 'faq' ? { faqConfig } : {},
     }, t('kb.created'))
   }
 
@@ -214,6 +224,13 @@ function KnowledgeBaseDialog(props) {
         onChange: event => setDescription(event.target.value),
       }),
     ),
+    h(KnowledgeBaseTypeField, {
+      type,
+      faqConfig,
+      onTypeChange: setType,
+      onFaqConfigChange: setFaqConfig,
+      t,
+    }),
     h(ModelFields, {
       models,
       embeddingModelId,
