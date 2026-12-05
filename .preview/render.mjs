@@ -183,6 +183,70 @@ const WIKI_PAGE = {
   links: ['cross-border-transfer', 'important-data-catalog'],
 }
 
+/**
+ * The chunks of the opened document, as the panel reads them.
+ *
+ * A chunk carries its place, its revision and its state, so the list can
+ * show at a glance which passage was edited and which one was switched off.
+ */
+const CHUNKS = [
+  {
+    id: 'c1',
+    index: 0,
+    type: 'text',
+    content: '第二十一条　国家建立数据分类分级保护制度。根据数据在经济社会发展中的重要程度，以及一旦遭到篡改、破坏、泄露或者非法获取、非法利用，对国家安全、公共利益或者个人、组织合法权益造成的危害程度，对数据实行分类分级保护。',
+    revision: 3,
+    isEnabled: true,
+    indexStatus: 'ready',
+    questions: [
+      { id: 'q1', question: '数据分类分级保护制度依据什么划分？', revision: 3 },
+      { id: 'q2', question: '哪些数据会被纳入重要数据目录？', revision: 3 },
+    ],
+  },
+  {
+    id: 'c2',
+    index: 1,
+    type: 'text',
+    content: '第二十七条　开展数据处理活动应当依照法律、法规的规定，建立健全全流程数据安全管理制度，明确数据处理者及相关方的责任与义务，对数据处理活动进行年度风险评估。',
+    revision: 1,
+    isEnabled: true,
+    indexStatus: 'ready',
+    questions: [],
+  },
+  {
+    id: 'c3',
+    index: 2,
+    type: 'image_ocr',
+    content: '附件一　重要数据目录（节选）：能源、电信、交通、医疗健康、公共服务领域的重要数据目录由各行业主管部门确定。',
+    revision: 0,
+    isEnabled: false,
+    indexStatus: 'ready',
+    questions: [],
+  },
+]
+
+/** The revisions of the first chunk, newest last. */
+const CHUNK_REVISIONS = [
+  {
+    id: 'rev-2',
+    revision: 2,
+    content: '第二十一条　国家建立数据分类分级保护制度，对数据实行分类分级保护。（2025 年修订前的表述）',
+    isEnabled: true,
+    editorId: 'admin',
+    editSource: 'manual',
+    editedAt: '2026-11-28T09:12:00Z',
+  },
+  {
+    id: 'rev-1',
+    revision: 1,
+    content: '第二十一条　国家建立数据分类分级保护制度。（首次解析写入）',
+    isEnabled: true,
+    editorId: 'parser',
+    editSource: 'parse',
+    editedAt: '2026-11-26T15:40:00Z',
+  },
+]
+
 const WIKI_GRAPH = {
   nodes: [
     { slug: 'data-classification', title: '数据分类分级', page_type: 'concept', weight: 9 },
@@ -263,6 +327,22 @@ const ROUTES = {
   }),
   tags: () => ({ tags: [{ id: 't1', name: '法律', color: '#2f6fed', knowledgeCount: 12 }, { id: 't2', name: '待复核', color: '#dd8629', knowledgeCount: 3 }], total: 2 }),
   'documents-tags': () => ({ ok: true }),
+  // The chunks of a document: the list the panel opens, the chunk itself and
+  // the questions it carries.
+  chunks: () => ({
+    chunks: CHUNKS,
+    total: CHUNKS.length,
+    page: 1,
+    pageSize: 50,
+  }),
+  'chunk-detail': body => ({ chunk: CHUNKS.find(item => item.id === body?.chunkId) ?? CHUNKS[0] }),
+  'chunk-update': body => ({ chunk: { ...(CHUNKS.find(item => item.id === body?.chunkId) ?? CHUNKS[0]), content: body?.content, isEnabled: body?.isEnabled, revision: 4 } }),
+  'chunk-delete': () => ({ deleted: true }),
+  'chunk-revisions': () => ({ revisions: CHUNK_REVISIONS }),
+  'chunk-revert': body => ({ chunk: { ...CHUNKS[0], content: CHUNK_REVISIONS.find(item => item.revision === body?.revision)?.content ?? CHUNKS[0].content, revision: 5 } }),
+  'chunk-question-save': body => ({ question: { id: 'q-new', question: body?.question ?? '', revision: 4 } }),
+  'chunk-question-delete': () => ({ deleted: true }),
+  'chunk-questions-regenerate': () => ({ questions: [{ id: 'q-2', question: '数据分类分级保护制度覆盖哪些数据？', revision: 4 }] }),
   folders: () => ({ folders: [] }),
   models: () => ({ models: [{ slug: 'bge-m3', name: 'bge-m3', type: 'embedding' }] }),
   'wiki-pages': () => ({ pages: WIKI_PAGES, total: WIKI_PAGES.length, page: 1, pageSize: 50 }),
@@ -634,6 +714,52 @@ const SCENARIOS = {
     await settle(app.window)
     await click(app.window, '.cwkb-kb-card-open', '法律法规')
     await click(app.window, '.cwkb-row-open')
+  },
+  /** The chunks of the opened document: where a wrong passage is fixed. */
+  async chunks(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-row-open', '个人信息保护法实施条例')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-detail-tabs .cwkb-tab', '分块')
+    await settle(app.window, 6)
+  },
+  /** The workspace of one chunk: its body and the questions it carries. */
+  async chunkEditor(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-row-open', '个人信息保护法实施条例')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-detail-tabs .cwkb-tab', '分块')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-chunk-card')
+    await settle(app.window, 6)
+  },
+  /** The questions of one chunk: the other ways of asking for it. */
+  async chunkQuestions(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-row-open', '个人信息保护法实施条例')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-detail-tabs .cwkb-tab', '分块')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-chunk-card')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-chunk-tabs .cwkb-tab', '预置问题')
+    await settle(app.window, 4)
+  },
+  /** The history of one chunk: what it said before. */
+  async chunkHistory(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-open', '法律法规')
+    await click(app.window, '.cwkb-row-open', '个人信息保护法实施条例')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-detail-tabs .cwkb-tab', '分块')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-chunk-card')
+    await settle(app.window, 6)
+    await click(app.window, '.cwkb-chunk-tabs .cwkb-tab', '历史版本')
+    await settle(app.window, 6)
   },
   /** The same list with the .docx open, which the browser renders itself. */
   async docx(app) {

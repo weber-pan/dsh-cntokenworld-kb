@@ -125,6 +125,8 @@ npm run test:live          # 真服务转写 + 整条会议链路
 
 **文档管理**：文档行的「⋯」菜单支持重命名、移动到目录、打标签、重新解析、取消解析、重新生成摘要与删除；勾选多篇文档后出现批量条，可批量重新解析、移动、打标签、**批量下载**（服务端打包成 ZIP）与删除；标签面板里可以新建标签并立刻给选中文档打上（服务端语义是全量替换，取消勾选即移除）。目录来自 `GET /knowledge-bases/:id/knowledge/folders`，标签来自 `GET /knowledge-bases/:id/tags`；过滤条上的「📁」按钮可以整体移动目录子树（`PUT /knowledge-bases/:id/knowledge/folders`，body 为 `{from, to}`，目标存在则合并）。
 
+**分块纠错**：文档详情页多了一个「分块」标签页，列出这篇文档被切开的每一块（编号、类型、版本号、正文预览，可按类型筛选）。点开一块就能改它的正文、切换它是否参与检索、删除它；「历史版本」标签页列出这块改之前的每一次版本并可一键回滚，「预置问题」标签页管这块的其它问法（新增、编辑、删除，也可以让服务端按正文重新生成一批）。检索命中不对时，改这一块比整篇重解析细得多。所有写入都带版本号乐观锁：别人先改了同一块时服务端返回 409，面板提示「这个分块刚被改过」，不会覆盖对方的改动。对应的服务端接口是 `GET /chunks/:knowledge_id`、`GET /chunks/by-id/:id`、`PUT /chunks/:knowledge_id/:id`、`DELETE /chunks/:knowledge_id/:id`、`GET /chunks/:knowledge_id/:id/revisions`、`POST /chunks/:knowledge_id/:id/revert`、`PUT /chunks/by-id/:id/questions`、`DELETE /chunks/by-id/:id/questions`、`POST /chunks/by-id/:id/questions/regenerate`。
+
 **Wiki 写入**：面板可以直接维护知识库的 Wiki —— 新建页面（slug 需为小写字母、数字或连字符）、编辑已有页面（带版本号做乐观锁，服务端返回 409 时提示“页面已被他人修改”并给出当前版本）、版本历史与一键还原、链接检查（`GET /wiki/lint` 报告问题并给出健康分，≥80 绿、≥50 黄、其余红）与自动修复（`POST /wiki/auto-fix`）、删除页面。
 
 **添加文档**：文档标签页右上角的「+ 添加文档」菜单支持四种写入方式 —— 上传文档（可多选，排队上传，单文件上限 50 MB）、上传文件夹（保留目录层级）、导入网页（服务端抓取正文，受其 SSRF 白名单限制）、在线编辑 Markdown（可暂存草稿或发布入库）。上传成功后列表自动刷新，失败的文件会逐条列出原因。文件字节由浏览器交给宿主桥接（`/api/dsh-cntokenworld-kb/upload-file`），宿主用已保存的凭据转发给服务端，密钥不会下发到前端。
@@ -154,8 +156,8 @@ npm run test:live          # 真服务转写 + 整条会议链路
 
 ## 限制
 
-- 工具是只读的：`list_knowledge_bases` / `search` / `read_document` / `ask` 不会上传、修改或删除任何文档；写入只发生在面板的「添加文档」入口里。
-- API Key 需要服务端具备 `retrieve` 权限；`ask` 还需要 `chat` 权限；上传文档需要服务端的 ingest 权限。
+- 工具是只读的：`list_knowledge_bases` / `search` / `read_document` / `ask` 不会上传、修改或删除任何文档；写入只发生在面板里 —— 「添加文档」入口与「分块」标签页。
+- API Key 需要服务端具备 `retrieve` 权限；`ask` 还需要 `chat` 权限；上传文档与分块纠错需要服务端的 ingest 权限。
 - 凭据从配置读取，不是交互式登录。
 - 导入网页受服务端 SSRF 白名单限制：解析不了或不允许的域名会被服务端拒绝。
 
