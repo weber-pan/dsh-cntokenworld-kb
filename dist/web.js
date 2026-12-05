@@ -813,6 +813,7 @@ window.__ModuleLoader__.load({
         'search.hitsGrouped': '共 {hits} 条命中，来自 {documents} 个文档',
         'search.groupCount': '{count} 命中 · 最高 {score}',
         'search.score': '得分',
+        'search.chunkNo': '第 {index} 段',
         'search.match.keyword': '关键词命中',
         'search.match.vector': '向量命中',
         'wiki.search': '搜索 Wiki 页面',
@@ -1582,6 +1583,7 @@ window.__ModuleLoader__.load({
         'search.hitsGrouped': '{hits} hits from {documents} documents',
         'search.groupCount': '{count} hits · best {score}',
         'search.score': 'Score',
+        'search.chunkNo': 'Chunk {index}',
         'search.match.keyword': 'Keyword hit',
         'search.match.vector': 'Vector hit',
         'wiki.search': 'Search wiki pages',
@@ -3240,16 +3242,29 @@ window.__ModuleLoader__.load({
     .cwkb-hit-group-meta { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
     .cwkb-hit-group-body { display: flex; flex-direction: column; gap: 6px; }
     .cwkb-hit-group > .cwkb-panel-button { align-self: flex-start; }
+    /* One passage. It sits in its own inset block: a bare passage under a card was
+       three lines of grey text with no edge to them, which read as part of the
+       card rather than as a result. The accent line on the left is the one mark
+       that says "this is a hit"; hover deepens it. */
     .cwkb-hit {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
       padding: var(--cwkb-s-2) var(--cwkb-s-3);
-      border-left: 2px solid var(--cwkb-hairline);
+      border-left: 3px solid var(--cwkb-hairline);
+      border-radius: 0 var(--cwkb-r-control) var(--cwkb-r-control) 0;
+      background: var(--cwkb-inset);
       cursor: pointer;
-      transition: border-color var(--cwkb-dur) var(--cwkb-ease);
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
     }
-    .cwkb-hit:hover { border-left-color: var(--cwkb-accent-line); }
+    .cwkb-hit:hover { border-left-color: var(--cwkb-accent); background: var(--cwkb-accent-soft); }
+    /* The chunk number is the anchor of a passage inside its document. */
+    .cwkb-hit-chunk {
+      flex: none;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+    }
     /* How a passage was found and how well it matched: two quiet words on the
        right. A badge on every passage was a column of blue boxes, which said
        "vector" eight times and nothing else. */
@@ -6214,34 +6229,34 @@ window.__ModuleLoader__.load({
               }, h(Icon, { name: 'plus', size: 15 }), t('docs.add')),
               menuOpen
                 ? h('div', { className: 'cwkb-add-menu' },
-                  h('button', {
-                    type: 'button',
+                  h(MenuButton, {
+                    label: t('docs.addFile'),
                     onClick: () => {
                       fileInput.current?.click()
                       setMenuOpen(false)
                     },
-                  }, t('docs.addFile')),
-                  h('button', {
-                    type: 'button',
+                  }),
+                  h(MenuButton, {
+                    label: t('docs.addFolder'),
                     onClick: () => {
                       folderInput.current?.click()
                       setMenuOpen(false)
                     },
-                  }, t('docs.addFolder')),
-                  h('button', {
-                    type: 'button',
+                  }),
+                  h(MenuButton, {
+                    label: t('docs.addUrl'),
                     onClick: () => {
                       setMenuOpen(false)
                       setModal('url')
                     },
-                  }, t('docs.addUrl')),
-                  h('button', {
-                    type: 'button',
+                  }),
+                  h(MenuButton, {
+                    label: t('docs.addManual'),
                     onClick: () => {
                       setMenuOpen(false)
                       setModal('manual')
                     },
-                  }, t('docs.addManual')),
+                  }),
                 )
                 : null,
             ),
@@ -10215,8 +10230,13 @@ window.__ModuleLoader__.load({
                   t('search.groupCount', { count: group.hits.length, score: group.best.toFixed(3) })),
               ),
               h('div', { className: 'cwkb-hit-group-body' },
-                group.hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
+                group.hits.map((hit, index) => h('div', { key: hit.id, className: 'cwkb-hit' },
                   h('div', { className: 'cwkb-hit-head' },
+                    // The chunk number anchors the passage in the document: without
+                    // it a run of passages read as one undivided text.
+                    typeof hit.chunkIndex === 'number' && hit.chunkIndex > 0
+                      ? h('span', { className: 'cwkb-hit-chunk' }, t('search.chunkNo', { index: hit.chunkIndex + 1 }))
+                      : null,
                     h('span', { className: 'cwkb-panel-spacer' }),
                     h('span', { className: 'cwkb-hit-meta' },
                       h('span', { 'data-tone': hit.matchType === 1 ? 'warning' : undefined },
