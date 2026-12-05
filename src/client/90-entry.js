@@ -21,6 +21,7 @@
 function apply(ctx) {
   installSettingsStyles()
   installPanelStyles()
+  installFaqStyles()
   installScopeStyles()
   installMeetingStyles()
   setHostContext(ctx)
