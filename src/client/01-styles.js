@@ -961,7 +961,9 @@ const PANEL_CSS = `
 .cwkb-upload-check { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); cursor: pointer; }
 .cwkb-upload-count { width: 72px; }
 
-.cwkb-progress {
+/* The cards that follow a running task float over the panel. One stack holds
+   them, so a second card sits below the first one instead of on top of it. */
+.cwkb-progress-stack {
   position: fixed;
   right: var(--cwkb-s-5);
   bottom: var(--cwkb-s-5);
@@ -970,6 +972,14 @@ const PANEL_CSS = `
   flex-direction: column;
   gap: var(--cwkb-s-2);
   width: 300px;
+  max-width: calc(100vw - 2 * var(--cwkb-s-5));
+}
+.cwkb-progress {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cwkb-s-2);
+  width: auto;
   padding: var(--cwkb-s-3);
   border: 1px solid var(--cwkb-line);
   border-radius: var(--cwkb-r-card);
@@ -988,6 +998,17 @@ const PANEL_CSS = `
 .cwkb-progress-state { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
 .cwkb-progress-state[data-state="done"] { color: var(--cwkb-success); }
 .cwkb-progress-state[data-state="failed"] { color: var(--cwkb-error); }
+
+/* The card of an asynchronous task: the share of the work, the items that
+   failed and the reason the service gave for them. */
+.cwkb-progress-meta { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+.cwkb-progress-failed-count { color: var(--cwkb-error); }
+.cwkb-progress-message { color: var(--cwkb-text-2); font-size: var(--cwkb-fs-meta); }
+.cwkb-progress-error { color: var(--cwkb-error); font-size: var(--cwkb-fs-meta); overflow-wrap: anywhere; }
+.cwkb-progress-failures { display: flex; flex-direction: column; gap: var(--cwkb-s-1); max-height: 132px; overflow-y: auto; }
+.cwkb-progress-failure { display: flex; flex-direction: column; gap: 1px; }
+.cwkb-progress-reason { color: var(--cwkb-error); font-size: var(--cwkb-fs-meta); overflow-wrap: anywhere; }
+.cwkb-progress-close { align-self: flex-start; }
 
 /* ------------------------------------------------------------------ *
  * 10. Footer: storage quota
@@ -1102,7 +1123,7 @@ const PANEL_CSS = `
   .cwkb-tabs { padding: 0 var(--cwkb-s-2); }
   .cwkb-detail-scroll { padding: var(--cwkb-s-4) var(--cwkb-s-3) var(--cwkb-s-5); }
   .cwkb-kb-grid { grid-template-columns: minmax(0, 1fr); padding: var(--cwkb-s-3); }
-  .cwkb-progress { left: var(--cwkb-s-3); right: var(--cwkb-s-3); width: auto; }
+  .cwkb-progress-stack { left: var(--cwkb-s-3); right: var(--cwkb-s-3); width: auto; }
 }
 `
 

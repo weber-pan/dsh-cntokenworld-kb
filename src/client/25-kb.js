@@ -95,6 +95,8 @@ function KnowledgeBaseDialog(props) {
     index_mode: 'question_answer',
     question_index_mode: 'combined',
   })
+  /** The card that follows an asynchronous task of the service. */
+  const { task, runTask, dismissTask } = useTaskRunner(t)
 
   // The service holds the models; the browser cannot reach it, so the host
   // hands the list over when the dialog opens.
@@ -188,6 +190,29 @@ function KnowledgeBaseDialog(props) {
       return bridgeRead('knowledge-base-rebuild', { knowledgeBaseId: base.id })
         .then(() => ({ note: t('kb.modelsRepaired') }))
         .catch(() => null)
+    })
+  }
+
+  /**
+   * Copy this knowledge base with its content into a new one.
+   *
+   * The service works in the background and answers with the task that does
+   * it, so the card follows that task: how many documents it handled, how
+   * many failed and the reason the service gave, in its own words.
+   */
+  const copyContent = () => {
+    run('knowledge-base-copy', { sourceKnowledgeBaseId: base.id }, t('kb.duplicated'), value => {
+      if (!value.taskId)
+        throw new Error(value.message ?? t('kb.copyNoTask'))
+      return runTask({
+        title: t('task.copying'),
+        read: async () => {
+          const progress = await bridgeRead('knowledge-base-copy-progress', { taskId: value.taskId })
+          return progress?.progress ?? {}
+        },
+        isFinal: record => ['completed', 'failed'].includes(String(record?.status ?? '').toLowerCase()),
+        build: record => taskStateFromServerRecord(record),
+      }).then(state => (state === null ? null : { note: t('kb.copyDone') }))
     })
   }
 
@@ -297,6 +322,12 @@ function KnowledgeBaseDialog(props) {
       type: 'button',
       className: 'cwkb-panel-button',
       disabled: busy,
+      onClick: copyContent,
+    }, t('kb.copyContent')),
+    h('button', {
+      type: 'button',
+      className: 'cwkb-panel-button',
+      disabled: busy,
       onClick: () => run('knowledge-base-rebuild', { knowledgeBaseId: base.id }, t('kb.rebuildDone')),
     }, t('kb.rebuild')),
     h('button', {
@@ -326,7 +357,8 @@ function KnowledgeBaseDialog(props) {
         disabled: busy,
         onClick: () => setConfirmDelete(true),
       }, t('kb.delete')),
-  ),
+    ),
+    h(TaskProgressCard, { task, t, onClose: dismissTask }),
   )
 }
 
