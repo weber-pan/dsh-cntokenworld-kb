@@ -1383,34 +1383,34 @@ function DocsTab(props) {
           }, h(Icon, { name: 'plus', size: 15 }), t('docs.add')),
           menuOpen
             ? h('div', { className: 'cwkb-add-menu' },
-              h('button', {
-                type: 'button',
+              h(MenuButton, {
+                label: t('docs.addFile'),
                 onClick: () => {
                   fileInput.current?.click()
                   setMenuOpen(false)
                 },
-              }, t('docs.addFile')),
-              h('button', {
-                type: 'button',
+              }),
+              h(MenuButton, {
+                label: t('docs.addFolder'),
                 onClick: () => {
                   folderInput.current?.click()
                   setMenuOpen(false)
                 },
-              }, t('docs.addFolder')),
-              h('button', {
-                type: 'button',
+              }),
+              h(MenuButton, {
+                label: t('docs.addUrl'),
                 onClick: () => {
                   setMenuOpen(false)
                   setModal('url')
                 },
-              }, t('docs.addUrl')),
-              h('button', {
-                type: 'button',
+              }),
+              h(MenuButton, {
+                label: t('docs.addManual'),
                 onClick: () => {
                   setMenuOpen(false)
                   setModal('manual')
                 },
-              }, t('docs.addManual')),
+              }),
             )
             : null,
         ),
