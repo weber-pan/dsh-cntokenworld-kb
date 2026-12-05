@@ -989,7 +989,7 @@ const PANEL_CSS = `
 .cwkb-conn-form { display: flex; flex-direction: column; gap: var(--cwkb-s-4); }
 
 /* ------------------------------------------------------------------ *
- * 13. Responsive
+ * 14. Responsive
  * ------------------------------------------------------------------ */
 @media (max-width: 1100px) {
   .cwkb-list-pane { width: 340px; }

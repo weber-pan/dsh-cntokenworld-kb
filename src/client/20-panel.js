@@ -326,7 +326,10 @@ function KnowledgeBaseGrid(props) {
             )
             : null,
           h('div', { className: 'cwkb-kb-meta' },
-            h('span', { className: 'cwkb-kb-count' }, t('kb.documents', { count: base.knowledgeCount ?? 0 })),
+            // A FAQ base keeps one pseudo record, so a document count would
+            // read as "1 document" and promise a file that is not there.
+            h('span', { className: 'cwkb-kb-count' },
+              String(base?.type ?? '') === 'faq' ? t('kb.faqType') : t('kb.documents', { count: base.knowledgeCount ?? 0 })),
             h('span', { className: 'cwkb-panel-spacer' }),
             h('span', { className: 'cwkb-kb-ops' }, h(CapabilityBadges, { base, t })),
           ),
@@ -396,7 +399,9 @@ function UsageFooter(props) {
 /** The tab row of the panel. */
 function PanelTabs(props) {
   const { tab, onTab, t } = props
-  const tabs = [
+  // A FAQ knowledge base holds entries, not documents, so it gets its own
+  // two tabs rather than the five of a document base.
+  const tabs = props.tabs ?? [
     ['docs', t('tab.docs'), 'fileText'],
     ['wiki', t('tab.wiki'), 'book'],
     ['graph', t('tab.graph'), 'network'],
@@ -413,6 +418,28 @@ function PanelTabs(props) {
       onClick: () => onTab(id),
     }, h(Icon, { name: icon, size: 15 }), label)),
   )
+}
+
+/**
+ * The tabs a knowledge base offers.
+ *
+ * A FAQ knowledge base holds question and answer entries, so the document
+ * list has nothing to show: it would offer the single pseudo record such a
+ * base keeps and hide every entry behind it.
+ * @param {object} base - the open knowledge base.
+ * @param {Function} t - the locale function.
+ * @returns {Array<Array>} the tabs: an id, a label and an icon.
+ */
+function panelTabsOf(base, t) {
+    if (String(base?.type ?? '') === 'faq')
+        return [['faq', t('tab.faq'), 'textQuote'], ['faqSearch', t('tab.faqSearch'), 'search']]
+    return [
+        ['docs', t('tab.docs'), 'fileText'],
+        ['wiki', t('tab.wiki'), 'book'],
+        ['graph', t('tab.graph'), 'network'],
+        ['gallery', t('tab.gallery'), 'image'],
+        ['search', t('tab.search'), 'search'],
+    ]
 }
 
 /**
@@ -1646,14 +1673,25 @@ function KnowledgePanelPage(props) {
   }, [revision])
 
   const base = (bases ?? []).find(candidate => candidate.id === baseId) ?? null
+  const tabs = panelTabsOf(base, t)
   const searchPlaceholder = base
-    ? (tab === 'wiki' ? t('wiki.search') : t('header.search'))
+    ? (String(base.type ?? '') === 'faq'
+        ? t('faq.searchPlaceholder')
+        : tab === 'wiki' ? t('wiki.search') : t('header.search'))
     : t('header.searchBases')
   /** Entering a knowledge base clears the search, which meant something else. */
   const openBase = (id) => {
     setBaseId(id)
     setSearch('')
   }
+  // Switching between a document base and a FAQ base changes what the tabs
+  // are, so a tab that the new base does not offer is left behind.
+  useEffect(() => {
+    if (base === null)
+      return
+    if (!tabs.some(([id]) => id === tab))
+      setTab(tabs[0][0])
+  }, [base?.id, base?.type, tab])
   /** Leaving a knowledge base returns to the folder list. */
   const closeBase = () => {
     setBaseId('')
@@ -1710,7 +1748,7 @@ function KnowledgePanelPage(props) {
       searchPlaceholder,
       t,
     }),
-    base === null || error ? null : h(PanelTabs, { tab, onTab: setTab, t }),
+    base === null || error ? null : h(PanelTabs, { tab, onTab: setTab, tabs, t }),
     error
       ? h(ConnectionError, {
           message: error,
@@ -1732,7 +1770,7 @@ function KnowledgePanelPage(props) {
     !error && kbError ? h(Notice, { kind: 'error' }, kbError) : null,
     !error && base !== null && !base.embeddingModelId
       ? h(Notice, { kind: 'error' },
-          h('span', null, `${t('kb.modelMissing')} `),
+          h('span', null, `${String(base.type ?? '') === 'faq' ? t('kb.modelMissingFaq') : t('kb.modelMissing')} `),
           h('button', {
             type: 'button',
             className: 'cwkb-panel-button',
@@ -1763,29 +1801,33 @@ function KnowledgePanelPage(props) {
           })
         : tab === 'docs'
           ? h(DocsTab, { base, search, focusId, t })
-          : tab === 'wiki'
-            ? h(WikiTab, { base, search, openSlug: wikiSlug, t })
-            : tab === 'graph'
-              ? h(GraphTab, {
-                base,
-                t,
-                onSelectNode: (slug) => {
-                  setWikiSlug(slug)
-                  setTab('wiki')
-                },
-              })
-              : tab === 'search'
-                ? h(SearchTab, {
-                  base,
-                  t,
-                  searchState,
-                  patchSearchState,
-                  onSelectDocument: id => {
-                    setFocusId(id)
-                    setTab('docs')
-                  },
-                })
-                : h(GalleryTab, { base, t }),
+          : tab === 'faq'
+            ? h(FaqPanel, { base, search, onSearchChange: setSearch, t })
+            : tab === 'faqSearch'
+              ? h(FaqSearchTab, { base, t })
+              : tab === 'wiki'
+                ? h(WikiTab, { base, search, openSlug: wikiSlug, t })
+                : tab === 'graph'
+                  ? h(GraphTab, {
+                    base,
+                    t,
+                    onSelectNode: (slug) => {
+                      setWikiSlug(slug)
+                      setTab('wiki')
+                    },
+                  })
+                  : tab === 'search'
+                    ? h(SearchTab, {
+                      base,
+                      t,
+                      searchState,
+                      patchSearchState,
+                      onSelectDocument: id => {
+                        setFocusId(id)
+                        setTab('docs')
+                      },
+                    })
+                    : h(GalleryTab, { base, t }),
     kbAction === 'create'
       ? h(KnowledgeBaseDialog, {
         mode: 'create',

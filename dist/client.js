@@ -72,6 +72,80 @@ function wikiSlugPath(slug) {
     return String(slug ?? '').split('/').filter(part => part !== '').map(encodeURIComponent).join('/');
 }
 /**
+ * Project one FAQ entry onto the fields the panel shows.
+ *
+ * The service names its fields in snake_case and its identifiers in numbers:
+ * an entry is addressed by its sequence id, not by a UUID. The panel keeps
+ * that shape, because the ids it has to send back — the entry id, the tag's
+ * sequence id — are the ones the service expects.
+ * @param {object} row - the entry the service answered with.
+ * @returns {object} the entry, under the panel's names.
+ */
+function faqEntryView(row) {
+    return {
+        id: Number(row?.id ?? 0),
+        chunkId: String(row?.chunk_id ?? ''),
+        knowledgeId: String(row?.knowledge_id ?? ''),
+        knowledgeBaseId: String(row?.knowledge_base_id ?? ''),
+        tagId: Number(row?.tag_id ?? 0),
+        tagName: String(row?.tag_name ?? ''),
+        isEnabled: row?.is_enabled === true,
+        isRecommended: row?.is_recommended === true,
+        standardQuestion: String(row?.standard_question ?? ''),
+        similarQuestions: Array.isArray(row?.similar_questions) ? row.similar_questions.map(value => String(value)) : [],
+        negativeQuestions: Array.isArray(row?.negative_questions) ? row.negative_questions.map(value => String(value)) : [],
+        answers: Array.isArray(row?.answers) ? row.answers.map(value => String(value)) : [],
+        answerStrategy: String(row?.answer_strategy ?? ''),
+        indexMode: String(row?.index_mode ?? ''),
+        updatedAt: row?.updated_at ?? null,
+        createdAt: row?.created_at ?? null,
+        score: Number(row?.score ?? 0),
+        matchType: Number(row?.match_type ?? 0),
+        matchedQuestion: String(row?.matched_question ?? ''),
+    };
+}
+/**
+ * One entry the import could not take.
+ *
+ * A partial failure is not a failure: the entry was imported, but a similar
+ * question or a negative one was removed on the way in. The panel shows the
+ * difference, because the two mean different things to the person who wrote
+ * the file.
+ * @param {object} row - the failure the service reported.
+ * @returns {object} the failure, under the panel's names.
+ */
+function faqFailedEntryView(row) {
+    return {
+        index: Number(row?.index ?? -1),
+        reason: String(row?.reason ?? ''),
+        failureType: String(row?.failure_type ?? ''),
+        isPartialFailure: row?.is_partial_failure === true,
+        tagName: String(row?.tag_name ?? ''),
+        standardQuestion: String(row?.standard_question ?? ''),
+        similarQuestions: Array.isArray(row?.similar_questions) ? row.similar_questions.map(value => String(value)) : [],
+        negativeQuestions: Array.isArray(row?.negative_questions) ? row.negative_questions.map(value => String(value)) : [],
+        answers: Array.isArray(row?.answers) ? row.answers.map(value => String(value)) : [],
+        answerAll: row?.answer_all === true,
+        isDisabled: row?.is_disabled === true,
+        removedSimilarQuestions: Array.isArray(row?.removed_similar_questions) ? row.removed_similar_questions.map(value => String(value)) : [],
+        removedNegativeQuestions: Array.isArray(row?.removed_negative_questions) ? row.removed_negative_questions.map(value => String(value)) : [],
+    };
+}
+/**
+ * One entry the import took.
+ * @param {object} row - the entry the service reported.
+ * @returns {object} the entry, under the panel's names.
+ */
+function faqSuccessEntryView(row) {
+    return {
+        index: Number(row?.index ?? -1),
+        seqId: Number(row?.seq_id ?? 0),
+        tagId: Number(row?.tag_id ?? 0),
+        tagName: String(row?.tag_name ?? ''),
+        standardQuestion: String(row?.standard_question ?? ''),
+    };
+}
+/**
  * Combine the caller's cancellation with this call's deadline. The tool body
  * must abort when the harness aborts, and a hung backend must not hold a turn
  * open forever. Callers without a caller signal (the plugin page bridge) get
@@ -578,6 +652,11 @@ export class CntokenWorldClient {    config;
      * turn the uploaded documents into vectors and every parse fails with
      * "model ID cannot be empty". The summary model drives the generated
      * knowledge base profile.
+     *
+     * The type decides what the base holds. A document base holds files; a
+     * FAQ base holds question and answer entries and reads them through
+     * their own endpoints. The FAQ configuration travels with the type,
+     * because the service clears it for any other type.
      * @param {object} input - the base to create.
      * @param {AbortSignal} [signal] - cancels the request.
      * @returns {Promise<object>} the new base.
@@ -585,6 +664,8 @@ export class CntokenWorldClient {    config;
     async createKnowledgeBase(input, signal) {
         const embeddingModelId = optionalText(input.embeddingModelId);
         const summaryModelId = optionalText(input.summaryModelId);
+        const type = input.type === 'faq' ? 'faq' : input.type === 'wiki' ? 'wiki' : 'document';
+        const faqConfig = input.faqConfig;
         const envelope = await this.fetchJson('/knowledge-bases', {
             method: 'POST',
             body: {
@@ -592,6 +673,8 @@ export class CntokenWorldClient {    config;
                 ...input.description === undefined || input.description === '' ? {} : { description: input.description },
                 ...embeddingModelId === undefined ? {} : { embedding_model_id: embeddingModelId },
                 ...summaryModelId === undefined ? {} : { summary_model_id: summaryModelId },
+                ...type === 'document' ? {} : { type },
+                ...type === 'faq' && faqConfig && typeof faqConfig === 'object' ? { faq_config: faqConfig } : {},
             },
         }, signal);
         return envelope.data ?? {};
@@ -1042,6 +1125,302 @@ export class CntokenWorldClient {    config;
             throw new CntokenWorldApiError(`POST ${path} returned no response body`);
         }
         return await assembleStream(response.body, input.sessionId, path, signal, this.serviceOrigin());
+    }
+    /* ------------------------------------------------------------------ *
+     * FAQ knowledge bases
+     *
+     * A FAQ knowledge base does not hold documents. It holds question and
+     * answer entries, and they are read and written through their own
+     * endpoints rather than through the document ones — the shape of a
+     * request and the shape of an answer differ enough that sharing the
+     * document paths would only hide the difference.
+     * ------------------------------------------------------------------ */
+    /**
+     * One page of the FAQ entries of a knowledge base.
+     * @param {object} input - what to read.
+     * @param {string} input.knowledgeBaseId - the knowledge base to read.
+     * @param {number} [input.page] - the page to read, from 1.
+     * @param {number} [input.pageSize] - how many entries a page holds.
+     * @param {string} [input.keyword] - a keyword that matches a question or an answer.
+     * @param {string} [input.searchField] - the field the keyword applies to:
+     *   `standard_question`, `similar_questions` or `answers`. Omitted searches all of them.
+     * @param {string} [input.sortOrder] - `asc` for oldest first; omitted is newest first.
+     * @param {boolean} [input.isEnabled] - keep only the enabled or the disabled entries.
+     * @param {string} [input.tagIds] - the tag UUIDs to keep, comma separated.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<{entries: object[], total: number, page: number, pageSize: number}>} the page.
+     */
+    async listFaqEntries(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries`, {
+            method: 'GET',
+            query: {
+                page: input.page ?? 1,
+                page_size: input.pageSize ?? 20,
+                ...input.keyword ? { keyword: input.keyword } : {},
+                ...input.searchField ? { search_field: input.searchField } : {},
+                ...input.sortOrder ? { sort_order: input.sortOrder } : {},
+                ...input.isEnabled === undefined ? {} : { is_enabled: input.isEnabled ? 'true' : 'false' },
+                ...input.tagIds ? { tag_ids: input.tagIds } : {},
+            },
+        }, signal);
+        const data = envelope.data ?? {};
+        const rows = Array.isArray(data.data) ? data.data : [];
+        return {
+            entries: rows.map(faqEntryView),
+            total: typeof data.total === 'number' ? data.total : rows.length,
+            page: typeof data.page === 'number' ? data.page : (input.page ?? 1),
+            pageSize: typeof data.page_size === 'number' ? data.page_size : rows.length,
+        };
+    }
+    /**
+     * One FAQ entry, read in full.
+     *
+     * The update endpoint replaces the whole entry, so the editor has to
+     * start from the complete record: a truncated read would silently drop
+     * the fields it never saw.
+     * @param {object} input - what to read.
+     * @param {string} input.knowledgeBaseId - the knowledge base to read.
+     * @param {number} input.entryId - the entry's sequence id.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the entry.
+     */
+    async getFaqEntry(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries/${encodeURIComponent(String(input.entryId))}`, { method: 'GET' }, signal);
+        return faqEntryView(envelope.data ?? {});
+    }
+    /**
+     * Add one FAQ entry.
+     * @param {object} input - the entry to add.
+     * @param {string} input.knowledgeBaseId - the knowledge base to write to.
+     * @param {object} input.entry - the entry's fields, under the service's names.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the created entry.
+     */
+    async createFaqEntry(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entry`, {
+            method: 'POST',
+            body: input.entry ?? {},
+        }, signal);
+        return faqEntryView(envelope.data ?? {});
+    }
+    /**
+     * Replace one FAQ entry. Every field travels, because the service keeps
+     * only what the request names.
+     * @param {object} input - the entry to replace.
+     * @param {string} input.knowledgeBaseId - the knowledge base to write to.
+     * @param {number} input.entryId - the entry's sequence id.
+     * @param {object} input.entry - the entry's fields, under the service's names.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the changed entry.
+     */
+    async updateFaqEntry(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries/${encodeURIComponent(String(input.entryId))}`, {
+            method: 'PUT',
+            body: input.entry ?? {},
+        }, signal);
+        return faqEntryView(envelope.data ?? {});
+    }
+    /**
+     * Remove FAQ entries. The service takes up to twenty ids per call, so a
+     * larger selection is split by the caller.
+     * @param {object} input - what to remove.
+     * @param {string} input.knowledgeBaseId - the knowledge base to write to.
+     * @param {number[]} input.entryIds - the entries' sequence ids.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the service's answer.
+     */
+    async deleteFaqEntries(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries`, {
+            method: 'DELETE',
+            body: { ids: input.entryIds ?? [] },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /**
+     * Add phrasings to an entry and keep everything else. This is the one
+     * write that does not replace the entry, so it is what the panel uses
+     * when only the similar questions change.
+     * @param {object} input - what to add.
+     * @param {string} input.knowledgeBaseId - the knowledge base to write to.
+     * @param {number} input.entryId - the entry's sequence id.
+     * @param {string[]} input.similarQuestions - the phrasings to add.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the changed entry.
+     */
+    async addFaqSimilarQuestions(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries/${encodeURIComponent(String(input.entryId))}/similar-questions`, {
+            method: 'POST',
+            body: { similar_questions: input.similarQuestions ?? [] },
+        }, signal);
+        return faqEntryView(envelope.data ?? {});
+    }
+    /**
+     * Change the state of several entries at once: whether they are served,
+     * whether they are recommended and which tag they carry.
+     * @param {object} input - the change to apply.
+     * @param {string} input.knowledgeBaseId - the knowledge base to write to.
+     * @param {object} input.byId - the change per entry, keyed by the entry's sequence id.
+     * @param {object} [input.byTag] - the change per tag, keyed by the tag's sequence id.
+     * @param {number[]} [input.excludeIds] - the entries a tag change leaves alone.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the service's answer.
+     */
+    async updateFaqEntryFieldsBatch(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries/fields`, {
+            method: 'PUT',
+            body: {
+                ...input.byId === undefined ? {} : { by_id: input.byId },
+                ...input.byTag === undefined ? {} : { by_tag: input.byTag },
+                ...input.excludeIds === undefined ? {} : { exclude_ids: input.excludeIds },
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /**
+     * Move several entries to a tag, or off every tag. The service reads a
+     * null value as "no tag", so an entry that loses its tag is sent that way
+     * rather than left out.
+     * @param {object} input - the change to apply.
+     * @param {string} input.knowledgeBaseId - the knowledge base to write to.
+     * @param {object} input.updates - the tag per entry, keyed by the entry's sequence id.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the service's answer.
+     */
+    async updateFaqEntryTagBatch(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries/tags`, {
+            method: 'PUT',
+            body: { updates: input.updates ?? {} },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /**
+     * Import FAQ entries.
+     *
+     * The service validates the whole batch, checks it for duplicates and
+     * indexes it in the background, so the call answers with a task id and
+     * not with the result. The progress is read from
+     * `getFaqImportProgress`.
+     * @param {object} input - the batch.
+     * @param {string} input.knowledgeBaseId - the knowledge base to write to.
+     * @param {object[]} input.entries - the entries to import.
+     * @param {string} [input.mode] - `append` adds to what is there, `replace` takes its place.
+     * @param {boolean} [input.dryRun] - only validate, do not import.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<{taskId: string}>} the task to watch.
+     */
+    async importFaqEntries(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries`, {
+            method: 'POST',
+            body: {
+                entries: input.entries ?? [],
+                mode: input.mode === 'replace' ? 'replace' : 'append',
+                ...input.dryRun === true ? { dry_run: true } : {},
+            },
+        }, signal);
+        const taskId = String(envelope.data?.task_id ?? '');
+        if (taskId === '')
+            throw new CntokenWorldApiError('POST /knowledge-bases/:id/faq/entries returned no task id');
+        return { taskId };
+    }
+    /**
+     * How far an import has come, and what it could not import.
+     * @param {string} taskId - the task the import answered with.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the progress of the task.
+     */
+    async getFaqImportProgress(taskId, signal) {
+        const envelope = await this.fetchJson(`/faq/import/progress/${encodeURIComponent(taskId)}`, { method: 'GET' }, signal);
+        const data = envelope.data ?? {};
+        return {
+            taskId: String(data.task_id ?? taskId),
+            status: String(data.status ?? 'pending'),
+            progress: Number(data.progress ?? 0),
+            total: Number(data.total ?? 0),
+            processed: Number(data.processed ?? 0),
+            successCount: Number(data.success_count ?? 0),
+            failedCount: Number(data.failed_count ?? 0),
+            partialFailedCount: Number(data.partial_failed_count ?? 0),
+            skippedCount: Number(data.skipped_count ?? 0),
+            mergedCount: Number(data.merged_count ?? 0),
+            addedCount: Number(data.added_count ?? 0),
+            message: String(data.message ?? ''),
+            error: String(data.error ?? ''),
+            failedEntries: Array.isArray(data.failed_entries) ? data.failed_entries.map(faqFailedEntryView) : [],
+            successEntries: Array.isArray(data.success_entries) ? data.success_entries.map(faqSuccessEntryView) : [],
+            failedEntriesUrl: String(data.failed_entries_url ?? ''),
+            importMode: String(data.import_mode ?? ''),
+            processingTime: Number(data.processing_time ?? 0),
+        };
+    }
+    /**
+     * Ask a question of a FAQ knowledge base.
+     *
+     * This is the retrieval the FAQ knowledge base is for: the entries are
+     * ranked by how well they answer, and the two knobs that decide what
+     * comes back are the vector threshold (how close an answer has to be)
+     * and the match count (how many answers are wanted).
+     * @param {object} input - the question.
+     * @param {string} input.knowledgeBaseId - the knowledge base to ask.
+     * @param {string} input.queryText - the question.
+     * @param {number} [input.vectorThreshold] - the vector score a hit must reach.
+     * @param {number} [input.matchCount] - how many entries may come back.
+     * @param {number[]} [input.firstPriorityTagIds] - the tags that answer first.
+     * @param {number[]} [input.secondPriorityTagIds] - the tags that answer next.
+     * @param {boolean} [input.onlyRecommended] - keep only the recommended entries.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object[]>} the entries that answered.
+     */
+    async searchFaq(input, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/search`, {
+            method: 'POST',
+            body: {
+                query_text: input.queryText,
+                ...input.vectorThreshold === undefined ? {} : { vector_threshold: input.vectorThreshold },
+                ...input.matchCount === undefined ? {} : { match_count: input.matchCount },
+                ...input.firstPriorityTagIds === undefined ? {} : { first_priority_tag_ids: input.firstPriorityTagIds },
+                ...input.secondPriorityTagIds === undefined ? {} : { second_priority_tag_ids: input.secondPriorityTagIds },
+                ...input.onlyRecommended === true ? { only_recommended: true } : {},
+            },
+        }, signal);
+        const rows = Array.isArray(envelope.data) ? envelope.data : [];
+        return rows.map(faqEntryView);
+    }
+    /**
+     * The FAQ entries of a knowledge base as a file.
+     *
+     * The service writes CSV by default and JSON on request. The JSON form
+     * carries the same fields the import reads, so an exported file can be
+     * edited and imported again.
+     * @param {object} input - what to export.
+     * @param {string} input.knowledgeBaseId - the knowledge base to read.
+     * @param {string} [input.format] - `csv` or `json`.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<{bytes: Uint8Array, contentType: string, fileName: string}>} the file.
+     */
+    async exportFaqEntries(input, signal) {
+        this.requireApiKey();
+        const format = input.format === 'json' ? 'json' : 'csv';
+        const url = this.url(`/knowledge-bases/${encodeURIComponent(input.knowledgeBaseId)}/faq/entries/export`, { format });
+        let response;
+        try {
+            response = await fetch(url, {
+                method: 'GET',
+                headers: this.headers(),
+                signal: deadline(signal, this.config.requestTimeoutMs),
+            });
+        }
+        catch (cause) {
+            throw new CntokenWorldApiError(`GET /knowledge-bases/${input.knowledgeBaseId}/faq/entries/export failed: ${describeTransportFailure(cause, signal, this.serviceOrigin())}`);
+        }
+        if (!response.ok) {
+            const text = await response.text();
+            throw new CntokenWorldApiError(`GET /knowledge-bases/${input.knowledgeBaseId}/faq/entries/export failed with HTTP ${response.status}: ${reasonOf(text)}`, response.status);
+        }
+        return {
+            bytes: new Uint8Array(await response.arrayBuffer()),
+            contentType: response.headers.get('content-type') ?? 'text/csv',
+            fileName: fileNameOf(response.headers.get('content-disposition')) || `faq-export.${format}`,
+        };
     }
 }
 /** Turn an aborted or refused fetch into a message that names the real cause. */
