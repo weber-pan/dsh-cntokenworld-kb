@@ -297,7 +297,7 @@ const PANEL_CSS = `
 }
 .cwkb-kb-card:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
 .cwkb-kb-card[aria-selected="true"] { border-color: var(--cwkb-accent-line); background: var(--cwkb-accent-soft); }
-.cwkb-kb-card-head { display: flex; align-items: center; gap: 10px; padding-right: 30px; min-width: 0; }
+.cwkb-kb-card-head { display: flex; align-items: center; gap: 10px; padding-right: 58px; min-width: 0; }
 .cwkb-kb-icon-tile {
   display: flex;
   align-items: center;
@@ -366,6 +366,16 @@ const PANEL_CSS = `
 .cwkb-kb-count { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; color: var(--cwkb-text-2); font-weight: var(--cwkb-fw-medium); }
 .cwkb-kb-ops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .cwkb-kb-card > .cwkb-row-more { position: absolute; top: 14px; right: 12px; }
+/* The two small buttons of a card sit in one corner: the settings of the
+   knowledge base, and the operations that manage it. */
+.cwkb-kb-card-tools {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
 .cwkb-inline-confirm {
   position: absolute;
   inset: 0;

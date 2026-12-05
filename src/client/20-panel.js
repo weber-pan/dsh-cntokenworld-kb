@@ -256,7 +256,7 @@ function KnowledgeOverview(props) {
  * knowledge base, the way the WeKnora knowledge base page works.
  */
 function KnowledgeBaseGrid(props) {
-  const { bases, keyword, onOpen, onAction, onCreate, onRepair, repairing, t } = props
+  const { bases, keyword, onOpen, onAction, onCreate, onRepair, onSettings, repairing, t } = props
   const needle = (keyword ?? '').trim().toLowerCase()
   const list = (bases ?? []).filter(base => needle === ''
     || `${base?.name ?? ''} ${base?.description ?? ''}`.toLowerCase().includes(needle))
@@ -330,15 +330,30 @@ function KnowledgeBaseGrid(props) {
             h('span', { className: 'cwkb-panel-spacer' }),
             h('span', { className: 'cwkb-kb-ops' }, h(CapabilityBadges, { base, t })),
           ),
-          h('button', {
-            type: 'button',
-            className: 'cwkb-row-more',
-            'aria-label': t('kb.manage'),
-            onClick: event => {
-              event.stopPropagation()
-              onAction?.(base)
-            },
-          }, h(Icon, { name: 'more', size: 16 })),
+          h('div', { className: 'cwkb-kb-card-tools' },
+            // The settings of a knowledge base have their own entrance: they
+            // are not an operation on the base but the configuration of it,
+            // and they are reached without opening the base at all.
+            h('button', {
+              type: 'button',
+              className: 'cwkb-row-more',
+              title: t('kbSettings.entry'),
+              'aria-label': t('kbSettings.entry'),
+              onClick: event => {
+                event.stopPropagation()
+                onSettings?.(base)
+              },
+            }, h(Icon, { name: 'settings', size: 15 })),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-row-more',
+              'aria-label': t('kb.manage'),
+              onClick: event => {
+                event.stopPropagation()
+                onAction?.(base)
+              },
+            }, h(Icon, { name: 'more', size: 16 })),
+          ),
         )),
       ),
   )
@@ -1708,6 +1723,18 @@ function KnowledgePanelPage(props) {
       onRefresh: () => setRevision(current => current + 1),
       loading,
       searchPlaceholder,
+      // The settings of the open knowledge base have their own entrance in the
+      // toolbar: they configure the base rather than operate on it.
+      actions: base === null
+        ? null
+        : h('button', {
+          type: 'button',
+          className: 'cwkb-panel-button cwkb-panel-button-ghost',
+          onClick: () => {
+            setKbTarget(base)
+            setKbAction('settings')
+          },
+        }, h(Icon, { name: 'settings', size: 15 }), t('kbSettings.entry')),
       t,
     }),
     base === null || error ? null : h(PanelTabs, { tab, onTab: setTab, t }),
@@ -1757,6 +1784,10 @@ function KnowledgePanelPage(props) {
               setKbTarget(target)
               setKbAction('manage')
             },
+            onSettings: target => {
+              setKbTarget(target)
+              setKbAction('settings')
+            },
             onRepair: repairBase,
             repairing,
             t,
@@ -1789,6 +1820,19 @@ function KnowledgePanelPage(props) {
     kbAction === 'create'
       ? h(KnowledgeBaseDialog, {
         mode: 'create',
+        onClose: () => setKbAction(''),
+        onDone: message => {
+          setKbAction('')
+          setKbNotice(message)
+          setRevision(current => current + 1)
+        },
+        onError: setKbError,
+        t,
+      })
+      : null,
+    kbAction === 'settings'
+      ? h(KnowledgeBaseSettingsDialog, {
+        base: kbTarget,
         onClose: () => setKbAction(''),
         onDone: message => {
           setKbAction('')

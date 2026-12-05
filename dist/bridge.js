@@ -15,6 +15,7 @@ const MAX_JSON_BODY_BYTES = 64 * 1024;
  */
 const MAX_UPLOAD_BYTES = 52 * 1024 * 1024;
 import { clearSessionScope, getSessionScope, setSessionScope } from "./scope.js";
+import { buildKbSettingsPatch, changedKbSettingKeys, readKbSettingsDraft } from "./kb-settings.js";
 function parseAuthority(authority) {
     try {
         return new URL(`http://${authority}`);
@@ -189,6 +190,40 @@ function toKnowledgeBaseView(base) {
             vector: base?.capabilities?.vector === true,
         },
         createdAt: base?.created_at ?? null,
+    };
+}
+/**
+ * Project a knowledge base onto the fields the settings panel shows.
+ *
+ * The panel never sees the service's own names: the draft is the plugin's
+ * camelCase shape, and the read-only facts about the two bindings travel
+ * beside it.
+ * @param {object} base - the knowledge base as the service returned it.
+ * @returns {object} the view.
+ */
+function toKbSettingsView(base) {
+    return {
+        id: String(base?.id ?? ''),
+        name: String(base?.name ?? ''),
+        type: String(base?.type ?? 'document'),
+        draft: readKbSettingsDraft(base),
+        vectorStore: {
+            id: String(base?.vector_store_id ?? ''),
+            name: String(base?.vector_store_name ?? ''),
+            source: String(base?.vector_store_source ?? ''),
+            engineType: String(base?.vector_store_engine_type ?? ''),
+            status: String(base?.vector_store_status ?? ''),
+        },
+        storageBackend: {
+            id: String(base?.storage_backend_id ?? ''),
+        },
+        capabilities: {
+            wiki: base?.capabilities?.wiki === true,
+            graph: base?.capabilities?.graph === true,
+            faq: base?.capabilities?.faq === true,
+            keyword: base?.capabilities?.keyword === true,
+            vector: base?.capabilities?.vector === true,
+        },
     };
 }
 /**
@@ -1135,6 +1170,79 @@ export function makeBridgeRoutes(getClient, connection) {
                 return failure(error);
             }
         },
+        /**
+         * Read the settings of one knowledge base.
+         *
+         * The panel opens with this and shows what the service holds, so the
+         * values it edits are the values the service has rather than a copy
+         * the browser made up.
+         */
+        async knowledgeBaseSettings(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            try {
+                const client = getClient();
+                const base = await client.getKnowledgeBase(knowledgeBaseId);
+                return { ok: true, value: { base: toKbSettingsView(base) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Save the settings of one knowledge base.
+         *
+         * The body is built here rather than in the browser: the baseline is
+         * read from the service first, so the update carries the fields the
+         * user changed and nothing else. A change somebody else made in the
+         * meantime is therefore not overwritten by a value the browser
+         * happened to hold.
+         */
+        async knowledgeBaseSettingsSave(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const draft = request?.draft;
+            if (draft === undefined || draft === null || typeof draft !== 'object' || Array.isArray(draft))
+                return { ok: false, error: 'draft is required' };
+            try {
+                const client = getClient();
+                const current = await client.getKnowledgeBase(knowledgeBaseId);
+                const baseline = readKbSettingsDraft(current);
+                const body = buildKbSettingsPatch(draft, baseline);
+                const changed = changedKbSettingKeys(draft, baseline);
+                if (Object.keys(body).length === 0)
+                    return { ok: true, value: { base: toKbSettingsView(current), changed: [] } };
+                const base = await client.patchKnowledgeBaseSettings(knowledgeBaseId, body);
+                return { ok: true, value: { base: toKbSettingsView(base), changed } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The vector stores a knowledge base may be bound to. */
+        async vectorStores() {
+            try {
+                const client = getClient();
+                const stores = await client.listVectorStores();
+                return { ok: true, value: { vectorStores: stores } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The storage backends a knowledge base may be bound to. */
+        async storageBackends() {
+            try {
+                const client = getClient();
+                const backends = await client.listStorageBackends();
+                return { ok: true, value: { storageBackends: backends } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
         /** Delete a knowledge base with everything it holds. */
         async knowledgeBaseDelete(request) {
             const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
@@ -1429,6 +1537,10 @@ export function makeBridgeRoutes(getClient, connection) {
         jsonRoute('hybrid-search', handlers.hybridSearch),
         jsonRoute('knowledge-base-create', handlers.knowledgeBaseCreate),
         jsonRoute('knowledge-base-update', handlers.knowledgeBaseUpdate),
+        jsonRoute('knowledge-base-settings', handlers.knowledgeBaseSettings),
+        jsonRoute('knowledge-base-settings-save', handlers.knowledgeBaseSettingsSave),
+        jsonRoute('vector-stores', handlers.vectorStores),
+        jsonRoute('storage-backends', handlers.storageBackends),
         jsonRoute('knowledge-base-delete', handlers.knowledgeBaseDelete),
         jsonRoute('knowledge-base-duplicate', handlers.knowledgeBaseDuplicate),
         jsonRoute('knowledge-base-profile', handlers.knowledgeBaseProfile),
