@@ -33,6 +33,25 @@
 
 目录来自服务端的 `GET /knowledge-bases/:id/knowledge/folders`，标签来自 `GET /knowledge-bases/:id/tags`；改目录走 `POST /knowledge/folder`，打标签走 `PUT /knowledge/tags`，批量删除与批量重解析走 `POST /knowledge/batch-delete` 与 `POST /knowledge/batch-reparse`，删除是异步任务（服务端返回 task id）。
 
+## 分块纠错
+
+检索命中不对时，整篇重解析太粗，改一个分块才够细。文档详情页有 **「分块」** 标签页，列出这篇文档被切开的每一块：
+
+| 能力 | 说明 |
+| --- | --- |
+| 分块列表 | 每块显示编号（文档里的位置）、类型（正文 / 图片 OCR / 表格摘要 / 问答 …）、版本号 `r{revision}`、正文预览与字数；可按类型筛选，分页浏览 |
+| 读单个分块 | 点一块打开工作区，三个标签页分别是正文、预置问题与历史版本 |
+| 改正文 | 直接改正文并保存；「参与检索」开关决定这一块还进不进检索 |
+| 历史版本 | 列出这一块改之前的每一次版本（时间、修订号、正文），可一键回滚到指定版本 |
+| 预置问题 | 这一块的其它问法：新增、编辑、删除，也可以让服务端按正文重新生成一批 |
+| 删除分块 | 二次确认后删除这一块 |
+
+写入都带**乐观锁**：把读到的 `content_revision` 作为 `expected_revision` 一起发出去，服务端发现版本已经变了就返回 409，面板提示「这个分块刚被改过，请重新打开后再保存」，不会覆盖别人的改动。
+
+对应服务端接口：`GET /chunks/:knowledge_id`（分页与 `chunk_type` 可重复传）、`GET /chunks/by-id/:id`、`PUT /chunks/:knowledge_id/:id`（body 为 `{content, is_enabled, expected_revision}`）、`DELETE /chunks/:knowledge_id/:id`、`GET /chunks/:knowledge_id/:id/revisions`、`POST /chunks/:knowledge_id/:id/revert`（body 为 `{revision, expected_revision}`）、`PUT /chunks/by-id/:id/questions`（body 为 `{question_id, question}`）、`DELETE /chunks/by-id/:id/questions`（body 为 `{question_id}`）、`POST /chunks/by-id/:id/questions/regenerate`。
+
+预置问题存在分块的 `metadata.generated_questions` 里，跟着分块走，所以保存问题后要重新读一次分块才能看到最新的一份。
+
 ## Wiki 写入
 
 Wiki 标签页不只是只读浏览，可以直接维护服务端生成的知识页面：

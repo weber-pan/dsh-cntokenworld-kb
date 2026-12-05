@@ -612,16 +612,14 @@ window.__ModuleLoader__.load({
         'docs.summary': '摘要',
         'docs.preview': '文件预览',
         'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「解析内容」查看服务端解析出的内容',
-        'docs.content': '解析内容',
         'docs.info': '文件信息',
-        'docs.sourceInfo': '解析内容',
         'docs.size': '大小',
         'docs.type': '类型',
         'docs.status': '解析状态',
         'docs.updated': '更新时间',
         'docs.created': '创建时间',
         'docs.folder': '目录',
-        'docs.segments': '共 {count} 个分段',
+        'docs.segments': '共 {count} 个分块',
         'docs.empty': '这个知识库里还没有文件',
         'docs.emptyHint': '用「添加文档」上传文件、导入网页，或者直接在线编辑一篇',
         'docs.noSelection': '在左侧选择一个文件查看详情',
@@ -738,6 +736,53 @@ window.__ModuleLoader__.load({
         'docs.emptyFilter': '没有符合筛选条件的文档',
         'docs.emptyFilterHint': '换个筛选条件，或者把搜索词清空',
         'docs.done': '操作已完成',
+        'chunk.tab': '分块',
+        'chunk.tab.content': '内容',
+        'chunk.tab.questions': '预置问题',
+        'chunk.tab.history': '历史版本',
+        'chunk.workspace': '分块',
+        'chunk.title': '分块 #{index}',
+        'chunk.content': '分块内容',
+        'chunk.save': '保存',
+        'chunk.saved': '已保存',
+        'chunk.conflict': '这个分块刚被改过，请重新打开后再保存',
+        'chunk.delete': '删除分块',
+        'chunk.enabled': '参与检索',
+        'chunk.disabled': '已停用',
+        'chunk.revision': '版本 r{revision}',
+        'chunk.chars': '字',
+        'chunk.typeFilter': '分块类型',
+        'chunk.typeAll': '全部类型',
+        'chunk.type.text': '正文',
+        'chunk.type.parent_text': '父级正文',
+        'chunk.type.image_ocr': '图片 OCR',
+        'chunk.type.image_caption': '图片描述',
+        'chunk.type.image_vector': '图片向量',
+        'chunk.type.summary': '摘要',
+        'chunk.type.entity': '实体',
+        'chunk.type.relationship': '关系',
+        'chunk.type.faq': '问答',
+        'chunk.type.web_search': '网页搜索',
+        'chunk.type.table_summary': '表格摘要',
+        'chunk.type.table_column': '表格列',
+        'chunk.type.wiki_page': 'Wiki 页面',
+        'chunk.empty': '这个文档还没有分块',
+        'chunk.emptyHint': '文档解析之后，分块会出现在这里',
+        'chunk.questionsHint': '预置问题是这个分块的其它问法，会被单独索引',
+        'chunk.questionsEmpty': '这个分块还没有预置问题',
+        'chunk.questionsRegenerate': '生成预置问题',
+        'chunk.questionsRegenerated': '已重新生成预置问题',
+        'chunk.question': '预置问题',
+        'chunk.questionPlaceholder': '写下一个预置问题',
+        'chunk.questionAdd': '新增',
+        'chunk.questionSave': '保存',
+        'chunk.questionEdit': '编辑',
+        'chunk.questionDelete': '删除',
+        'chunk.historyEmpty': '这个分块还没有历史版本',
+        'chunk.revert': '回滚到此版本',
+        'chunk.reverted': '已回滚到所选版本',
+        'chunk.index.processing': '索引中',
+        'chunk.index.failed': '索引失败',
         'search.placeholder': '输入要检索的内容',
         'search.run': '检索',
         'search.hint': '混合检索会同时使用向量索引与关键词索引，并返回命中的原文片段',
@@ -1314,16 +1359,14 @@ window.__ModuleLoader__.load({
         'docs.summary': 'Summary',
         'docs.preview': 'File preview',
         'docs.noNativePreview': 'The browser cannot render this format; switch to "Parsed content" to see what the service extracted',
-        'docs.content': 'Parsed content',
         'docs.info': 'File info',
-        'docs.sourceInfo': 'Parsed content',
         'docs.size': 'Size',
         'docs.type': 'Type',
         'docs.status': 'Parse status',
         'docs.updated': 'Updated',
         'docs.created': 'Created',
         'docs.folder': 'Folder',
-        'docs.segments': '{count} segments',
+        'docs.segments': '{count} chunks',
         'docs.empty': 'This knowledge base has no files yet',
         'docs.emptyHint': 'Use “Add document” to upload files, import a web page or write one in place',
         'docs.noSelection': 'Pick a file on the left to see its details',
@@ -1440,6 +1483,53 @@ window.__ModuleLoader__.load({
         'docs.emptyFilter': 'No document matches the filters',
         'docs.emptyFilterHint': 'Try another filter, or clear the search box',
         'docs.done': 'Done',
+        'chunk.tab': 'Chunks',
+        'chunk.tab.content': 'Content',
+        'chunk.tab.questions': 'Preset questions',
+        'chunk.tab.history': 'History',
+        'chunk.workspace': 'Chunk',
+        'chunk.title': 'Chunk #{index}',
+        'chunk.content': 'Chunk content',
+        'chunk.save': 'Save',
+        'chunk.saved': 'Saved',
+        'chunk.conflict': 'This chunk was changed just now; open it again before saving',
+        'chunk.delete': 'Delete chunk',
+        'chunk.enabled': 'Included in retrieval',
+        'chunk.disabled': 'Disabled',
+        'chunk.revision': 'Revision r{revision}',
+        'chunk.chars': 'chars',
+        'chunk.typeFilter': 'Chunk type',
+        'chunk.typeAll': 'All types',
+        'chunk.type.text': 'Text',
+        'chunk.type.parent_text': 'Parent text',
+        'chunk.type.image_ocr': 'Image OCR',
+        'chunk.type.image_caption': 'Image caption',
+        'chunk.type.image_vector': 'Image vector',
+        'chunk.type.summary': 'Summary',
+        'chunk.type.entity': 'Entity',
+        'chunk.type.relationship': 'Relationship',
+        'chunk.type.faq': 'Q&A',
+        'chunk.type.web_search': 'Web search',
+        'chunk.type.table_summary': 'Table summary',
+        'chunk.type.table_column': 'Table column',
+        'chunk.type.wiki_page': 'Wiki page',
+        'chunk.empty': 'This document has no chunks yet',
+        'chunk.emptyHint': 'The chunks show up here once the document has been parsed',
+        'chunk.questionsHint': 'A preset question is another way of asking for this chunk; it is indexed on its own',
+        'chunk.questionsEmpty': 'This chunk has no preset questions yet',
+        'chunk.questionsRegenerate': 'Generate questions',
+        'chunk.questionsRegenerated': 'Preset questions regenerated',
+        'chunk.question': 'Preset question',
+        'chunk.questionPlaceholder': 'Write a preset question',
+        'chunk.questionAdd': 'Add',
+        'chunk.questionSave': 'Save',
+        'chunk.questionEdit': 'Edit',
+        'chunk.questionDelete': 'Delete',
+        'chunk.historyEmpty': 'This chunk has no earlier revisions yet',
+        'chunk.revert': 'Restore this version',
+        'chunk.reverted': 'The chosen version was restored',
+        'chunk.index.processing': 'Indexing',
+        'chunk.index.failed': 'Index failed',
         'search.placeholder': 'Type what to look for',
         'search.run': 'Search',
         'search.hint': 'The hybrid search uses the vector and the keyword index and returns the matched passages',
@@ -1748,10 +1838,27 @@ window.__ModuleLoader__.load({
         throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}，${url}）`)
       }
       if (!response.ok)
-        throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}，${url}）`)
+        throw bridgeFailure(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}，${url}）`, payload?.status ?? response.status)
       if (payload?.ok === false)
-        throw new Error(payload?.error ?? `宿主桥接请求失败（${url}）`)
+        throw bridgeFailure(payload?.error ?? `宿主桥接请求失败（${url}）`, payload?.status)
       return payload?.value ?? {}
+    }
+    
+    /**
+     * Build the error a failed bridge call throws.
+     *
+     * The status travels with the error, because a write that the service refused
+     * as stale is answered with 409 and the caller has to tell that apart from
+     * any other failure by the status, not by reading the message.
+     * @param {string} message - what went wrong.
+     * @param {number} [status] - the status the host reported.
+     * @returns {Error} the error to throw.
+     */
+    function bridgeFailure(message, status) {
+      const failure = new Error(message)
+      if (typeof status === 'number' && Number.isFinite(status))
+        failure.status = status
+      return failure
     }
     
     /**
@@ -2786,7 +2893,6 @@ window.__ModuleLoader__.load({
     }
     .cwkb-summary-text,
     .cwkb-preview-text,
-    .cwkb-chunk,
     .cwkb-wiki-paragraph {
       max-width: 78ch;
       color: var(--cwkb-text);
@@ -2797,16 +2903,6 @@ window.__ModuleLoader__.load({
     .cwkb-summary-text,
     .cwkb-preview-text {
       white-space: pre-wrap;
-    }
-    .cwkb-chunk {
-      margin: 0;
-      padding: var(--cwkb-s-3);
-      border: 1px solid var(--cwkb-hairline);
-      border-radius: var(--cwkb-r-card);
-      background: var(--cwkb-surface);
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      word-break: break-word;
     }
     .cwkb-meta-grid {
       display: grid;
@@ -2853,6 +2949,104 @@ window.__ModuleLoader__.load({
     .cwkb-wiki-list { max-width: 78ch; margin: 0 0 var(--cwkb-s-3); padding-left: 20px; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
     .cwkb-wiki-link { color: var(--dsw-alias-link, var(--cwkb-accent)); text-decoration: none; }
     .cwkb-wiki-link:hover { text-decoration: underline; }
+    
+    /* The chunk surfaces: the list of a document's chunks, the workspace that
+       edits one of them and the questions it carries. The list is a column of
+       quiet cards rather than a table, because a chunk is read as a passage and
+       not as a row of figures. */
+    .cwkb-chunks { display: flex; flex-direction: column; gap: var(--cwkb-s-3); }
+    .cwkb-chunks-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+    }
+    /* The kind picker is a filter, not a field: it takes the width it needs and
+       leaves the rest of the row to the count and the refresh. */
+    .cwkb-chunks-bar .cwkb-panel-select { flex: 0 0 auto; width: auto; min-width: 130px; max-width: 220px; }
+    .cwkb-chunk-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+    .cwkb-chunk-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-hairline);
+      border-left: 2px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 120ms var(--cwkb-ease), background-color 120ms var(--cwkb-ease);
+    }
+    .cwkb-chunk-card:hover { border-left-color: var(--cwkb-accent-line); background: var(--cwkb-surface-hover); }
+    .cwkb-chunk-card:focus-visible { outline: 2px solid var(--cwkb-accent); outline-offset: 1px; }
+    .cwkb-chunk-card-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .cwkb-chunk-card-body {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+      margin: 0;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-body);
+      line-height: var(--cwkb-lh-body);
+      overflow-wrap: anywhere;
+    }
+    /* The workspace of one chunk. It is a dialog, so it carries the same
+       typography as the rest of the panel and nothing more. */
+    .cwkb-modal-wide { width: min(760px, 100%); }
+    .cwkb-chunk-tabs { padding: 0 0 var(--cwkb-s-3); }
+    .cwkb-chunk-editor { display: flex; flex-direction: column; gap: var(--cwkb-s-3); }
+    .cwkb-chunk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .cwkb-chunk-textarea { min-height: 200px; line-height: var(--cwkb-lh-body); }
+    .cwkb-chunk-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+    }
+    /* The switch of the chunk editor. The pill itself is the plugin's own
+       .cwkb-switch class, the same one the settings form uses; only the label that
+       holds it and its text is styled here, so the two never drift apart. */
+    .cwkb-switch-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-ui);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    /* The foot of the chunk workspace: the destructive action sits on the left and
+       the way out on the right, so the two are never mistaken for each other. */
+    .cwkb-chunk-foot { display: flex; align-items: center; gap: var(--cwkb-s-2); width: 100%; }
+    .cwkb-chunk-questions { display: flex; flex-direction: column; gap: var(--cwkb-s-3); }
+    .cwkb-question-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+    .cwkb-question {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-2);
+      padding: var(--cwkb-s-2) var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-surface);
+    }
+    .cwkb-question-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .cwkb-question-text { min-width: 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); overflow-wrap: anywhere; }
+    .cwkb-question-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .cwkb-question-edit > .cwkb-input { flex: 1 1 200px; }
+    .cwkb-question-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cwkb-s-2); }
+    .cwkb-question-add > .cwkb-input { flex: 1 1 200px; }
+    .cwkb-chunk-history { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
     
     /* ------------------------------------------------------------------ *
      * 6. Graph
@@ -4682,8 +4876,12 @@ window.__ModuleLoader__.load({
       const [detailLoading, setDetailLoading] = useState(false)
       const [detailError, setDetailError] = useState('')
       const [preview, setPreview] = useState(null)
-      /** Which half of the detail pane is visible: the native preview or the source info. */
+      /** Which half of the detail pane is visible: the native preview, the source info or the chunks. */
       const [detailTab, setDetailTab] = useState('preview')
+      /** The chunk whose workspace is open, if any. */
+      const [chunkOpen, setChunkOpen] = useState('')
+      /** Bumped after a chunk changed, so the chunk list reads itself again. */
+      const [chunkVersion, setChunkVersion] = useState(0)
       /** The object URL of the previewed file, so it can be released again. */
       const previewUrl = useRef('')
       /** The "add document" menu and the dialog it opens. */
@@ -5390,6 +5588,7 @@ window.__ModuleLoader__.load({
         setDetail(null)
         setPreview(null)
         setDetailTab('preview')
+        setChunkOpen('')
         bridgeRead('document', { knowledgeId: document_.id })
           .then(value => {
             setDetail(value)
@@ -5400,6 +5599,35 @@ window.__ModuleLoader__.load({
             setDetailLoading(false)
           })
         loadPreview(document_)
+      }
+    
+      /**
+       * Read the selected document again.
+       *
+       * A chunk that was edited or deleted leaves the document's own copy of the
+       * chunks behind, so the detail is read again after such a change.
+       */
+      const reloadDetail = () => {
+        const id = String(detail?.document?.id ?? '').trim()
+        if (id === '')
+          return
+        bridgeRead('document', { knowledgeId: id })
+          .then(value => setDetail(value))
+          .catch(() => {
+            // The chunk list carries its own error; the detail keeps what it has.
+          })
+      }
+    
+      /**
+       * A chunk was changed in the workspace.
+       *
+       * The list beside the workspace still shows the chunk as it was, so it is
+       * read again; the document detail is read again as well, because it keeps
+       * a copy of the chunks of its own.
+       */
+      const chunkChanged = () => {
+        setChunkVersion(current => current + 1)
+        reloadDetail()
       }
     
       /**
@@ -5931,7 +6159,14 @@ window.__ModuleLoader__.load({
                   className: 'cwkb-tab',
                   'aria-selected': detailTab === 'sourceInfo' ? 'true' : 'false',
                   onClick: () => setDetailTab('sourceInfo'),
-                }, h(Icon, { name: 'fileSearch', size: 15 }), t('docs.sourceInfo')),
+                }, h(Icon, { name: 'fileSearch', size: 15 }), t('docs.info')),
+                h('button', {
+                  type: 'button',
+                  role: 'tab',
+                  className: 'cwkb-tab',
+                  'aria-selected': detailTab === 'chunks' ? 'true' : 'false',
+                  onClick: () => setDetailTab('chunks'),
+                }, h(Icon, { name: 'boxes', size: 15 }), t('chunk.tab')),
               ),
               detailTab === 'preview'
                 ? h('div', { className: 'cwkb-detail-tab-body' },
@@ -5940,10 +6175,20 @@ window.__ModuleLoader__.load({
                     : previewPane,
                 )
                 : null,
+              detailTab === 'chunks'
+                ? h('div', { className: 'cwkb-detail-tab-body' },
+                  h(ChunkList, {
+                    knowledgeId: detail.document.id,
+                    version: chunkVersion,
+                    t,
+                    onOpen: chunk => setChunkOpen(chunk.id),
+                    onChanged: reloadDetail,
+                  }),
+                )
+                : null,
               detailTab === 'sourceInfo'
                 ? h('div', { className: 'cwkb-detail-tab-body' },
                   h('section', { className: 'cwkb-section' },
-                    h('h4', { className: 'cwkb-section-title' }, t('docs.info')),
                     h('div', { className: 'cwkb-meta-grid' },
                       h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.type')), h('span', { className: 'cwkb-meta-value' }, (detail.document.fileType || '').toUpperCase() || '—')),
                       h('div', { className: 'cwkb-meta-item' }, h('span', { className: 'cwkb-meta-key' }, t('docs.size')), h('span', { className: 'cwkb-meta-value' }, formatSize(detail.document.fileSize))),
@@ -5977,12 +6222,6 @@ window.__ModuleLoader__.load({
                       h('p', { className: 'cwkb-summary-text' }, detail.document.description),
                     )
                     : null,
-                  h('section', { className: 'cwkb-section' },
-                    h('h4', { className: 'cwkb-section-title' }, `${t('docs.content')} · ${t('docs.segments', { count: detail.chunks?.length ?? 0 })}`),
-                    (detail.chunks ?? []).length === 0
-                      ? h(Notice, null, t('common.empty'))
-                      : (detail.chunks ?? []).map(chunk => h('pre', { key: chunk.id, className: 'cwkb-chunk' }, chunk.content)),
-                  ),
                 )
                 : null,
             )
@@ -6338,6 +6577,713 @@ window.__ModuleLoader__.load({
           h('p', null, t('docs.batchDeleteConfirm', { count: targets.length })),
           )
           : null,
+        chunkOpen === ''
+          ? null
+          : h(ChunkWorkspace, {
+            knowledgeId: detail.document.id,
+            chunkId: chunkOpen,
+            t,
+            onClose: () => setChunkOpen(''),
+            onChanged: chunkChanged,
+          }),
+      )
+    }
+    
+    /* ---- 16-chunks.js ---- */
+    /**
+     * The chunks of one document: their list, their editor and their history.
+     *
+     * A document is split into chunks before it is indexed, and a chunk is what
+     * the retrieval answers with. So when a search finds the wrong passage, the
+     * place to fix it is the chunk: its body can be rewritten, an earlier version
+     * can be restored, the questions the service generated for it can be changed,
+     * and a chunk that does not belong to the document at all can be dropped.
+     *
+     * Every write goes through the host bridge, so the API key never reaches the
+     * browser, and every write carries the revision it was made against: the
+     * service refuses a stale write instead of overwriting somebody else's edit.
+     */
+    
+    /**
+     * The chunk kinds the service can store. The panel asks for all of them,
+     * because the service answers with the text chunks alone when the caller
+     * stays silent.
+     */
+    const CHUNK_TYPES = [
+      'text',
+      'parent_text',
+      'image_ocr',
+      'image_caption',
+      'image_vector',
+      'summary',
+      'entity',
+      'relationship',
+      'faq',
+      'web_search',
+      'table_summary',
+      'table_column',
+      'wiki_page',
+    ]
+    
+    /**
+     * The label of one chunk kind.
+     *
+     * The service names the kinds in English; the panel shows what the kind
+     * actually holds, because "图片 OCR" and "图片描述" are two different
+     * corrections.
+     * @param {function} t - the locale function.
+     * @param {string} type - the kind as the service reports it.
+     * @returns {string} the label.
+     */
+    function chunkTypeLabel(t, type) {
+      const key = `chunk.type.${type}`
+      const value = typeof t === 'function' ? t(key) : ''
+      return typeof value === 'string' && value !== '' && value !== key ? value : type
+    }
+    
+    /**
+     * The kinds one filter entry stands for. The empty filter means every kind.
+     * @param {string} filter - the filter the reader chose.
+     * @returns {string[]} the kinds to ask the service for.
+     */
+    function chunkTypesOf(filter) {
+      if (filter === '' || filter === undefined || filter === null)
+        return CHUNK_TYPES.slice()
+      return [String(filter)]
+    }
+    
+    /**
+     * Whether a failure is the service refusing a stale write.
+     *
+     * The service answers 409 when the chunk moved on since the editor read it.
+     * The status is the reliable signal; the message is the fallback for a host
+     * that only reports the text.
+     * @param {unknown} failure - what the bridge threw.
+     * @returns {boolean} true when the write was refused as stale.
+     */
+    function isChunkConflict(failure) {
+      if (failure === null || failure === undefined)
+        return false
+      if (Number(failure?.status) === 409)
+        return true
+      const message = String(failure?.message ?? failure)
+      return message.includes('409') || message.includes('modified by another user')
+    }
+    
+    /**
+     * The badge that tells how the chunk stands in the retrieval index.
+     *
+     * The service reports the index status as `ready`, `processing` or `failed`.
+     * A ready chunk is the normal case and needs no badge at all, so only the
+     * two states that ask for attention are shown.
+     * @param {object} chunk - the chunk to describe.
+     * @param {function} t - the locale function.
+     * @returns {object|null} the badge, or nothing when the chunk is ready.
+     */
+    function chunkIndexBadge(chunk, t) {
+      const status = String(chunk?.indexStatus ?? '').trim().toLowerCase()
+      if (status === '' || status === 'ready')
+        return null
+      const key = `chunk.index.${status}`
+      const label = typeof t === 'function' ? t(key) : ''
+      const text = typeof label === 'string' && label !== '' && label !== key ? label : status
+      const tone = status === 'failed' ? 'danger' : 'warning'
+      return h('span', { className: 'cwkb-badge', 'data-tone': tone }, text)
+    }
+    
+    /**
+     * The preview of a chunk body, clamped to a few lines.
+     * @param {string} content - the body.
+     * @returns {string} the preview.
+     */
+    function chunkPreview(content) {
+      const text = String(content ?? '').trim()
+      if (text === '')
+        return ''
+      return text.length > 240 ? `${text.slice(0, 240)}…` : text
+    }
+    
+    /**
+     * How many chunks one page of the list holds.
+     *
+     * The service caps a page at a hundred chunks, and a page of fifty is what
+     * the panel asks for: enough to read a document's passages in one go, few
+     * enough that the list stays quick.
+     */
+    const CHUNK_PAGE_SIZE = 50
+    
+    /**
+     * The list of the chunks of one document.
+     *
+     * The list is the way into every other chunk surface: a click opens the
+     * chunk, and the chunk is where the body, the questions and the history live.
+     * @param {object} props - the component's properties.
+     * @param {string} props.knowledgeId - the document to read.
+     * @param {function} props.t - the locale function.
+     * @param {number} [props.version] - bumped after a chunk changed, so the list
+     *   reads itself again.
+     * @param {function} [props.onOpen] - called with the chunk that was opened.
+     * @param {function} [props.onChanged] - called when a chunk was changed.
+     * @returns {object} the rendered list.
+     */
+    function ChunkList(props) {
+      const { knowledgeId, t, onOpen, onChanged } = props
+      const [chunks, setChunks] = useState(null)
+      const [total, setTotal] = useState(0)
+      const [page, setPage] = useState(1)
+      const [filter, setFilter] = useState('')
+      const [loading, setLoading] = useState(false)
+      const [error, setError] = useState('')
+      /** Bumped after a change, so the list reads itself again. */
+      const [reload, setReload] = useState(0)
+    
+      useEffect(() => {
+        if (!knowledgeId)
+          return undefined
+        let cancelled = false
+        setLoading(true)
+        bridgeRead('chunks', { knowledgeId, page, pageSize: CHUNK_PAGE_SIZE, chunkTypes: chunkTypesOf(filter) })
+          .then((value) => {
+            if (cancelled)
+              return
+            setChunks(Array.isArray(value.chunks) ? value.chunks : [])
+            setTotal(typeof value.total === 'number' ? value.total : 0)
+            setError('')
+          })
+          .catch((failure) => {
+            if (!cancelled) {
+              setChunks([])
+              setError(failure?.message ?? String(failure))
+            }
+          })
+          .finally(() => {
+            if (!cancelled)
+              setLoading(false)
+          })
+        return () => { cancelled = true }
+      }, [knowledgeId, page, filter, reload, props.version])
+    
+      /**
+       * A chunk was changed: read the list again and tell the document detail
+       * that its own copy of the chunks is stale.
+       */
+      const changed = () => {
+        setReload(current => current + 1)
+        onChanged?.()
+      }
+    
+      const list = chunks ?? []
+      const pages = Math.max(1, Math.ceil(total / CHUNK_PAGE_SIZE))
+      return h('div', { className: 'cwkb-chunks' },
+        h('div', { className: 'cwkb-chunks-bar' },
+          h('span', { className: 'cwkb-section-title', style: { margin: 0 } },
+            t('docs.segments', { count: total })),
+          h('span', { className: 'cwkb-panel-spacer' }),
+          h('select', {
+            className: 'cwkb-panel-select',
+            value: filter,
+            'aria-label': t('chunk.typeFilter'),
+            onChange: event => {
+              setFilter(event.target.value)
+              setPage(1)
+            },
+          },
+          h('option', { value: '' }, t('chunk.typeAll')),
+          CHUNK_TYPES.map(type => h('option', { key: type, value: type }, chunkTypeLabel(t, type))),
+          ),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-ghost',
+            disabled: loading,
+            onClick: () => setReload(current => current + 1),
+          }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
+        ),
+        error ? h(Notice, { kind: 'error' }, error) : null,
+        loading && list.length === 0 ? h('p', { className: 'cwkb-hint' }, t('common.loading')) : null,
+        !loading && list.length === 0 && !error
+          ? h(EmptyState, {
+            kind: 'document',
+            title: t('chunk.empty'),
+            hint: t('chunk.emptyHint'),
+          })
+          : null,
+        h('div', { className: 'cwkb-chunk-list' },
+          list.map(chunk => h('button', {
+            key: chunk.id,
+            type: 'button',
+            className: 'cwkb-chunk-card',
+            onClick: () => onOpen?.(chunk),
+          },
+          h('div', { className: 'cwkb-chunk-card-head' },
+            h('span', { className: 'cwkb-badge', 'data-tone': 'info' }, `#${chunk.index + 1}`),
+            h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, chunkTypeLabel(t, chunk.type)),
+            h('span', { className: 'cwkb-panel-spacer' }),
+            chunk.isEnabled ? null : h('span', { className: 'cwkb-badge', 'data-tone': 'warning' }, t('chunk.disabled')),
+            h('span', { className: 'cwkb-hit-score' }, `r${chunk.revision}`),
+          ),
+          h('p', { className: 'cwkb-chunk-card-body' }, chunkPreview(chunk.content)),
+          h('span', { className: 'cwkb-hit-score' }, `${String(chunk.content ?? '').length} ${t('chunk.chars')}`),
+          )),
+        ),
+        pages > 1
+          ? h('div', { className: 'cwkb-pager' },
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              disabled: page <= 1,
+              onClick: () => setPage(current => Math.max(1, current - 1)),
+            }, t('common.prev')),
+            h('span', null, `${page} / ${pages}`),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              disabled: page >= pages,
+              onClick: () => setPage(current => current + 1),
+            }, t('common.next')),
+          )
+          : null,
+      )
+    }
+    
+    /**
+     * The workspace of one chunk: its body, its questions and its history.
+     *
+     * The three live on one dialog because they are three faces of the same
+     * correction: the body says what the chunk means, the questions are the
+     * other ways of asking for it, and the history is what it said before.
+     * @param {object} props - the component's properties.
+     * @param {string} props.knowledgeId - the document the chunk belongs to.
+     * @param {string} props.chunkId - the chunk to open.
+     * @param {function} props.t - the locale function.
+     * @param {function} props.onClose - closes the dialog.
+     * @param {function} [props.onChanged] - called after every change.
+     * @returns {object} the rendered dialog.
+     */
+    function ChunkWorkspace(props) {
+      const { knowledgeId, chunkId, t, onClose, onChanged } = props
+      const [chunk, setChunk] = useState(null)
+      const [content, setContent] = useState('')
+      const [enabled, setEnabled] = useState(true)
+      const [tab, setTab] = useState('content')
+      const [loading, setLoading] = useState(false)
+      const [saving, setSaving] = useState(false)
+      const [error, setError] = useState('')
+      const [notice, setNotice] = useState('')
+      /** The questions the chunk carries. */
+      const [questions, setQuestions] = useState([])
+      /** The question that is being written. */
+      const [draft, setDraft] = useState('')
+      /** The question that is being edited, and its text. */
+      const [editing, setEditing] = useState(null)
+      const [questionBusy, setQuestionBusy] = useState(false)
+      /** The revisions the chunk had. */
+      const [revisions, setRevisions] = useState(null)
+      const [historyBusy, setHistoryBusy] = useState(false)
+    
+      /**
+       * Read the chunk again and put its body into the editor.
+       * @param {object} [fresh] - the chunk the service just answered with.
+       */
+      const applyChunk = (fresh) => {
+        const next = fresh ?? chunk
+        if (!next)
+          return
+        setChunk(next)
+        setContent(String(next.content ?? ''))
+        setEnabled(next.isEnabled !== false)
+        setQuestions(Array.isArray(next.questions) ? next.questions : [])
+      }
+    
+      useEffect(() => {
+        if (!chunkId)
+          return undefined
+        let cancelled = false
+        setLoading(true)
+        bridgeRead('chunk-detail', { chunkId })
+          .then((value) => {
+            if (cancelled)
+              return
+            applyChunk(value.chunk)
+            setError('')
+          })
+          .catch((failure) => {
+            if (!cancelled)
+              setError(failure?.message ?? String(failure))
+          })
+          .finally(() => {
+            if (!cancelled)
+              setLoading(false)
+          })
+        return () => { cancelled = true }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [chunkId])
+    
+      /**
+       * The chunk changed, so the reader and the document detail need the new
+       * copy of it.
+       */
+      const changed = () => {
+        onChanged?.()
+      }
+    
+      /**
+       * Save the body of the chunk.
+       *
+       * The revision the editor read travels with the write. A stale revision
+       * means somebody else changed the chunk in the meantime, and the service
+       * refuses the write; the dialog says so instead of losing the edit.
+       */
+      const save = () => {
+        if (!chunk)
+          return
+        setSaving(true)
+        setError('')
+        setNotice('')
+        bridgeRead('chunk-update', {
+          knowledgeId,
+          chunkId,
+          content,
+          isEnabled: enabled,
+          expectedRevision: chunk.revision,
+        })
+          .then((value) => {
+            setSaving(false)
+            applyChunk(value.chunk)
+            setNotice(t('chunk.saved'))
+            changed()
+          })
+          .catch((failure) => {
+            setSaving(false)
+            setError(isChunkConflict(failure) ? t('chunk.conflict') : (failure?.message ?? String(failure)))
+          })
+      }
+    
+      /**
+       * Read the revisions of the chunk.
+       */
+      const loadHistory = () => {
+        setHistoryBusy(true)
+        setError('')
+        bridgeRead('chunk-revisions', { knowledgeId, chunkId })
+          .then((value) => {
+            setHistoryBusy(false)
+            setRevisions(Array.isArray(value.revisions) ? value.revisions : [])
+          })
+          .catch((failure) => {
+            setHistoryBusy(false)
+            setError(failure?.message ?? String(failure))
+          })
+      }
+    
+      /**
+       * Roll the chunk back to an earlier revision.
+       *
+       * The rollback is itself a new revision, so the version it replaces stays
+       * in the history.
+       * @param {number} revision - the revision to restore.
+       */
+      const revert = (revision) => {
+        setHistoryBusy(true)
+        setError('')
+        setNotice('')
+        bridgeRead('chunk-revert', {
+          knowledgeId,
+          chunkId,
+          revision,
+          ...chunk === null ? {} : { expectedRevision: chunk.revision },
+        })
+          .then((value) => {
+            setHistoryBusy(false)
+            applyChunk(value.chunk)
+            setNotice(t('chunk.reverted'))
+            changed()
+          })
+          .catch((failure) => {
+            setHistoryBusy(false)
+            setError(isChunkConflict(failure) ? t('chunk.conflict') : (failure?.message ?? String(failure)))
+          })
+      }
+    
+      /**
+       * Add a question to the chunk, or change the one that is being edited.
+       * @param {string} [questionId] - the question to change; a new one when it
+       *   is left out.
+       * @param {string} text - the question itself.
+       */
+      const saveQuestion = (questionId, text) => {
+        const body = String(text ?? '').trim()
+        if (body === '')
+          return
+        setQuestionBusy(true)
+        setError('')
+        bridgeRead('chunk-question-save', { chunkId, question: body, ...questionId === undefined ? {} : { questionId } })
+          .then(() => {
+            setQuestionBusy(false)
+            setEditing(null)
+            setDraft('')
+            // The service keeps the questions in the chunk's metadata, so the
+            // chunk is read again to see them.
+            bridgeRead('chunk-detail', { chunkId })
+              .then((value) => {
+                applyChunk(value.chunk)
+                changed()
+              })
+          })
+          .catch((failure) => {
+            setQuestionBusy(false)
+            setError(failure?.message ?? String(failure))
+          })
+      }
+    
+      /**
+       * Remove one question from the chunk.
+       * @param {string} questionId - the question to remove.
+       */
+      const deleteQuestion = (questionId) => {
+        setQuestionBusy(true)
+        setError('')
+        bridgeRead('chunk-question-delete', { chunkId, questionId })
+          .then(() => {
+            setQuestionBusy(false)
+            bridgeRead('chunk-detail', { chunkId })
+              .then((value) => {
+                applyChunk(value.chunk)
+                changed()
+              })
+          })
+          .catch((failure) => {
+            setQuestionBusy(false)
+            setError(failure?.message ?? String(failure))
+          })
+      }
+    
+      /**
+       * Let the service write a fresh set of questions for the chunk.
+       */
+      const regenerate = () => {
+        setQuestionBusy(true)
+        setError('')
+        setNotice('')
+        bridgeRead('chunk-questions-regenerate', { chunkId })
+          .then(() => {
+            setQuestionBusy(false)
+            setNotice(t('chunk.questionsRegenerated'))
+            bridgeRead('chunk-detail', { chunkId })
+              .then((value) => {
+                applyChunk(value.chunk)
+                changed()
+              })
+          })
+          .catch((failure) => {
+            setQuestionBusy(false)
+            setError(failure?.message ?? String(failure))
+          })
+      }
+    
+      /**
+       * Delete the chunk itself.
+       */
+      const remove = () => {
+        setSaving(true)
+        setError('')
+        bridgeRead('chunk-delete', { knowledgeId, chunkId })
+          .then(() => {
+            setSaving(false)
+            changed()
+            onClose?.()
+          })
+          .catch((failure) => {
+            setSaving(false)
+            setError(failure?.message ?? String(failure))
+          })
+      }
+    
+      const openHistory = () => {
+        setTab('history')
+        if (revisions === null)
+          loadHistory()
+      }
+    
+      return h(PanelModal, {
+        title: chunk === null ? t('chunk.workspace') : t('chunk.title', { index: chunk.index + 1 }),
+        onClose,
+        t,
+        className: 'cwkb-modal-wide',
+        footer: h('div', { className: 'cwkb-chunk-foot' },
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-danger-quiet',
+            disabled: saving || loading,
+            onClick: remove,
+          }, h(Icon, { name: 'trash', size: 14 }), t('chunk.delete')),
+          h('span', { className: 'cwkb-panel-spacer' }),
+          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.close')),
+        ),
+      },
+      h('div', { className: 'cwkb-tabs cwkb-chunk-tabs', role: 'tablist' },
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          className: 'cwkb-tab',
+          'aria-selected': tab === 'content' ? 'true' : 'false',
+          onClick: () => setTab('content'),
+        }, h(Icon, { name: 'fileText', size: 14 }), t('chunk.tab.content')),
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          className: 'cwkb-tab',
+          'aria-selected': tab === 'questions' ? 'true' : 'false',
+          onClick: () => setTab('questions'),
+        }, h(Icon, { name: 'quote', size: 14 }), t('chunk.tab.questions'),
+        questions.length > 0 ? h('span', { className: 'cwkb-count' }, String(questions.length)) : null),
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          className: 'cwkb-tab',
+          'aria-selected': tab === 'history' ? 'true' : 'false',
+          onClick: openHistory,
+        }, h(Icon, { name: 'gitBranch', size: 14 }), t('chunk.tab.history')),
+      ),
+      error ? h(Notice, { kind: 'error' }, error) : null,
+      notice ? h(Notice, { kind: 'success' }, notice) : null,
+      loading ? h('p', { className: 'cwkb-hint' }, t('common.loading')) : null,
+      tab === 'content' && chunk !== null
+        ? h('div', { className: 'cwkb-chunk-editor' },
+          h('div', { className: 'cwkb-chunk-meta' },
+            h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, chunkTypeLabel(t, chunk.type)),
+            h('span', { className: 'cwkb-badge', 'data-tone': 'info' }, t('chunk.revision', { revision: chunk.revision })),
+            chunkIndexBadge(chunk, t),
+          ),
+          h('textarea', {
+            className: 'cwkb-textarea cwkb-chunk-textarea',
+            rows: 10,
+            value: content,
+            'aria-label': t('chunk.content'),
+            onChange: event => setContent(event.target.value),
+          }),
+          h('div', { className: 'cwkb-chunk-toolbar' },
+            h('label', { className: 'cwkb-switch-inline' },
+              h('span', null, t('chunk.enabled')),
+              h('input', {
+                type: 'checkbox',
+                className: 'cwkb-switch',
+                checked: enabled,
+                onChange: event => setEnabled(event.target.checked),
+              }),
+            ),
+            h('span', { className: 'cwkb-panel-spacer' }),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button cwkb-panel-button-primary',
+              disabled: saving,
+              onClick: save,
+            }, h(Icon, { name: 'check', size: 14 }), t('chunk.save')),
+          ),
+        )
+        : null,
+      tab === 'questions'
+        ? h('div', { className: 'cwkb-chunk-questions' },
+          h('p', { className: 'cwkb-hint' }, t('chunk.questionsHint')),
+          questions.length === 0
+            ? h(Notice, null, t('chunk.questionsEmpty'))
+            : h('div', { className: 'cwkb-question-list' },
+              questions.map(question => h('div', { key: question.id, className: 'cwkb-question' },
+                editing === question.id
+                  ? h('div', { className: 'cwkb-question-edit' },
+                    h('input', {
+                      className: 'cwkb-input',
+                      type: 'text',
+                      value: draft,
+                      'aria-label': t('chunk.question'),
+                      onChange: event => setDraft(event.target.value),
+                    }),
+                    h('button', {
+                      type: 'button',
+                      className: 'cwkb-panel-button cwkb-panel-button-primary',
+                      disabled: questionBusy,
+                      onClick: () => saveQuestion(question.id, draft),
+                    }, t('chunk.questionSave')),
+                    h('button', {
+                      type: 'button',
+                      className: 'cwkb-panel-button',
+                      disabled: questionBusy,
+                      onClick: () => {
+                        setEditing(null)
+                        setDraft('')
+                      },
+                    }, t('common.cancel')),
+                  )
+                  : h('div', { className: 'cwkb-question-row' },
+                    h('span', { className: 'cwkb-question-text' }, question.question),
+                    h('span', { className: 'cwkb-panel-spacer' }),
+                    h('button', {
+                      type: 'button',
+                      className: 'cwkb-panel-button cwkb-panel-button-ghost',
+                      disabled: questionBusy,
+                      onClick: () => {
+                        setEditing(question.id)
+                        setDraft(question.question)
+                      },
+                    }, h(Icon, { name: 'edit', size: 14 }), t('chunk.questionEdit')),
+                    h('button', {
+                      type: 'button',
+                      className: 'cwkb-panel-button cwkb-panel-button-danger-quiet',
+                      disabled: questionBusy,
+                      onClick: () => deleteQuestion(question.id),
+                    }, h(Icon, { name: 'trash', size: 14 }), t('chunk.questionDelete')),
+                  ),
+              )),
+            ),
+          h('div', { className: 'cwkb-question-add' },
+            h('input', {
+              className: 'cwkb-input',
+              type: 'text',
+              value: draft,
+              placeholder: t('chunk.questionPlaceholder'),
+              'aria-label': t('chunk.questionPlaceholder'),
+              disabled: editing !== null,
+              onChange: event => setDraft(event.target.value),
+            }),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              disabled: questionBusy || editing !== null || draft.trim() === '',
+              onClick: () => saveQuestion(undefined, draft),
+            }, h(Icon, { name: 'plus', size: 14 }), t('chunk.questionAdd')),
+          ),
+          h('div', { className: 'cwkb-chunk-toolbar' },
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              disabled: questionBusy,
+              onClick: regenerate,
+            }, h(Icon, { name: 'sparkles', size: 14 }), t('chunk.questionsRegenerate')),
+          ),
+        )
+        : null,
+      tab === 'history'
+        ? h('div', { className: 'cwkb-chunk-history' },
+          historyBusy && revisions === null ? h('p', { className: 'cwkb-hint' }, t('common.loading')) : null,
+          revisions !== null && revisions.length === 0
+            ? h(Notice, null, t('chunk.historyEmpty'))
+            : null,
+          (revisions ?? []).map(revision => h('div', { key: revision.id || `rev-${revision.revision}`, className: 'cwkb-hit' },
+            h('div', { className: 'cwkb-hit-head' },
+              h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, `r${revision.revision}`),
+              h('span', { className: 'cwkb-hit-title' }, t('chunk.revision', { revision: revision.revision })),
+              h('span', { className: 'cwkb-panel-spacer' }),
+              h('span', { className: 'cwkb-hit-score' }, formatTime(revision.editedAt)),
+            ),
+            h('div', { className: 'cwkb-hit-content' }, chunkPreview(revision.content)),
+            h('button', {
+              type: 'button',
+              className: 'cwkb-panel-button',
+              disabled: historyBusy,
+              onClick: () => revert(revision.revision),
+            }, t('chunk.revert')),
+          )),
+        )
+        : null,
       )
     }
     
@@ -6474,7 +7420,10 @@ window.__ModuleLoader__.load({
     function PanelModal(props) {
       const { title, onClose, children, footer } = props
       return h('div', { className: 'cwkb-modal-mask', onClick: onClose },
-        h('div', { className: 'cwkb-modal', onClick: event => event.stopPropagation() },
+        h('div', {
+          className: props.className === undefined ? 'cwkb-modal' : `cwkb-modal ${props.className}`,
+          onClick: event => event.stopPropagation(),
+        },
           h('div', { className: 'cwkb-modal-head' },
             h('h3', { className: 'cwkb-modal-title' }, title),
             h('button', {

@@ -33,6 +33,37 @@ The Documents tab is a full document management surface:
 
 The folders come from `GET /knowledge-bases/:id/knowledge/folders` and the tags from `GET /knowledge-bases/:id/tags`; moving uses `POST /knowledge/folder`, tagging `PUT /knowledge/tags`, and the bulk delete and bulk reparse use `POST /knowledge/batch-delete` and `POST /knowledge/batch-reparse`. A deletion is an asynchronous task and the service answers with a task id.
 
+## Chunk-level corrections
+
+When a search hits the wrong passage, parsing the whole document again is too
+coarse: the chunk is the right place to fix it. The document detail has a
+**Chunks** tab that lists the passages the document was split into.
+
+| Ability | What it does |
+| --- | --- |
+| The list | Every chunk shows its place in the document, its kind (text, image OCR, table summary, Q&A …), its revision `r{revision}`, a preview of its body and its length; the list can be filtered by kind and is paged |
+| One chunk | Clicking a chunk opens its workspace: three tabs, the body, the preset questions and the history |
+| Edit the body | The body can be rewritten and saved; the *Included in retrieval* switch decides whether the chunk still joins the retrieval |
+| History | The earlier revisions of the chunk are listed with their time and their body, and any of them can be restored |
+| Preset questions | The other ways of asking for this chunk: added, edited, dropped, or written afresh by the service |
+| Delete a chunk | The chunk is deleted after a second confirmation |
+
+Every write carries an **optimistic lock**: the `content_revision` that was read
+travels with the write as `expected_revision`, and when the service finds the
+revision stale it answers 409 and the panel says the chunk was changed just now
+instead of overwriting somebody else's edit.
+
+The service endpoints are `GET /chunks/:knowledge_id` (paged, `chunk_type` may
+repeat), `GET /chunks/by-id/:id`, `PUT /chunks/:knowledge_id/:id` (body
+`{content, is_enabled, expected_revision}`), `DELETE /chunks/:knowledge_id/:id`,
+`GET /chunks/:knowledge_id/:id/revisions`, `POST /chunks/:knowledge_id/:id/revert`
+(body `{revision, expected_revision}`), `PUT /chunks/by-id/:id/questions` (body
+`{question_id, question}`), `DELETE /chunks/by-id/:id/questions` (body
+`{question_id}`) and `POST /chunks/by-id/:id/questions/regenerate`.
+
+The preset questions live in the chunk's `metadata.generated_questions`, so the
+chunk is read again after a question was written to see the current set.
+
 ## Writing wiki pages
 
 The Wiki tab is not read only: the pages the service generated can be maintained from the panel.

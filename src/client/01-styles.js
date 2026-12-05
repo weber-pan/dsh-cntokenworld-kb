@@ -602,7 +602,6 @@ const PANEL_CSS = `
 }
 .cwkb-summary-text,
 .cwkb-preview-text,
-.cwkb-chunk,
 .cwkb-wiki-paragraph {
   max-width: 78ch;
   color: var(--cwkb-text);
@@ -613,16 +612,6 @@ const PANEL_CSS = `
 .cwkb-summary-text,
 .cwkb-preview-text {
   white-space: pre-wrap;
-}
-.cwkb-chunk {
-  margin: 0;
-  padding: var(--cwkb-s-3);
-  border: 1px solid var(--cwkb-hairline);
-  border-radius: var(--cwkb-r-card);
-  background: var(--cwkb-surface);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
 }
 .cwkb-meta-grid {
   display: grid;
@@ -669,6 +658,104 @@ const PANEL_CSS = `
 .cwkb-wiki-list { max-width: 78ch; margin: 0 0 var(--cwkb-s-3); padding-left: 20px; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
 .cwkb-wiki-link { color: var(--dsw-alias-link, var(--cwkb-accent)); text-decoration: none; }
 .cwkb-wiki-link:hover { text-decoration: underline; }
+
+/* The chunk surfaces: the list of a document's chunks, the workspace that
+   edits one of them and the questions it carries. The list is a column of
+   quiet cards rather than a table, because a chunk is read as a passage and
+   not as a row of figures. */
+.cwkb-chunks { display: flex; flex-direction: column; gap: var(--cwkb-s-3); }
+.cwkb-chunks-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cwkb-s-2);
+}
+/* The kind picker is a filter, not a field: it takes the width it needs and
+   leaves the rest of the row to the count and the refresh. */
+.cwkb-chunks-bar .cwkb-panel-select { flex: 0 0 auto; width: auto; min-width: 130px; max-width: 220px; }
+.cwkb-chunk-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+.cwkb-chunk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: var(--cwkb-s-3);
+  border: 1px solid var(--cwkb-hairline);
+  border-left: 2px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-card);
+  background: var(--cwkb-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms var(--cwkb-ease), background-color 120ms var(--cwkb-ease);
+}
+.cwkb-chunk-card:hover { border-left-color: var(--cwkb-accent-line); background: var(--cwkb-surface-hover); }
+.cwkb-chunk-card:focus-visible { outline: 2px solid var(--cwkb-accent); outline-offset: 1px; }
+.cwkb-chunk-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cwkb-chunk-card-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  color: var(--cwkb-text-2);
+  font-size: var(--cwkb-fs-body);
+  line-height: var(--cwkb-lh-body);
+  overflow-wrap: anywhere;
+}
+/* The workspace of one chunk. It is a dialog, so it carries the same
+   typography as the rest of the panel and nothing more. */
+.cwkb-modal-wide { width: min(760px, 100%); }
+.cwkb-chunk-tabs { padding: 0 0 var(--cwkb-s-3); }
+.cwkb-chunk-editor { display: flex; flex-direction: column; gap: var(--cwkb-s-3); }
+.cwkb-chunk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cwkb-chunk-textarea { min-height: 200px; line-height: var(--cwkb-lh-body); }
+.cwkb-chunk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cwkb-s-2);
+}
+/* The switch of the chunk editor. The pill itself is the plugin's own
+   .cwkb-switch class, the same one the settings form uses; only the label that
+   holds it and its text is styled here, so the two never drift apart. */
+.cwkb-switch-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cwkb-text-2);
+  font-size: var(--cwkb-fs-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* The foot of the chunk workspace: the destructive action sits on the left and
+   the way out on the right, so the two are never mistaken for each other. */
+.cwkb-chunk-foot { display: flex; align-items: center; gap: var(--cwkb-s-2); width: 100%; }
+.cwkb-chunk-questions { display: flex; flex-direction: column; gap: var(--cwkb-s-3); }
+.cwkb-question-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+.cwkb-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cwkb-s-2);
+  padding: var(--cwkb-s-2) var(--cwkb-s-3);
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-control);
+  background: var(--cwkb-surface);
+}
+.cwkb-question-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cwkb-question-text { min-width: 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); overflow-wrap: anywhere; }
+.cwkb-question-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cwkb-question-edit > .cwkb-input { flex: 1 1 200px; }
+.cwkb-question-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cwkb-s-2); }
+.cwkb-question-add > .cwkb-input { flex: 1 1 200px; }
+.cwkb-chunk-history { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
 
 /* ------------------------------------------------------------------ *
  * 6. Graph

@@ -325,16 +325,14 @@ const DICT = {
     'docs.summary': '摘要',
     'docs.preview': '文件预览',
     'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「解析内容」查看服务端解析出的内容',
-    'docs.content': '解析内容',
     'docs.info': '文件信息',
-    'docs.sourceInfo': '解析内容',
     'docs.size': '大小',
     'docs.type': '类型',
     'docs.status': '解析状态',
     'docs.updated': '更新时间',
     'docs.created': '创建时间',
     'docs.folder': '目录',
-    'docs.segments': '共 {count} 个分段',
+    'docs.segments': '共 {count} 个分块',
     'docs.empty': '这个知识库里还没有文件',
     'docs.emptyHint': '用「添加文档」上传文件、导入网页，或者直接在线编辑一篇',
     'docs.noSelection': '在左侧选择一个文件查看详情',
@@ -451,6 +449,53 @@ const DICT = {
     'docs.emptyFilter': '没有符合筛选条件的文档',
     'docs.emptyFilterHint': '换个筛选条件，或者把搜索词清空',
     'docs.done': '操作已完成',
+    'chunk.tab': '分块',
+    'chunk.tab.content': '内容',
+    'chunk.tab.questions': '预置问题',
+    'chunk.tab.history': '历史版本',
+    'chunk.workspace': '分块',
+    'chunk.title': '分块 #{index}',
+    'chunk.content': '分块内容',
+    'chunk.save': '保存',
+    'chunk.saved': '已保存',
+    'chunk.conflict': '这个分块刚被改过，请重新打开后再保存',
+    'chunk.delete': '删除分块',
+    'chunk.enabled': '参与检索',
+    'chunk.disabled': '已停用',
+    'chunk.revision': '版本 r{revision}',
+    'chunk.chars': '字',
+    'chunk.typeFilter': '分块类型',
+    'chunk.typeAll': '全部类型',
+    'chunk.type.text': '正文',
+    'chunk.type.parent_text': '父级正文',
+    'chunk.type.image_ocr': '图片 OCR',
+    'chunk.type.image_caption': '图片描述',
+    'chunk.type.image_vector': '图片向量',
+    'chunk.type.summary': '摘要',
+    'chunk.type.entity': '实体',
+    'chunk.type.relationship': '关系',
+    'chunk.type.faq': '问答',
+    'chunk.type.web_search': '网页搜索',
+    'chunk.type.table_summary': '表格摘要',
+    'chunk.type.table_column': '表格列',
+    'chunk.type.wiki_page': 'Wiki 页面',
+    'chunk.empty': '这个文档还没有分块',
+    'chunk.emptyHint': '文档解析之后，分块会出现在这里',
+    'chunk.questionsHint': '预置问题是这个分块的其它问法，会被单独索引',
+    'chunk.questionsEmpty': '这个分块还没有预置问题',
+    'chunk.questionsRegenerate': '生成预置问题',
+    'chunk.questionsRegenerated': '已重新生成预置问题',
+    'chunk.question': '预置问题',
+    'chunk.questionPlaceholder': '写下一个预置问题',
+    'chunk.questionAdd': '新增',
+    'chunk.questionSave': '保存',
+    'chunk.questionEdit': '编辑',
+    'chunk.questionDelete': '删除',
+    'chunk.historyEmpty': '这个分块还没有历史版本',
+    'chunk.revert': '回滚到此版本',
+    'chunk.reverted': '已回滚到所选版本',
+    'chunk.index.processing': '索引中',
+    'chunk.index.failed': '索引失败',
     'search.placeholder': '输入要检索的内容',
     'search.run': '检索',
     'search.hint': '混合检索会同时使用向量索引与关键词索引，并返回命中的原文片段',
@@ -1027,16 +1072,14 @@ const DICT = {
     'docs.summary': 'Summary',
     'docs.preview': 'File preview',
     'docs.noNativePreview': 'The browser cannot render this format; switch to "Parsed content" to see what the service extracted',
-    'docs.content': 'Parsed content',
     'docs.info': 'File info',
-    'docs.sourceInfo': 'Parsed content',
     'docs.size': 'Size',
     'docs.type': 'Type',
     'docs.status': 'Parse status',
     'docs.updated': 'Updated',
     'docs.created': 'Created',
     'docs.folder': 'Folder',
-    'docs.segments': '{count} segments',
+    'docs.segments': '{count} chunks',
     'docs.empty': 'This knowledge base has no files yet',
     'docs.emptyHint': 'Use “Add document” to upload files, import a web page or write one in place',
     'docs.noSelection': 'Pick a file on the left to see its details',
@@ -1153,6 +1196,53 @@ const DICT = {
     'docs.emptyFilter': 'No document matches the filters',
     'docs.emptyFilterHint': 'Try another filter, or clear the search box',
     'docs.done': 'Done',
+    'chunk.tab': 'Chunks',
+    'chunk.tab.content': 'Content',
+    'chunk.tab.questions': 'Preset questions',
+    'chunk.tab.history': 'History',
+    'chunk.workspace': 'Chunk',
+    'chunk.title': 'Chunk #{index}',
+    'chunk.content': 'Chunk content',
+    'chunk.save': 'Save',
+    'chunk.saved': 'Saved',
+    'chunk.conflict': 'This chunk was changed just now; open it again before saving',
+    'chunk.delete': 'Delete chunk',
+    'chunk.enabled': 'Included in retrieval',
+    'chunk.disabled': 'Disabled',
+    'chunk.revision': 'Revision r{revision}',
+    'chunk.chars': 'chars',
+    'chunk.typeFilter': 'Chunk type',
+    'chunk.typeAll': 'All types',
+    'chunk.type.text': 'Text',
+    'chunk.type.parent_text': 'Parent text',
+    'chunk.type.image_ocr': 'Image OCR',
+    'chunk.type.image_caption': 'Image caption',
+    'chunk.type.image_vector': 'Image vector',
+    'chunk.type.summary': 'Summary',
+    'chunk.type.entity': 'Entity',
+    'chunk.type.relationship': 'Relationship',
+    'chunk.type.faq': 'Q&A',
+    'chunk.type.web_search': 'Web search',
+    'chunk.type.table_summary': 'Table summary',
+    'chunk.type.table_column': 'Table column',
+    'chunk.type.wiki_page': 'Wiki page',
+    'chunk.empty': 'This document has no chunks yet',
+    'chunk.emptyHint': 'The chunks show up here once the document has been parsed',
+    'chunk.questionsHint': 'A preset question is another way of asking for this chunk; it is indexed on its own',
+    'chunk.questionsEmpty': 'This chunk has no preset questions yet',
+    'chunk.questionsRegenerate': 'Generate questions',
+    'chunk.questionsRegenerated': 'Preset questions regenerated',
+    'chunk.question': 'Preset question',
+    'chunk.questionPlaceholder': 'Write a preset question',
+    'chunk.questionAdd': 'Add',
+    'chunk.questionSave': 'Save',
+    'chunk.questionEdit': 'Edit',
+    'chunk.questionDelete': 'Delete',
+    'chunk.historyEmpty': 'This chunk has no earlier revisions yet',
+    'chunk.revert': 'Restore this version',
+    'chunk.reverted': 'The chosen version was restored',
+    'chunk.index.processing': 'Indexing',
+    'chunk.index.failed': 'Index failed',
     'search.placeholder': 'Type what to look for',
     'search.run': 'Search',
     'search.hint': 'The hybrid search uses the vector and the keyword index and returns the matched passages',
@@ -1461,10 +1551,27 @@ async function bridgeRead(endpoint, body, timeoutMs = 30000) {
     throw new Error(`宿主桥接返回了非 JSON 响应（HTTP ${response.status}，${url}）`)
   }
   if (!response.ok)
-    throw new Error(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}，${url}）`)
+    throw bridgeFailure(payload?.error ?? `宿主桥接请求失败（HTTP ${response.status}，${url}）`, payload?.status ?? response.status)
   if (payload?.ok === false)
-    throw new Error(payload?.error ?? `宿主桥接请求失败（${url}）`)
+    throw bridgeFailure(payload?.error ?? `宿主桥接请求失败（${url}）`, payload?.status)
   return payload?.value ?? {}
+}
+
+/**
+ * Build the error a failed bridge call throws.
+ *
+ * The status travels with the error, because a write that the service refused
+ * as stale is answered with 409 and the caller has to tell that apart from
+ * any other failure by the status, not by reading the message.
+ * @param {string} message - what went wrong.
+ * @param {number} [status] - the status the host reported.
+ * @returns {Error} the error to throw.
+ */
+function bridgeFailure(message, status) {
+  const failure = new Error(message)
+  if (typeof status === 'number' && Number.isFinite(status))
+    failure.status = status
+  return failure
 }
 
 /**
