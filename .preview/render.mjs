@@ -105,6 +105,66 @@ const BASES = [
   kb('kb-hr', '人力资源制度', '考勤、假期、绩效与晋升流程的现行版本。', 12, { wiki: true, keyword: true }),
 ]
 
+/**
+ * The settings of one knowledge base, in the shape the bridge hands them
+ * over: the plugin's own camelCase draft, the two bindings, and the facts
+ * that go with them.
+ */
+const KB_SETTINGS_VIEW = {
+  id: 'kb-law',
+  name: '法律法规',
+  type: 'document',
+  draft: {
+    strategy: 'auto',
+    chunkSize: 512,
+    chunkOverlap: 0,
+    separators: ['\n\n', '\n', '。', '；'],
+    enableParentChild: true,
+    parentChunkSize: 4096,
+    childChunkSize: 384,
+    parserEngineRules: [{ fileTypes: ['pdf', 'docx'], engine: 'markitdown', xlsxFirstRowAsHeader: null }],
+    vectorEnabled: true,
+    keywordEnabled: true,
+    wikiEnabled: true,
+    graphEnabled: true,
+    autoGenerate: true,
+    extractionGranularity: 'standard',
+    wikiSynthesisModelId: '',
+    questionModelId: '',
+    autoTagModelId: '',
+    profileModelId: '',
+    embeddingModelId: 'bge-m3',
+    summaryModelId: 'local-qa',
+    storageBackendId: 'backend-1',
+    vectorStoreId: 'store-1',
+  },
+  vectorStore: {
+    id: 'store-1',
+    name: '生产向量库',
+    source: 'user',
+    engineType: 'postgres',
+    status: 'active',
+  },
+  storageBackend: { id: 'backend-1' },
+  capabilities: { wiki: true, graph: true, faq: false, keyword: true, vector: true },
+}
+
+/**
+ * The same knowledge base before either binding was made: the service holds no
+ * vector store and no storage backend, so the storage group is where a person
+ * picks them for the first time.
+ */
+const KB_SETTINGS_UNBOUND = {
+  ...KB_SETTINGS_VIEW,
+  draft: {
+    ...KB_SETTINGS_VIEW.draft,
+    storageBackendId: '',
+    vectorStoreId: '',
+  },
+  vectorStore: { id: '', name: '', source: '', engineType: '', status: '' },
+  storageBackend: { id: '' },
+}
+
 const doc = (id, title, fileType, fileSize, parseStatus, createdAt, extra = {}) => ({
   id,
   title,
@@ -264,7 +324,25 @@ const ROUTES = {
   tags: () => ({ tags: [{ id: 't1', name: '法律', color: '#2f6fed', knowledgeCount: 12 }, { id: 't2', name: '待复核', color: '#dd8629', knowledgeCount: 3 }], total: 2 }),
   'documents-tags': () => ({ ok: true }),
   folders: () => ({ folders: [] }),
-  models: () => ({ models: [{ slug: 'bge-m3', name: 'bge-m3', type: 'embedding' }] }),
+  models: () => ({
+    models: [
+      { id: 'bge-m3', slug: 'bge-m3', name: 'bge-m3', displayName: 'BAAI/bge-m3', type: 'embedding' },
+      { id: 'local-qa', slug: 'local-qa', name: 'Auto-LocalModel', displayName: '本地大模型', type: 'knowledgeqa' },
+    ],
+  }),
+  'knowledge-base-settings': () => ({ base: KB_SETTINGS_VIEW }),
+  'knowledge-base-settings-save': () => ({ base: KB_SETTINGS_VIEW, changed: ['chunkSize'] }),
+  'vector-stores': () => ({
+    vectorStores: [
+      { id: 'store-1', name: '生产向量库', engineType: 'postgres', source: 'user', status: 'active', readonly: false },
+      { id: '__env_postgres__', name: 'postgres (env)', engineType: 'postgres', source: 'env', status: 'active', readonly: true },
+    ],
+  }),
+  'storage-backends': () => ({
+    storageBackends: [
+      { id: 'backend-1', name: '对象存储', provider: 'minio', source: 'user', status: 'active' },
+    ],
+  }),
   'wiki-pages': () => ({ pages: WIKI_PAGES, total: WIKI_PAGES.length, page: 1, pageSize: 50 }),
   'wiki-search': () => ({ pages: WIKI_PAGES.slice(0, 2), total: 2, page: 1, pageSize: 50 }),
   'wiki-stats': () => ({ stats: { pages: WIKI_PAGES.length, concepts: 3, entities: 2, summaries: 2, links: 10 } }),
@@ -635,6 +713,60 @@ const SCENARIOS = {
     await click(app.window, '.cwkb-kb-card-open', '法律法规')
     await click(app.window, '.cwkb-row-open')
   },
+  /**
+   * The knowledge base settings panel, opened from the card of a knowledge
+   * base. The panel is a surface of its own: it is reached without opening
+   * the base and without the upload dialog.
+   */
+  async kbSettings(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-tools .cwkb-row-more')
+    await settle(app.window, 4)
+    const panel = app.window.document.querySelector('.cwkb-kbset')
+    if (!panel)
+      throw new Error('the settings panel never rendered')
+  },
+  /**
+   * The lower half of the settings panel: the models, the pipelines, the two
+   * bindings and the facts behind them. The parsing group is hidden so the
+   * rest fits into one screen.
+   */
+  async kbSettingsRest(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-tools .cwkb-row-more')
+    await settle(app.window, 4)
+    const doc = app.window.document
+    const panel = doc.querySelector('.cwkb-kbset')
+    if (!panel)
+      throw new Error('the settings panel never rendered')
+    for (const group of [...panel.querySelectorAll('.cwkb-kbset-group')].slice(0, 2))
+      group.style.display = 'none'
+    await settle(app.window, 2)
+  },
+  /**
+   * The storage group of a knowledge base that has neither binding yet: the
+   * picker is where a person makes the first binding, and the vector store
+   * stays a read-only fact either way.
+   */
+  async kbSettingsUnbound(app) {
+    await settle(app.window)
+    await click(app.window, '.cwkb-kb-card-tools .cwkb-row-more')
+    await settle(app.window, 4)
+    const doc = app.window.document
+    const panel = doc.querySelector('.cwkb-kbset')
+    if (!panel)
+      throw new Error('the settings panel never rendered')
+    const storage = [...panel.querySelectorAll('.cwkb-kbset-group')]
+      .find(group => group.textContent.includes('存储与向量库'))
+    if (!storage)
+      throw new Error('the storage group never rendered')
+    for (const group of panel.querySelectorAll('.cwkb-kbset-group'))
+      if (group !== storage)
+        group.style.display = 'none'
+    if (!storage.querySelector('select'))
+      throw new Error('an unbound storage backend offers no picker')
+    await settle(app.window, 2)
+  },
   /** The same list with the .docx open, which the browser renders itself. */
   async docx(app) {
     await settle(app.window)
@@ -650,8 +782,7 @@ const SCENARIOS = {
     }
   },
   /** The knowledge base picker under the composer, opened. */
-  async scope(app) {
-    await settle(app.window)
+  async scope(app) {    await settle(app.window)
     await click(app.window, '.cwkb-scope-trigger')
     await settle(app.window, 4)
   },
@@ -878,6 +1009,9 @@ const PREPARE = {
   },
   empty() {
     ROUTES['knowledge-bases'] = () => ({ knowledgeBases: [] })
+  },
+  kbSettingsUnbound() {
+    ROUTES['knowledge-base-settings'] = () => ({ base: KB_SETTINGS_UNBOUND })
   },
 }
 

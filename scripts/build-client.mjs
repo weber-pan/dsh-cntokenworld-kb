@@ -11,6 +11,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { KB_SETTING_UI_SCHEMA } from '../dist/kb-settings.js'
+
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const sourceDir = join(root, 'src', 'client')
 const vendorDir = join(sourceDir, 'vendor')
@@ -37,7 +39,20 @@ const vendored = readdirSync(vendorDir)
     return `/* ---- vendor/${name} ---- */\n${source.trim()}\n`
   })
 
-const all = [...vendored, ...fragments]
+/**
+ * The settings contract, as the browser sees it.
+ *
+ * The contract itself lives in `dist/kb-settings.js`, which the host half
+ * imports directly. The browser cannot import a module, so the part it needs
+ * is written into the bundle here, from the same source: a field added to the
+ * contract reaches the panel and the bridge at the same time, and the two
+ * halves cannot drift apart.
+ */
+const schemaFragment = `/* ---- kb-settings-schema (generated from dist/kb-settings.js) ---- */
+const KB_SETTING_UI_SCHEMA = ${JSON.stringify(KB_SETTING_UI_SCHEMA)}
+`
+
+const all = [...vendored, schemaFragment, ...fragments]
 
 const body = `/**
  * dsh-cntokenworld-kb, browser half.

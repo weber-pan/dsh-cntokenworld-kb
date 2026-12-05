@@ -642,6 +642,67 @@ export class CntokenWorldClient {    config;
         }, signal);
         return envelope.data ?? {};
     }
+    /**
+     * Change the settings of one knowledge base.
+     *
+     * The body is the update the settings panel builds: the service merges
+     * every section field by field, so a body that carries only the changed
+     * fields leaves the rest of the knowledge base as it was.
+     * @param {string} knowledgeBaseId - the knowledge base to change.
+     * @param {object} body - the update, in the service's own names.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the changed base.
+     */
+    async patchKnowledgeBaseSettings(knowledgeBaseId, body, signal) {
+        const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}`, {
+            method: 'PATCH',
+            body,
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * The vector stores this workspace may bind a knowledge base to.
+     *
+     * The service lists the store the environment provides as well, marked
+     * read-only, because a knowledge base that was created without a binding
+     * falls back to it.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<Array<object>>} the stores.
+     */
+    async listVectorStores(signal) {
+        const envelope = await this.fetchJson('/vector-stores', { method: 'GET' }, signal);
+        const list = Array.isArray(envelope.data) ? envelope.data : [];
+        return list
+            .filter(store => store && typeof store === 'object' && typeof store.id === 'string')
+            .map(store => ({
+                id: store.id,
+                name: typeof store.name === 'string' ? store.name : store.id,
+                engineType: typeof store.engine_type === 'string' ? store.engine_type : '',
+                source: typeof store.source === 'string' ? store.source : '',
+                status: typeof store.status === 'string' ? store.status : '',
+                readonly: store.readonly === true,
+            }));
+    }
+    /**
+     * The storage backends this workspace may bind a knowledge base to.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<Array<object>>} the backends.
+     */
+    async listStorageBackends(signal) {
+        const envelope = await this.fetchJson('/storage-backends', { method: 'GET' }, signal);
+        const list = Array.isArray(envelope.data)
+            ? envelope.data
+            : (Array.isArray(envelope.backends) ? envelope.backends : []);
+        return list
+            .filter(backend => backend && typeof backend === 'object' && typeof backend.id === 'string')
+            .map(backend => ({
+                id: backend.id,
+                name: typeof backend.name === 'string' ? backend.name : backend.id,
+                provider: typeof backend.provider === 'string' ? backend.provider : '',
+                source: typeof backend.source === 'string' ? backend.source : '',
+                status: typeof backend.status === 'string' ? backend.status : '',
+            }));
+    }
     /** Delete a knowledge base together with everything it holds. */
     async deleteKnowledgeBase(knowledgeBaseId, signal) {
         const envelope = await this.fetchJson(`/knowledge-bases/${encodeURIComponent(knowledgeBaseId)}`, { method: 'DELETE' }, signal);
