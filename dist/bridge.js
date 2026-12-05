@@ -363,6 +363,40 @@ function toDocumentView(document) {
         updatedAt: document?.updated_at ?? null,
     };
 }
+/**
+ * Project one chunk onto the fields the panel shows.
+ *
+ * The generated questions live in the chunk's metadata, and the metadata also
+ * carries the revision they were written for, so the panel can tell a
+ * question that still matches the body from one that was left behind.
+ * @param {object} chunk - the chunk the service answered with.
+ * @returns {object} the chunk as the panel reads it.
+ */
+function toChunkView(chunk) {
+    const metadata = chunk?.metadata ?? {};
+    const questions = Array.isArray(metadata.generated_questions) ? metadata.generated_questions : [];
+    return {
+        id: String(chunk?.id ?? ''),
+        index: typeof chunk?.chunk_index === 'number' ? chunk.chunk_index : 0,
+        content: String(chunk?.content ?? ''),
+        type: String(chunk?.chunk_type ?? 'text'),
+        knowledgeId: String(chunk?.knowledge_id ?? ''),
+        knowledgeBaseId: String(chunk?.knowledge_base_id ?? ''),
+        revision: typeof chunk?.content_revision === 'number' ? chunk.content_revision : 0,
+        isEnabled: chunk?.is_enabled === true,
+        indexStatus: String(chunk?.index_status ?? ''),
+        startAt: typeof chunk?.start_at === 'number' ? chunk.start_at : 0,
+        endAt: typeof chunk?.end_at === 'number' ? chunk.end_at : 0,
+        parentChunkId: String(chunk?.parent_chunk_id ?? ''),
+        questions: questions.map(question => ({
+            id: String(question?.id ?? ''),
+            question: String(question?.question ?? ''),
+            revision: typeof question?.content_revision === 'number' ? question.content_revision : null,
+        })),
+        questionsRevision: typeof metadata.generated_questions_revision === 'number' ? metadata.generated_questions_revision : null,
+        updatedAt: chunk?.updated_at ?? null,
+    };
+}
 /** Project one wiki page onto the fields the panel shows. */
 function toWikiPageView(page) {
     return {
@@ -620,13 +654,226 @@ export function makeBridgeRoutes(getClient, connection) {
                     ok: true,
                     value: {
                         document: toDocumentView(document),
-                        chunks: chunks.chunks.map(chunk => ({
-                            id: String(chunk?.id ?? ''),
-                            index: typeof chunk?.chunk_index === 'number' ? chunk.chunk_index : 0,
-                            content: String(chunk?.content ?? ''),
-                            type: String(chunk?.chunk_type ?? 'text'),
-                        })),
+                        chunks: chunks.chunks.map(toChunkView),
                         chunkTotal: chunks.total,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * One page of a document's chunks.
+         *
+         * The panel asks for the chunk kinds it shows, because the service
+         * answers with the text chunks only when the caller stays silent.
+         */
+        async chunks(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            const page = positiveInt(request?.page, 1);
+            const pageSize = Math.min(positiveInt(request?.pageSize, 20), 100);
+            const chunkTypes = Array.isArray(request?.chunkTypes)
+                ? request.chunkTypes.filter(type => typeof type === 'string' && type !== '')
+                : [];
+            try {
+                const client = getClient();
+                const result = await client.listChunks({ knowledgeId, page, pageSize, chunkTypes });
+                return {
+                    ok: true,
+                    value: {
+                        chunks: result.chunks.map(toChunkView),
+                        total: result.total,
+                        page: result.page,
+                        pageSize: result.pageSize,
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** One chunk in full, with the revision the editor writes against. */
+        async chunkDetail(request) {
+            const chunkId = typeof request?.chunkId === 'string' ? request.chunkId.trim() : '';
+            if (chunkId === '')
+                return { ok: false, error: 'chunkId is required' };
+            try {
+                const client = getClient();
+                const chunk = await client.getChunk(chunkId);
+                return { ok: true, value: { chunk: toChunkView(chunk) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Change one chunk.
+         *
+         * The revision the editor read travels with the change: the service
+         * refuses a write whose revision is stale, and the panel turns that
+         * refusal into a message instead of a lost edit.
+         */
+        async chunkUpdate(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            const chunkId = typeof request?.chunkId === 'string' ? request.chunkId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            if (chunkId === '')
+                return { ok: false, error: 'chunkId is required' };
+            try {
+                const client = getClient();
+                const chunk = await client.updateChunk({
+                    knowledgeId,
+                    chunkId,
+                    ...request?.content === undefined ? {} : { content: String(request.content) },
+                    ...request?.isEnabled === undefined ? {} : { isEnabled: request.isEnabled === true },
+                    ...request?.expectedRevision === undefined ? {} : { expectedRevision: Number(request.expectedRevision) },
+                });
+                return { ok: true, value: { chunk: toChunkView(chunk) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Delete one chunk of a document. */
+        async chunkDelete(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            const chunkId = typeof request?.chunkId === 'string' ? request.chunkId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            if (chunkId === '')
+                return { ok: false, error: 'chunkId is required' };
+            try {
+                const client = getClient();
+                await client.deleteChunk({ knowledgeId, chunkId });
+                return { ok: true, value: { deleted: true } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** The revisions a chunk had before the current one. */
+        async chunkRevisions(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            const chunkId = typeof request?.chunkId === 'string' ? request.chunkId.trim() : '';
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            if (chunkId === '')
+                return { ok: false, error: 'chunkId is required' };
+            try {
+                const client = getClient();
+                const result = await client.listChunkRevisions({ knowledgeId, chunkId });
+                return {
+                    ok: true,
+                    value: {
+                        revisions: result.revisions.map(revision => ({
+                            id: String(revision?.id ?? ''),
+                            revision: typeof revision?.revision === 'number' ? revision.revision : 0,
+                            content: String(revision?.content ?? ''),
+                            isEnabled: revision?.is_enabled === true,
+                            editorId: String(revision?.editor_id ?? ''),
+                            editSource: String(revision?.edit_source ?? ''),
+                            editedAt: revision?.edited_at ?? null,
+                        })),
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Roll one chunk back to an earlier revision. */
+        async chunkRevert(request) {
+            const knowledgeId = typeof request?.knowledgeId === 'string' ? request.knowledgeId.trim() : '';
+            const chunkId = typeof request?.chunkId === 'string' ? request.chunkId.trim() : '';
+            const revision = Number(request?.revision);
+            if (knowledgeId === '')
+                return { ok: false, error: 'knowledgeId is required' };
+            if (chunkId === '')
+                return { ok: false, error: 'chunkId is required' };
+            if (!Number.isFinite(revision))
+                return { ok: false, error: 'revision is required' };
+            try {
+                const client = getClient();
+                const chunk = await client.revertChunk({
+                    knowledgeId,
+                    chunkId,
+                    revision,
+                    ...request?.expectedRevision === undefined ? {} : { expectedRevision: Number(request.expectedRevision) },
+                });
+                return { ok: true, value: { chunk: toChunkView(chunk) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Add or change one generated question of a chunk. */
+        async chunkQuestionSave(request) {
+            const chunkId = typeof request?.chunkId === 'string' ? request.chunkId.trim() : '';
+            const question = typeof request?.question === 'string' ? request.question.trim() : '';
+            if (chunkId === '')
+                return { ok: false, error: 'chunkId is required' };
+            if (question === '')
+                return { ok: false, error: 'question is required' };
+            const questionId = optionalText(request?.questionId);
+            try {
+                const client = getClient();
+                const item = await client.upsertChunkQuestion({
+                    chunkId,
+                    question,
+                    ...questionId === undefined ? {} : { questionId },
+                });
+                return {
+                    ok: true,
+                    value: {
+                        question: {
+                            id: String(item?.id ?? ''),
+                            question: String(item?.question ?? question),
+                            revision: typeof item?.content_revision === 'number' ? item.content_revision : null,
+                        },
+                    },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Remove one generated question of a chunk. */
+        async chunkQuestionDelete(request) {
+            const chunkId = typeof request?.chunkId === 'string' ? request.chunkId.trim() : '';
+            const questionId = typeof request?.questionId === 'string' ? request.questionId.trim() : '';
+            if (chunkId === '')
+                return { ok: false, error: 'chunkId is required' };
+            if (questionId === '')
+                return { ok: false, error: 'questionId is required' };
+            try {
+                const client = getClient();
+                await client.deleteChunkQuestion({ chunkId, questionId });
+                return { ok: true, value: { deleted: true } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /** Let the service write a fresh set of questions for a chunk. */
+        async chunkQuestionsRegenerate(request) {
+            const chunkId = typeof request?.chunkId === 'string' ? request.chunkId.trim() : '';
+            if (chunkId === '')
+                return { ok: false, error: 'chunkId is required' };
+            try {
+                const client = getClient();
+                const questions = await client.regenerateChunkQuestions(chunkId);
+                return {
+                    ok: true,
+                    value: {
+                        questions: questions.map(item => ({
+                            id: String(item?.id ?? ''),
+                            question: String(item?.question ?? ''),
+                            revision: typeof item?.content_revision === 'number' ? item.content_revision : null,
+                        })),
                     },
                 };
             }
@@ -1848,6 +2095,15 @@ export function makeBridgeRoutes(getClient, connection) {
         jsonRoute('documents', handlers.documents),
         jsonRoute('all-documents', handlers.allDocuments),
         jsonRoute('document', handlers.document),
+        jsonRoute('chunks', handlers.chunks),
+        jsonRoute('chunk-detail', handlers.chunkDetail),
+        jsonRoute('chunk-update', handlers.chunkUpdate),
+        jsonRoute('chunk-delete', handlers.chunkDelete),
+        jsonRoute('chunk-revisions', handlers.chunkRevisions),
+        jsonRoute('chunk-revert', handlers.chunkRevert),
+        jsonRoute('chunk-question-save', handlers.chunkQuestionSave),
+        jsonRoute('chunk-question-delete', handlers.chunkQuestionDelete),
+        jsonRoute('chunk-questions-regenerate', handlers.chunkQuestionsRegenerate),
         jsonRoute('wiki-pages', handlers.wikiPages),
         jsonRoute('wiki-index', handlers.wikiIndex),
         jsonRoute('wiki-stats', handlers.wikiStats),

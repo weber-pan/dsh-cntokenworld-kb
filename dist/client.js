@@ -206,8 +206,16 @@ export class CntokenWorldClient {    config;
         if (this.config.resourceUrls === 'public')
             url.searchParams.set('resource_urls', 'public');
         for (const [key, value] of Object.entries(query ?? {})) {
-            if (value !== undefined)
-                url.searchParams.set(key, String(value));
+            if (value === undefined)
+                continue;
+            // A repeated parameter is one key with several values, not one
+            // value with commas: the service reads `chunk_type` as a list.
+            if (Array.isArray(value)) {
+                for (const item of value)
+                    url.searchParams.append(key, String(item));
+                continue;
+            }
+            url.searchParams.set(key, String(value));
         }
         return url.toString();
     }
@@ -1123,11 +1131,28 @@ export class CntokenWorldClient {    config;
         const envelope = await this.fetchJson(`/knowledge/${encodeURIComponent(knowledgeId)}`, { method: 'GET' }, signal);
         return envelope.data ?? {};
     }
-    /** One page of a document's stored chunks, in storage order. */
+    /**
+     * One page of a document's stored chunks, in storage order.
+     *
+     * The service answers with the text chunks only unless the caller asks
+     * for others, so a panel that shows every kind of chunk names the types
+     * it wants.
+     * @param {object} input - the list request.
+     * @param {string} input.knowledgeId - the document to read.
+     * @param {number} input.page - the page number, counted from one.
+     * @param {number} input.pageSize - how many chunks one page holds.
+     * @param {string[]} [input.chunkTypes] - the chunk types to read.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<{chunks: object[], total: number, page: number, pageSize: number}>} the page.
+     */
     async listChunks(input, signal) {
         const envelope = await this.fetchJson(`/chunks/${encodeURIComponent(input.knowledgeId)}`, {
             method: 'GET',
-            query: { page: input.page, page_size: input.pageSize },
+            query: {
+                page: input.page,
+                page_size: input.pageSize,
+                ...input.chunkTypes === undefined || input.chunkTypes.length === 0 ? {} : { chunk_type: input.chunkTypes },
+            },
         }, signal);
         const chunks = Array.isArray(envelope.data) ? envelope.data : [];
         return {
@@ -1136,6 +1161,134 @@ export class CntokenWorldClient {    config;
             page: typeof envelope.page === 'number' ? envelope.page : input.page,
             pageSize: typeof envelope.page_size === 'number' ? envelope.page_size : input.pageSize,
         };
+    }
+    /**
+     * One chunk in full, addressed by its own id.
+     *
+     * The chunk list carries a preview, so a chunk that is about to be edited
+     * is read again: the editor needs the whole body and the revision number
+     * the service checks the write against.
+     * @param {string} chunkId - the chunk to read.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the chunk.
+     */
+    async getChunk(chunkId, signal) {
+        const envelope = await this.fetchJson(`/chunks/by-id/${encodeURIComponent(chunkId)}`, { method: 'GET' }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * Change one chunk: its body, whether it takes part in retrieval, or both.
+     *
+     * The service checks `expectedRevision` against the chunk it has, so a
+     * stale editor is refused instead of overwriting somebody else's change.
+     * @param {object} input - the change.
+     * @param {string} input.knowledgeId - the document the chunk belongs to.
+     * @param {string} input.chunkId - the chunk to change.
+     * @param {string} [input.content] - the new body.
+     * @param {boolean} [input.isEnabled] - whether the chunk joins retrieval.
+     * @param {number} [input.expectedRevision] - the revision the editor read.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the changed chunk.
+     */
+    async updateChunk(input, signal) {
+        const envelope = await this.fetchJson(`/chunks/${encodeURIComponent(input.knowledgeId)}/${encodeURIComponent(input.chunkId)}`, {
+            method: 'PUT',
+            body: {
+                ...input.content === undefined ? {} : { content: input.content },
+                ...input.isEnabled === undefined ? {} : { is_enabled: input.isEnabled },
+                ...input.expectedRevision === undefined ? {} : { expected_revision: input.expectedRevision },
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /** Delete one chunk of a document. */
+    async deleteChunk(input, signal) {
+        const envelope = await this.fetchJson(`/chunks/${encodeURIComponent(input.knowledgeId)}/${encodeURIComponent(input.chunkId)}`, { method: 'DELETE' }, signal);
+        return envelope.data ?? envelope;
+    }
+    /**
+     * The revisions a chunk had before the current one.
+     * @param {object} input - the request.
+     * @param {string} input.knowledgeId - the document the chunk belongs to.
+     * @param {string} input.chunkId - the chunk to read.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<{revisions: object[]}>} the revisions, newest first.
+     */
+    async listChunkRevisions(input, signal) {
+        const envelope = await this.fetchJson(`/chunks/${encodeURIComponent(input.knowledgeId)}/${encodeURIComponent(input.chunkId)}/revisions`, { method: 'GET' }, signal);
+        const data = envelope.data ?? envelope;
+        return { revisions: Array.isArray(data) ? data : [] };
+    }
+    /**
+     * Roll one chunk back to an earlier revision.
+     *
+     * The rollback is a new revision of its own, so the history keeps the
+     * version that was replaced.
+     * @param {object} input - the request.
+     * @param {string} input.knowledgeId - the document the chunk belongs to.
+     * @param {string} input.chunkId - the chunk to roll back.
+     * @param {number} input.revision - the revision to restore.
+     * @param {number} [input.expectedRevision] - the revision the editor read.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the chunk after the rollback.
+     */
+    async revertChunk(input, signal) {
+        const envelope = await this.fetchJson(`/chunks/${encodeURIComponent(input.knowledgeId)}/${encodeURIComponent(input.chunkId)}/revert`, {
+            method: 'POST',
+            body: {
+                revision: input.revision,
+                ...input.expectedRevision === undefined ? {} : { expected_revision: input.expectedRevision },
+            },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /**
+     * Add one generated question to a chunk, or change one that is already
+     * there. An empty question id creates a new question.
+     * @param {object} input - the request.
+     * @param {string} input.chunkId - the chunk the question belongs to.
+     * @param {string} input.question - the question itself.
+     * @param {string} [input.questionId] - the question to change.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the question the service stored.
+     */
+    async upsertChunkQuestion(input, signal) {
+        const envelope = await this.fetchJson(`/chunks/by-id/${encodeURIComponent(input.chunkId)}/questions`, {
+            method: 'PUT',
+            body: {
+                question_id: input.questionId ?? '',
+                question: input.question,
+            },
+        }, signal);
+        return envelope.data ?? {};
+    }
+    /**
+     * Remove one generated question from a chunk.
+     *
+     * The service takes the question id in the body, because a DELETE with a
+     * body is the only way it tells which question is meant.
+     * @param {object} input - the request.
+     * @param {string} input.chunkId - the chunk the question belongs to.
+     * @param {string} input.questionId - the question to remove.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object>} the service's answer.
+     */
+    async deleteChunkQuestion(input, signal) {
+        const envelope = await this.fetchJson(`/chunks/by-id/${encodeURIComponent(input.chunkId)}/questions`, {
+            method: 'DELETE',
+            body: { question_id: input.questionId },
+        }, signal);
+        return envelope.data ?? envelope;
+    }
+    /**
+     * Let the service write a fresh set of questions for a chunk.
+     * @param {string} chunkId - the chunk to write the questions for.
+     * @param {AbortSignal} [signal] - cancels the request.
+     * @returns {Promise<object[]>} the questions the service wrote.
+     */
+    async regenerateChunkQuestions(chunkId, signal) {
+        const envelope = await this.fetchJson(`/chunks/by-id/${encodeURIComponent(chunkId)}/questions/regenerate`, { method: 'POST', body: {} }, signal);
+        return Array.isArray(envelope.data) ? envelope.data : [];
     }
     /** Create a conversation container to hold one or more asked questions. */
     async createSession(title, signal) {
@@ -1221,7 +1374,7 @@ export class CntokenWorldClient {    config;
                 ...input.searchField ? { search_field: input.searchField } : {},
                 ...input.sortOrder ? { sort_order: input.sortOrder } : {},
                 ...input.isEnabled === undefined ? {} : { is_enabled: input.isEnabled ? 'true' : 'false' },
-                ...input.tagIds ? { tag_ids: input.tagIds } : {},
+                ...input.tagIds && input.tagIds.length > 0 ? { tag_ids: input.tagIds.join(',') } : {},
             },
         }, signal);
         const data = envelope.data ?? {};

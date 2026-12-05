@@ -21,6 +21,7 @@
 - 🧠 **The models are picked when a base is created** — the service needs an embedding model to chunk and vectorise a document, so the create dialog offers the models the service registers (`GET /models`) and writes them to the base; a base without one says so on its card and offers a one-click repair that adds the model and rebuilds the index.
 - 🩺 **A failed parse explains itself** — the list shows the reason the service gave and offers to parse the documents again once the model is fixed.
 - 🔍 **Hybrid retrieval** — vector and keyword search inside one knowledge base, with the score, the match type and the passage itself.
+- 🧩 **Chunk-level corrections** — the document detail has a *Chunks* tab that lists the passages a document was split into; a chunk can be rewritten, switched out of retrieval or deleted, its earlier versions can be restored, and its preset questions can be added, edited, dropped or regenerated. Every write carries the revision it was read at, so a chunk somebody else changed in the meantime is refused instead of overwritten.
 - 📚 **Wiki editing** — browse the generated articles, search them, and write them too: new pages, edits guarded by a version check, the version history with a restore, the link check and the auto fix.
 - 🕸️ **Link graph** — the wiki link graph drawn with a d3-force simulation: the nodes settle, can be dragged, zoomed and panned, and a node opens its article.
 - 🎨 **Gallery** — the image assets of a knowledge base, with a keyword filter and a lightbox.
@@ -180,9 +181,10 @@ scope, never widen it.
 
 - The tools are read-only: `list_knowledge_bases`, `search`, `read_document`
   and `ask` never upload, change or delete a document. Writing only happens in
-  the *Add document* menu of the panel.
+  the panel: the *Add document* menu and the *Chunks* tab.
 - The API key needs the `retrieve` capability on the service side, `ask`
-  additionally needs `chat`, and uploading needs `ingest`.
+  additionally needs `chat`, and uploading and the chunk corrections need
+  `ingest`.
 - The credential is read from the configuration, it is not an interactive
   login.
 - Importing a web page is limited by the service's SSRF allow list.

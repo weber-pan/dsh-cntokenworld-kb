@@ -130,7 +130,10 @@ function DocumentSkeletons(props) {
 function PanelModal(props) {
   const { title, onClose, children, footer } = props
   return h('div', { className: 'cwkb-modal-mask', onClick: onClose },
-    h('div', { className: 'cwkb-modal', onClick: event => event.stopPropagation() },
+    h('div', {
+      className: props.className === undefined ? 'cwkb-modal' : `cwkb-modal ${props.className}`,
+      onClick: event => event.stopPropagation(),
+    },
       h('div', { className: 'cwkb-modal-head' },
         h('h3', { className: 'cwkb-modal-title' }, title),
         h('button', {
