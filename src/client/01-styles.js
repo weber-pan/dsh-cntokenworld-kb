@@ -905,16 +905,29 @@ const PANEL_CSS = `
 .cwkb-hit-group-meta { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
 .cwkb-hit-group-body { display: flex; flex-direction: column; gap: 6px; }
 .cwkb-hit-group > .cwkb-panel-button { align-self: flex-start; }
+/* One passage. It sits in its own inset block: a bare passage under a card was
+   three lines of grey text with no edge to them, which read as part of the
+   card rather than as a result. The accent line on the left is the one mark
+   that says "this is a hit"; hover deepens it. */
 .cwkb-hit {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   padding: var(--cwkb-s-2) var(--cwkb-s-3);
-  border-left: 2px solid var(--cwkb-hairline);
+  border-left: 3px solid var(--cwkb-hairline);
+  border-radius: 0 var(--cwkb-r-control) var(--cwkb-r-control) 0;
+  background: var(--cwkb-inset);
   cursor: pointer;
-  transition: border-color var(--cwkb-dur) var(--cwkb-ease);
+  transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
 }
-.cwkb-hit:hover { border-left-color: var(--cwkb-accent-line); }
+.cwkb-hit:hover { border-left-color: var(--cwkb-accent); background: var(--cwkb-accent-soft); }
+/* The chunk number is the anchor of a passage inside its document. */
+.cwkb-hit-chunk {
+  flex: none;
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  font-variant-numeric: tabular-nums;
+}
 /* How a passage was found and how well it matched: two quiet words on the
    right. A badge on every passage was a column of blue boxes, which said
    "vector" eight times and nothing else. */

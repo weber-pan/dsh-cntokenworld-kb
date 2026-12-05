@@ -452,8 +452,13 @@ function SearchTab(props) {
               t('search.groupCount', { count: group.hits.length, score: group.best.toFixed(3) })),
           ),
           h('div', { className: 'cwkb-hit-group-body' },
-            group.hits.map(hit => h('div', { key: hit.id, className: 'cwkb-hit' },
+            group.hits.map((hit, index) => h('div', { key: hit.id, className: 'cwkb-hit' },
               h('div', { className: 'cwkb-hit-head' },
+                // The chunk number anchors the passage in the document: without
+                // it a run of passages read as one undivided text.
+                typeof hit.chunkIndex === 'number' && hit.chunkIndex > 0
+                  ? h('span', { className: 'cwkb-hit-chunk' }, t('search.chunkNo', { index: hit.chunkIndex + 1 }))
+                  : null,
                 h('span', { className: 'cwkb-panel-spacer' }),
                 h('span', { className: 'cwkb-hit-meta' },
                   h('span', { 'data-tone': hit.matchType === 1 ? 'warning' : undefined },
