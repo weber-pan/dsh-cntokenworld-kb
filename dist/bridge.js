@@ -16,6 +16,7 @@ const MAX_JSON_BODY_BYTES = 64 * 1024;
 const MAX_UPLOAD_BYTES = 52 * 1024 * 1024;
 import { clearSessionScope, getSessionScope, setSessionScope } from "./scope.js";
 import { buildKbSettingsPatch, changedKbSettingKeys, readKbSettingsDraft } from "./kb-settings.js";
+import { parseFaqImport } from "./faq.js";
 function parseAuthority(authority) {
     try {
         return new URL(`http://${authority}`);
@@ -182,6 +183,9 @@ function toKnowledgeBaseView(base) {
         imageProcessingConfig: base?.image_processing_config ?? {},
         asrConfig: base?.asr_config ?? {},
         autoTagConfig: base?.auto_tag_config ?? {},
+        // The FAQ configuration of a FAQ base: how the entries are indexed.
+        // The service owns its shape, so it travels through unchanged.
+        faqConfig: base?.faq_config ?? null,
         capabilities: {
             wiki: base?.capabilities?.wiki === true,
             graph: base?.capabilities?.graph === true,
@@ -238,6 +242,33 @@ function optionalConfig(value) {
         return undefined;
     return value;
 }
+/**
+ * Project one FAQ entry the panel sends onto the fields the service reads.
+ *
+ * The service names its fields in snake_case and addresses a tag by its
+ * sequence id. The panel keeps its own names; this is the one place where
+ * the two are put together, so a change of the service's contract touches
+ * one function instead of every caller.
+ * @param {object} entry - the entry the panel sent.
+ * @returns {object} the entry, under the service's names.
+ */
+function toFaqEntryPayload(entry) {
+    const texts = value => (Array.isArray(value) ? value : [])
+        .filter(item => typeof item === 'string')
+        .map(item => item.trim())
+        .filter(item => item !== '');
+    return {
+        standard_question: String(entry?.standardQuestion ?? '').trim(),
+        similar_questions: texts(entry?.similarQuestions),
+        negative_questions: texts(entry?.negativeQuestions),
+        answers: texts(entry?.answers),
+        answer_strategy: entry?.answerStrategy === 'random' ? 'random' : 'all',
+        tag_id: Number(entry?.tagId ?? 0) || 0,
+        tag_name: String(entry?.tagName ?? '').trim(),
+        ...entry?.isEnabled === undefined ? {} : { is_enabled: entry.isEnabled === true },
+        ...entry?.isRecommended === undefined ? {} : { is_recommended: entry.isRecommended === true },
+    };
+}
 /** Project one tag onto the fields the panel shows. */
 function toTagView(tag) {
     // The service names a tag's identifier `id` on some deployments and `slug`
@@ -248,8 +279,13 @@ function toTagView(tag) {
     const knowledgeCount = tag?.knowledge_count ?? tag?.knowledgeCount;
     const chunkCount = tag?.chunk_count ?? tag?.chunkCount;
     const sortOrder = tag?.sort_order ?? tag?.sortOrder;
+    // A tag has two identifiers: a UUID and an auto-incremented sequence id.
+    // The FAQ endpoints address a tag by its sequence id, so the panel needs
+    // both: the UUID to filter the entry list, the number to write a tag.
+    const seqId = tag?.seq_id ?? tag?.seqId ?? tag?.sequence_id;
     return {
         id: String(id ?? ''),
+        seqId: typeof seqId === 'number' ? seqId : Number(seqId ?? 0),
         name: String(tag?.name ?? tag?.tag_name ?? tag?.tagName ?? ''),
         color: String(tag?.color ?? ''),
         sortOrder: typeof sortOrder === 'number' ? sortOrder : 0,
@@ -1105,6 +1141,299 @@ export function makeBridgeRoutes(getClient, connection) {
                 return failure(error);
             }
         },
+        /* -------------------------------------------------------------- *
+         * FAQ knowledge bases
+         *
+         * A FAQ base holds question and answer entries, not documents.
+         * They have their own endpoints on the service, and they carry
+         * their own shapes: an entry is addressed by a number, and a tag
+         * is written by its sequence id.
+         * -------------------------------------------------------------- */
+        /**
+         * One page of the FAQ entries of a knowledge base.
+         */
+        async faqEntries(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const page = positiveInt(request?.page, 1);
+            const pageSize = Math.min(positiveInt(request?.pageSize, 20), 200);
+            const keyword = optionalText(request?.keyword);
+            const searchField = optionalText(request?.searchField);
+            const sortOrder = optionalText(request?.sortOrder);
+            const tagIds = Array.isArray(request?.tagIds) ? request.tagIds.filter(id => typeof id === 'string' && id !== '') : [];
+            // An omitted filter means "every entry"; an explicit false means
+            // "the disabled ones only". The two are different and the panel
+            // needs to be able to say either.
+            const isEnabled = typeof request?.isEnabled === 'boolean' ? request.isEnabled : undefined;
+            try {
+                const client = getClient();
+                const result = await client.listFaqEntries({
+                    knowledgeBaseId,
+                    page,
+                    pageSize,
+                    ...keyword === undefined ? {} : { keyword },
+                    ...searchField === undefined ? {} : { searchField },
+                    ...sortOrder === undefined ? {} : { sortOrder },
+                    ...isEnabled === undefined ? {} : { isEnabled },
+                    ...tagIds.length === 0 ? {} : { tagIds: tagIds.join(',') },
+                });
+                return { ok: true, value: result };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * One FAQ entry, read in full.
+         */
+        async faqEntry(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const entryId = positiveInt(request?.entryId, 0);
+            if (entryId <= 0)
+                return { ok: false, error: 'entryId is required' };
+            try {
+                const client = getClient();
+                const entry = await client.getFaqEntry({ knowledgeBaseId, entryId });
+                return { ok: true, value: { entry } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Add one FAQ entry.
+         */
+        async faqEntryCreate(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const entry = toFaqEntryPayload(request?.entry);
+            if (entry.standard_question === '')
+                return { ok: false, error: 'standardQuestion is required' };
+            try {
+                const client = getClient();
+                const created = await client.createFaqEntry({ knowledgeBaseId, entry });
+                return { ok: true, value: { entry: created } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Replace one FAQ entry. The service keeps only what the request
+         * names, so the panel sends every field of the entry it read.
+         */
+        async faqEntryUpdate(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const entryId = positiveInt(request?.entryId, 0);
+            if (entryId <= 0)
+                return { ok: false, error: 'entryId is required' };
+            const entry = toFaqEntryPayload(request?.entry);
+            if (entry.standard_question === '')
+                return { ok: false, error: 'standardQuestion is required' };
+            try {
+                const client = getClient();
+                const changed = await client.updateFaqEntry({ knowledgeBaseId, entryId, entry });
+                return { ok: true, value: { entry: changed } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Remove FAQ entries. The service takes up to twenty ids per call.
+         */
+        async faqEntriesDelete(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const entryIds = Array.isArray(request?.entryIds)
+                ? request.entryIds.map(id => positiveInt(id, 0)).filter(id => id > 0)
+                : [];
+            if (entryIds.length === 0)
+                return { ok: false, error: 'entryIds is required' };
+            try {
+                const client = getClient();
+                const removed = [];
+                const failures = [];
+                // The service refuses more than twenty ids in one call, so a
+                // larger selection is sent in batches and every failure is
+                // reported instead of the first one ending the request.
+                for (let index = 0; index < entryIds.length; index += 20) {
+                    const batch = entryIds.slice(index, index + 20);
+                    try {
+                        await client.deleteFaqEntries({ knowledgeBaseId, entryIds: batch });
+                        removed.push(...batch);
+                    }
+                    catch (error) {
+                        failures.push({ ids: batch, reason: error?.message ?? String(error) });
+                    }
+                }
+                return {
+                    ok: failures.length === 0,
+                    value: { removed, failures },
+                    ...failures.length === 0 ? {} : { error: failures.map(item => item.reason).join('; ') },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Add phrasings to an entry and keep everything else.
+         */
+        async faqSimilarQuestions(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const entryId = positiveInt(request?.entryId, 0);
+            if (entryId <= 0)
+                return { ok: false, error: 'entryId is required' };
+            const similarQuestions = Array.isArray(request?.similarQuestions)
+                ? request.similarQuestions.filter(text => typeof text === 'string' && text.trim() !== '').map(text => text.trim())
+                : [];
+            if (similarQuestions.length === 0)
+                return { ok: false, error: 'similarQuestions is required' };
+            try {
+                const client = getClient();
+                const entry = await client.addFaqSimilarQuestions({ knowledgeBaseId, entryId, similarQuestions });
+                return { ok: true, value: { entry } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Change the state of several entries at once.
+         */
+        async faqEntriesFields(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const entryIds = Array.isArray(request?.entryIds)
+                ? request.entryIds.map(id => positiveInt(id, 0)).filter(id => id > 0)
+                : [];
+            if (entryIds.length === 0)
+                return { ok: false, error: 'entryIds is required' };
+            const isEnabled = typeof request?.isEnabled === 'boolean' ? request.isEnabled : undefined;
+            const isRecommended = typeof request?.isRecommended === 'boolean' ? request.isRecommended : undefined;
+            const tagId = typeof request?.tagId === 'number' ? request.tagId : undefined;
+            if (isEnabled === undefined && isRecommended === undefined && tagId === undefined)
+                return { ok: false, error: 'at least one field is required' };
+            const change = {
+                ...isEnabled === undefined ? {} : { is_enabled: isEnabled },
+                ...isRecommended === undefined ? {} : { is_recommended: isRecommended },
+                ...tagId === undefined ? {} : { tag_id: tagId },
+            };
+            try {
+                const client = getClient();
+                // The service takes at most twenty entries per call and
+                // refuses the same entry twice, so the selection is cut into
+                // batches of twenty.
+                const byId = {};
+                for (const id of entryIds)
+                    byId[String(id)] = { ...change };
+                const touched = [];
+                const failures = [];
+                for (let index = 0; index < entryIds.length; index += 20) {
+                    const batch = entryIds.slice(index, index + 20);
+                    const payload = {};
+                    for (const id of batch)
+                        payload[String(id)] = { ...change };
+                    try {
+                        await client.updateFaqEntryFieldsBatch({ knowledgeBaseId, byId: payload });
+                        touched.push(...batch);
+                    }
+                    catch (error) {
+                        failures.push({ ids: batch, reason: error?.message ?? String(error) });
+                    }
+                }
+                return {
+                    ok: failures.length === 0,
+                    value: { touched, failures },
+                    ...failures.length === 0 ? {} : { error: failures.map(item => item.reason).join('; ') },
+                };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Move several entries to a tag, or off every tag.
+         */
+        async faqEntriesTags(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const updates = request?.updates && typeof request.updates === 'object' && !Array.isArray(request.updates) ? request.updates : {};
+            const entries = Object.entries(updates).map(([id, tagId]) => ({ id: positiveInt(id, 0), tagId: tagId === null ? null : positiveInt(tagId, 0) }));
+            if (entries.length === 0)
+                return { ok: false, error: 'updates is required' };
+            try {
+                const client = getClient();
+                // The service reads a null tag as "no tag", so an entry that
+                // loses its tag is sent that way rather than left out.
+                const payload = {};
+                for (const item of entries)
+                    payload[String(item.id)] = item.tagId === null ? null : item.tagId;
+                await client.updateFaqEntryTagBatch({ knowledgeBaseId, updates: payload });
+                return { ok: true, value: { updated: entries.map(item => item.id) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * How far an import has come, and what it could not import.
+         */
+        async faqImportProgress(request) {
+            const taskId = typeof request?.taskId === 'string' ? request.taskId.trim() : '';
+            if (taskId === '')
+                return { ok: false, error: 'taskId is required' };
+            try {
+                const client = getClient();
+                const progress = await client.getFaqImportProgress(taskId);
+                return { ok: true, value: { progress } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
+         * Ask a question of a FAQ knowledge base.
+         */
+        async faqSearch(request) {
+            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+            if (knowledgeBaseId === '')
+                return { ok: false, error: 'knowledgeBaseId is required' };
+            const queryText = optionalText(request?.queryText);
+            if (queryText === undefined)
+                return { ok: false, error: 'queryText is required' };
+            const vectorThreshold = typeof request?.vectorThreshold === 'number' && Number.isFinite(request.vectorThreshold)
+                ? request.vectorThreshold
+                : undefined;
+            const matchCount = typeof request?.matchCount === 'number' && Number.isFinite(request.matchCount)
+                ? Math.min(Math.max(Math.round(request.matchCount), 1), 200)
+                : undefined;
+            try {
+                const client = getClient();
+                const entries = await client.searchFaq({
+                    knowledgeBaseId,
+                    queryText,
+                    ...vectorThreshold === undefined ? {} : { vectorThreshold },
+                    ...matchCount === undefined ? {} : { matchCount },
+                });
+                return { ok: true, value: { entries } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
         /** Create a knowledge base. */
         async knowledgeBaseCreate(request) {
             const name = optionalText(request?.name);
@@ -1113,6 +1442,12 @@ export function makeBridgeRoutes(getClient, connection) {
             const description = optionalText(request?.description);
             const embeddingModelId = optionalText(request?.embeddingModelId);
             const summaryModelId = optionalText(request?.summaryModelId);
+            // The type decides what the base holds: a document base holds
+            // files, a FAQ base holds question and answer entries. The FAQ
+            // configuration travels with it, because the service drops the
+            // configuration of any other type.
+            const type = request?.type === 'faq' ? 'faq' : request?.type === 'wiki' ? 'wiki' : 'document';
+            const faqConfig = optionalConfig(request?.faqConfig);
             try {
                 const client = getClient();
                 const base = await client.createKnowledgeBase({
@@ -1120,6 +1455,8 @@ export function makeBridgeRoutes(getClient, connection) {
                     ...description === undefined ? {} : { description },
                     ...embeddingModelId === undefined ? {} : { embeddingModelId },
                     ...summaryModelId === undefined ? {} : { summaryModelId },
+                    ...type === 'document' ? {} : { type },
+                    ...type === 'faq' && faqConfig !== undefined ? { faqConfig } : {},
                 });
                 return { ok: true, value: { base: toKnowledgeBaseView(base) } };
             }
@@ -1535,6 +1872,16 @@ export function makeBridgeRoutes(getClient, connection) {
         jsonRoute('tag-delete', handlers.tagDelete),
         jsonRoute('folders', handlers.folders),
         jsonRoute('hybrid-search', handlers.hybridSearch),
+        jsonRoute('faq-entries', handlers.faqEntries),
+        jsonRoute('faq-entry', handlers.faqEntry),
+        jsonRoute('faq-entry-create', handlers.faqEntryCreate),
+        jsonRoute('faq-entry-update', handlers.faqEntryUpdate),
+        jsonRoute('faq-entries-delete', handlers.faqEntriesDelete),
+        jsonRoute('faq-similar-questions', handlers.faqSimilarQuestions),
+        jsonRoute('faq-entries-fields', handlers.faqEntriesFields),
+        jsonRoute('faq-entries-tags', handlers.faqEntriesTags),
+        jsonRoute('faq-import-progress', handlers.faqImportProgress),
+        jsonRoute('faq-search', handlers.faqSearch),
         jsonRoute('knowledge-base-create', handlers.knowledgeBaseCreate),
         jsonRoute('knowledge-base-update', handlers.knowledgeBaseUpdate),
         jsonRoute('knowledge-base-settings', handlers.knowledgeBaseSettings),
@@ -1591,6 +1938,103 @@ export function makeBridgeRoutes(getClient, connection) {
                         headers['content-disposition'] = `attachment; filename*=utf-8''${encodeURIComponent(archive.fileName)}`;
                     res.writeHead(200, headers);
                     res.end(Buffer.from(archive.bytes));
+                }
+                catch (error) {
+                    writeJson(res, 200, failure(error));
+                }
+            },
+        },
+        {
+            // The FAQ entries of an import file. The file travels as the raw
+            // request body and the name as a header, so the host reads it
+            // and forwards it without a multipart parser in the browser.
+            //
+            // The file is read here rather than in the browser because the
+            // import is a bulk operation: a hundred entries do not fit in a
+            // JSON body of the size the other bridge routes accept, and the
+            // file is the unit the person picked anyway.
+            kind: 'exact',
+            path: `${BRIDGE_PREFIX}/faq-entries-import`,
+            handler: async (req, res) => {
+                if (!guard(req, res))
+                    return;
+                const knowledgeBaseId = readHeader(req, 'x-cwkb-kb');
+                const fileName = readHeader(req, 'x-cwkb-name');
+                const mode = readHeader(req, 'x-cwkb-mode') === 'replace' ? 'replace' : 'append';
+                if (knowledgeBaseId === '') {
+                    writeJson(res, 400, { ok: false, error: 'knowledgeBaseId is required' });
+                    return;
+                }
+                const { bytes, tooLarge } = await readBinaryBody(req);
+                if (tooLarge) {
+                    writeJson(res, 400, { ok: false, error: 'the import file is larger than 50 MB' });
+                    return;
+                }
+                try {
+                    const parsed = parseFaqImport(bytes, fileName);
+                    if (parsed.entries.length === 0) {
+                        writeJson(res, 200, {
+                            ok: false,
+                            error: parsed.problems[0] ?? 'the file holds no entries',
+                            problems: parsed.problems,
+                        });
+                        return;
+                    }
+                    const client = getClient();
+                    const result = await client.importFaqEntries({
+                        knowledgeBaseId,
+                        entries: parsed.entries,
+                        mode,
+                    });
+                    writeJson(res, 200, {
+                        ok: true,
+                        value: {
+                            taskId: result.taskId,
+                            total: parsed.entries.length,
+                            format: parsed.format,
+                            problems: parsed.problems,
+                        },
+                    });
+                }
+                catch (error) {
+                    writeJson(res, 200, failure(error));
+                }
+            },
+        },
+        {
+            // The FAQ entries of a knowledge base as a file. The browser
+            // cannot authenticate against the service, so the host streams
+            // the export with the saved credential and passes the file name
+            // on.
+            kind: 'exact',
+            path: `${BRIDGE_PREFIX}/faq-entries-export`,
+            handler: async (req, res) => {
+                if (!guard(req, res))
+                    return;
+                const body = await readJsonBody(req);
+                if (body === undefined) {
+                    writeJson(res, 400, { ok: false, error: 'malformed JSON body' });
+                    return;
+                }
+                const knowledgeBaseId = typeof body?.knowledgeBaseId === 'string' ? body.knowledgeBaseId.trim() : '';
+                if (knowledgeBaseId === '') {
+                    writeJson(res, 400, { ok: false, error: 'knowledgeBaseId is required' });
+                    return;
+                }
+                const format = body?.format === 'json' ? 'json' : 'csv';
+                try {
+                    const client = getClient();
+                    const file = await client.exportFaqEntries({ knowledgeBaseId, format });
+                    const headers = {
+                        'content-type': file.contentType,
+                        'content-length': String(file.bytes.byteLength),
+                        'cache-control': 'private, no-store',
+                        'referrer-policy': 'no-referrer',
+                    };
+                    if (file.fileName !== '')
+                        headers['content-disposition'] = `attachment; filename*=utf-8''${encodeURIComponent(file.fileName)}`;
+                    res.writeHead(200, headers);
+                    res.end(Buffer.from(file.bytes));
                 }
                 catch (error) {
                     writeJson(res, 200, failure(error));
