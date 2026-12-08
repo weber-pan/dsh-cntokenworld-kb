@@ -485,8 +485,6 @@ window.__ModuleLoader__.load({
         'kb.type.documentHint': '存放文件，按文档解析与检索',
         'kb.type.faq': '问答型',
         'kb.type.faqHint': '存放问答条目，用问答条目接口读写',
-        'kb.type.wiki': 'Wiki 知识库',
-        'kb.type.wikiHint': '由 LLM 自动生成互相关联的 Wiki 知识页面，构建结构化知识体系',
         'kb.faqIndexMode': '索引内容',
         'kb.faqIndexMode.question_answer': '问题与答案',
         'kb.faqIndexMode.question_only': '仅问题',
@@ -1262,8 +1260,6 @@ window.__ModuleLoader__.load({
         'kb.type.documentHint': 'Holds files, parsed and retrieved as documents',
         'kb.type.faq': 'Q&A',
         'kb.type.faqHint': 'Holds question and answer entries, read and written as entries',
-        'kb.type.wiki': 'Wiki knowledge base',
-        'kb.type.wikiHint': 'The LLM builds interlinked wiki pages from the documents, forming a structured knowledge system',
         'kb.faqIndexMode': 'Indexed text',
         'kb.faqIndexMode.question_answer': 'Question and answer',
         'kb.faqIndexMode.question_only': 'Question only',
@@ -10548,12 +10544,11 @@ window.__ModuleLoader__.load({
      * The type of a knowledge base and the configuration that belongs to it.
      *
      * A document base holds files; a FAQ base holds question and answer
-     * entries; a wiki base lets the service build interlinked wiki pages from
-     * the documents. They are not the same base with a different name: they
-     * are read and written through different endpoints, so the choice belongs
-     * where the base is created.
+     * entries. Wiki generation is NOT a type — it is an indexing pipeline
+     * (IndexingStrategy.WikiEnabled) that can be toggled independently on
+     * any document base, so it lives in the settings panel, not here.
      */
-    const KB_TYPES = ['document', 'faq', 'wiki']
+    const KB_TYPES = ['document', 'faq']
     
     /** The index modes of a FAQ base: which text is turned into a vector. */
     const FAQ_INDEX_MODES = ['question_answer', 'question_only']
@@ -10562,7 +10557,7 @@ window.__ModuleLoader__.load({
     const FAQ_QUESTION_INDEX_MODES = ['combined', 'separate']
     
     /** The icon that introduces each knowledge base type. */
-    const KB_TYPE_ICONS = { document: 'fileText', faq: 'message', wiki: 'book' }
+    const KB_TYPE_ICONS = { document: 'fileText', faq: 'message' }
     
     /**
      * The type picker of the create dialog, with the configuration that the

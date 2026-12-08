@@ -700,7 +700,7 @@ export class CntokenWorldClient {    config;
     async createKnowledgeBase(input, signal) {
         const embeddingModelId = optionalText(input.embeddingModelId);
         const summaryModelId = optionalText(input.summaryModelId);
-        const type = input.type === 'faq' ? 'faq' : input.type === 'wiki' ? 'wiki' : 'document';
+        const type = input.type === 'faq' ? 'faq' : 'document';
         const faqConfig = input.faqConfig;
         const envelope = await this.fetchJson('/knowledge-bases', {
             method: 'POST',

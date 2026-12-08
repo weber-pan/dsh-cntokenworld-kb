@@ -1714,7 +1714,7 @@ export function makeBridgeRoutes(getClient, connection) {
             // files, a FAQ base holds question and answer entries. The FAQ
             // configuration travels with it, because the service drops the
             // configuration of any other type.
-            const type = request?.type === 'faq' ? 'faq' : request?.type === 'wiki' ? 'wiki' : 'document';
+            const type = request?.type === 'faq' ? 'faq' : 'document';
             const faqConfig = optionalConfig(request?.faqConfig);
             try {
                 const client = getClient();

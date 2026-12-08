@@ -221,12 +221,11 @@ const FAQ_MATCH_COUNTS = [5, 10, 20]
  * The type of a knowledge base and the configuration that belongs to it.
  *
  * A document base holds files; a FAQ base holds question and answer
- * entries; a wiki base lets the service build interlinked wiki pages from
- * the documents. They are not the same base with a different name: they
- * are read and written through different endpoints, so the choice belongs
- * where the base is created.
+ * entries. Wiki generation is NOT a type — it is an indexing pipeline
+ * (IndexingStrategy.WikiEnabled) that can be toggled independently on
+ * any document base, so it lives in the settings panel, not here.
  */
-const KB_TYPES = ['document', 'faq', 'wiki']
+const KB_TYPES = ['document', 'faq']
 
 /** The index modes of a FAQ base: which text is turned into a vector. */
 const FAQ_INDEX_MODES = ['question_answer', 'question_only']
@@ -235,7 +234,7 @@ const FAQ_INDEX_MODES = ['question_answer', 'question_only']
 const FAQ_QUESTION_INDEX_MODES = ['combined', 'separate']
 
 /** The icon that introduces each knowledge base type. */
-const KB_TYPE_ICONS = { document: 'fileText', faq: 'message', wiki: 'book' }
+const KB_TYPE_ICONS = { document: 'fileText', faq: 'message' }
 
 /**
  * The type picker of the create dialog, with the configuration that the
