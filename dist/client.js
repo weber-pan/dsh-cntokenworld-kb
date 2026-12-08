@@ -602,6 +602,8 @@ export class CntokenWorldClient {    config;
         form.append('file', new Blob([bytes], { type: input.contentType || 'application/octet-stream' }), input.fileName || 'document');
         if (typeof input.displayName === 'string' && input.displayName !== '')
             form.append('fileName', input.displayName);
+        if (input.processConfig !== undefined && input.processConfig !== null)
+            form.append('process_config', JSON.stringify(input.processConfig));
         let response;
         try {
             response = await fetch(url, {

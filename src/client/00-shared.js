@@ -1728,6 +1728,8 @@ async function bridgeUploadFile(file, options) {
   }
   if (typeof options.displayName === 'string' && options.displayName !== '')
     headers['x-cwkb-display'] = encodeURIComponent(options.displayName)
+  if (options.processConfig !== null && options.processConfig !== undefined)
+    headers['x-cwkb-process'] = encodeURIComponent(JSON.stringify(options.processConfig))
   const response = await fetch(new URL(`${BRIDGE_PATH}/upload-file`, document.baseURI).toString(), {
     method: 'POST',
     headers,

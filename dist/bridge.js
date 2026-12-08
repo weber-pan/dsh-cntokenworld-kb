@@ -1052,6 +1052,7 @@ export function makeBridgeRoutes(getClient, connection) {
             const fileName = readHeader(request, 'x-cwkb-name');
             const contentType = readHeader(request, 'x-cwkb-type');
             const displayName = readHeader(request, 'x-cwkb-display');
+            const processConfigHeader = readHeader(request, 'x-cwkb-process');
             if (knowledgeBaseId === '')
                 return { ok: false, error: 'knowledgeBaseId is required' };
             if (fileName === '')
@@ -1061,6 +1062,15 @@ export function makeBridgeRoutes(getClient, connection) {
                 return { ok: false, error: 'the file is larger than the 50 MB limit of the service' };
             if (bytes === null || bytes.length === 0)
                 return { ok: false, error: 'the uploaded file is empty' };
+            let processConfig;
+            if (processConfigHeader !== '') {
+                try {
+                    processConfig = JSON.parse(decodeURIComponent(processConfigHeader));
+                }
+                catch {
+                    return { ok: false, error: 'x-cwkb-process header is not valid JSON' };
+                }
+            }
             try {
                 const client = getClient();
                 const document = await client.uploadDocument({
@@ -1069,6 +1079,7 @@ export function makeBridgeRoutes(getClient, connection) {
                     bytes: new Uint8Array(bytes),
                     contentType: contentType === '' ? 'application/octet-stream' : contentType,
                     ...displayName === '' ? {} : { displayName },
+                    ...processConfig === undefined ? {} : { processConfig },
                 });
                 return { ok: true, value: { document: toDocumentView(document) } };
             }

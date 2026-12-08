@@ -2015,6 +2015,8 @@ window.__ModuleLoader__.load({
       }
       if (typeof options.displayName === 'string' && options.displayName !== '')
         headers['x-cwkb-display'] = encodeURIComponent(options.displayName)
+      if (options.processConfig !== null && options.processConfig !== undefined)
+        headers['x-cwkb-process'] = encodeURIComponent(JSON.stringify(options.processConfig))
       const response = await fetch(new URL(`${BRIDGE_PATH}/upload-file`, document.baseURI).toString(), {
         method: 'POST',
         headers,
@@ -5207,9 +5209,10 @@ window.__ModuleLoader__.load({
       }
     
       /**
-       * The parsing settings the user changed in the upload dialog. Every section
-       * carries the knowledge base's own values, so a field nobody touched is
-       * never overwritten.
+       * The parsing settings the user changed in the upload dialog. Only the
+       * chunking knobs are knowledge-base-level settings; every other checkbox
+       * (summary, question generation, OCR, ASR) becomes a per-upload override
+       * that rides along with the file, not a PATCH to the knowledge base.
        * @returns {object|null} the payload of the knowledge base update.
        */
       const changedUploadConfig = () => {
@@ -5223,32 +5226,43 @@ window.__ModuleLoader__.load({
           chunking.chunk_overlap = Number(values.chunkOverlap)
         if (Object.keys(chunking).length > 0)
           payload.chunkingConfig = { ...(base?.chunkingConfig ?? {}), ...chunking }
+        return Object.keys(payload).length > 0 ? payload : null
+      }
+    
+      /**
+       * Build the per-upload process_config overrides from the upload dialog
+       * checkboxes. These ride along with each file as a JSON form field, so
+       * they never touch the knowledge base configuration.
+       * @returns {object|null} the process_config overrides, or null if none.
+       */
+      const uploadProcessConfig = () => {
+        const values = uploadConfig.values ?? {}
+        const dirty = uploadConfig.dirty ?? {}
+        const config = {}
         if (dirty.extract === true)
-          payload.extractConfig = { ...(base?.extractConfig ?? {}), enabled: values.extract === true }
-        const question = {}
-        if (dirty.question === true)
-          question.enabled = values.question === true
-        if (dirty.questionCount === true)
-          question.question_count = Number(values.questionCount)
-        if (Object.keys(question).length > 0)
-          payload.questionGenerationConfig = { ...(base?.questionGenerationConfig ?? {}), ...question }
+          config.summary_enabled = values.extract === true
+        if (dirty.question === true) {
+          config.question_generation_config = { enabled: values.question === true }
+          if (dirty.questionCount === true)
+            config.question_generation_config.question_count = Number(values.questionCount)
+        }
+        else if (dirty.questionCount === true) {
+          config.question_generation_config = { question_count: Number(values.questionCount) }
+        }
         if (dirty.ocr === true) {
           const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
           const actions = Array.isArray(ocr.on) ? ocr.on : []
-          payload.imageProcessingConfig = {
+          config.image_processing_config = {
             ...(base?.imageProcessingConfig ?? {}),
             image_actions: {
               ...(base?.imageProcessingConfig?.image_actions ?? {}),
-              ocr: {
-                ...ocr,
-                on: values.ocr === true ? (actions.length > 0 ? actions : ['basic']) : [],
-              },
+              ocr: { ...ocr, on: values.ocr === true ? (actions.length > 0 ? actions : ['basic']) : [] },
             },
           }
         }
         if (dirty.asr === true)
-          payload.asrConfig = { ...(base?.asrConfig ?? {}), enabled: values.asr === true }
-        return Object.keys(payload).length > 0 ? payload : null
+          config.asr_config = { ...(base?.asrConfig ?? {}), enabled: values.asr === true }
+        return Object.keys(config).length > 0 ? config : null
       }
     
       /**
@@ -5312,9 +5326,10 @@ window.__ModuleLoader__.load({
        * @param {Array} entries - the files of the upload dialog.
        * @param {boolean} asFolder - whether the folder path is kept.
        * @param {string[]} tagIds - the tags to attach to the new documents.
+       * @param {object|null} processConfig - per-upload processing overrides.
        * @returns {Promise<void>} resolves when every file was sent.
        */
-      const uploadFiles = async (entries, asFolder, tagIds = []) => {
+      const uploadFiles = async (entries, asFolder, tagIds = [], processConfig = null) => {
         const list = Array.from(entries ?? [])
         if (list.length === 0)
           return
@@ -5346,6 +5361,7 @@ window.__ModuleLoader__.load({
             const value = await bridgeUploadFile(file, {
               knowledgeBaseId: base.id,
               displayName: entry.relativePath ?? undefined,
+              processConfig,
             })
             const document = value?.document ?? value ?? {}
             if (document.id)
@@ -5443,7 +5459,8 @@ window.__ModuleLoader__.load({
             warning = t('docs.uploadConfigFailed', { reason: failure?.message ?? String(failure) })
           }
         }
-        await uploadFiles(files, folder, chosen)
+        const processConfig = uploadProcessConfig()
+        await uploadFiles(files, folder, chosen, processConfig)
         if (warning !== '')
           setUploadErrors(current => current.concat(warning))
       }
