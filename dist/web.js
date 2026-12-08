@@ -282,7 +282,7 @@ window.__ModuleLoader__.load({
     }
     
     /* ---- kb-settings-schema (generated from dist/kb-settings.js) ---- */
-    const KB_SETTING_UI_SCHEMA = {"groups":[{"key":"parsing","titleKey":"kbSettings.group.parsing","descKey":"kbSettings.group.parsingDesc"},{"key":"models","titleKey":"kbSettings.group.models","descKey":"kbSettings.group.modelsDesc"},{"key":"indexing","titleKey":"kbSettings.group.indexing","descKey":"kbSettings.group.indexingDesc"},{"key":"storage","titleKey":"kbSettings.group.storage","descKey":"kbSettings.group.storageDesc"},{"key":"advanced","titleKey":"kbSettings.group.advanced","descKey":"kbSettings.group.advancedDesc"}],"fields":[{"key":"strategy","group":"parsing","type":"enum","values":["auto","heading","heuristic","recursive","legacy"],"valuePrefix":"kbSettings.value.strategy","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.strategy","hintKey":"kbSettings.field.strategyHint"},{"key":"chunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":100,"max":10000,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.chunkSize","hintKey":"kbSettings.field.chunkSizeHint"},{"key":"chunkOverlap","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":0,"max":5000,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.chunkOverlap","hintKey":"kbSettings.field.chunkOverlapHint"},{"key":"separators","group":"parsing","type":"strings","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.separators","hintKey":"kbSettings.field.separatorsHint"},{"key":"enableParentChild","group":"parsing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.enableParentChild","hintKey":"kbSettings.field.enableParentChildHint"},{"key":"parentChunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":1,"max":20000,"dependsOn":"enableParentChild","readOnly":false,"labelKey":"kbSettings.field.parentChunkSize","hintKey":"kbSettings.field.parentChunkSizeHint"},{"key":"childChunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":1,"max":10000,"dependsOn":"enableParentChild","readOnly":false,"labelKey":"kbSettings.field.childChunkSize","hintKey":"kbSettings.field.childChunkSizeHint"},{"key":"parserEngineRules","group":"parsing","type":"parserRules","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.parserEngineRules","hintKey":"kbSettings.field.parserEngineRulesHint"},{"key":"vectorEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.vectorEnabled","hintKey":"kbSettings.field.vectorEnabledHint"},{"key":"keywordEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.keywordEnabled","hintKey":"kbSettings.field.keywordEnabledHint"},{"key":"wikiEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.wikiEnabled","hintKey":"kbSettings.field.wikiEnabledHint"},{"key":"graphEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.graphEnabled","hintKey":"kbSettings.field.graphEnabledHint"},{"key":"autoGenerate","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.autoGenerate","hintKey":"kbSettings.field.autoGenerateHint"},{"key":"extractionGranularity","group":"indexing","type":"enum","values":["focused","standard","exhaustive"],"valuePrefix":"kbSettings.value.granularity","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.extractionGranularity","hintKey":"kbSettings.field.extractionGranularityHint"},{"key":"wikiSynthesisModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.wikiSynthesisModelId","hintKey":"kbSettings.field.wikiSynthesisModelIdHint"},{"key":"questionModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.questionModelId","hintKey":"kbSettings.field.questionModelIdHint"},{"key":"autoTagModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.autoTagModelId","hintKey":"kbSettings.field.autoTagModelIdHint"},{"key":"profileModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.profileModelId","hintKey":"kbSettings.field.profileModelIdHint"},{"key":"embeddingModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"embedding","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.embeddingModelId","hintKey":"kbSettings.field.embeddingModelIdHint"},{"key":"summaryModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.summaryModelId","hintKey":"kbSettings.field.summaryModelIdHint"},{"key":"storageBackendId","group":"storage","type":"storageBackend","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.storageBackendId","hintKey":"kbSettings.field.storageBackendIdHint"},{"key":"vectorStoreId","group":"storage","type":"vectorStore","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":true,"labelKey":"kbSettings.field.vectorStoreId","hintKey":"kbSettings.field.vectorStoreIdHint"}]}
+    const KB_SETTING_UI_SCHEMA = {"groups":[{"key":"parsing","titleKey":"kbSettings.group.parsing","descKey":"kbSettings.group.parsingDesc"},{"key":"models","titleKey":"kbSettings.group.models","descKey":"kbSettings.group.modelsDesc"},{"key":"indexing","titleKey":"kbSettings.group.indexing","descKey":"kbSettings.group.indexingDesc"},{"key":"storage","titleKey":"kbSettings.group.storage","descKey":"kbSettings.group.storageDesc"},{"key":"advanced","titleKey":"kbSettings.group.advanced","descKey":"kbSettings.group.advancedDesc"}],"fields":[{"key":"strategy","group":"parsing","type":"enum","values":["auto","heading","heuristic","recursive","legacy"],"valuePrefix":"kbSettings.value.strategy","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.strategy","hintKey":"kbSettings.field.strategyHint"},{"key":"chunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":100,"max":10000,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.chunkSize","hintKey":"kbSettings.field.chunkSizeHint"},{"key":"chunkOverlap","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":0,"max":5000,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.chunkOverlap","hintKey":"kbSettings.field.chunkOverlapHint"},{"key":"separators","group":"parsing","type":"strings","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.separators","hintKey":"kbSettings.field.separatorsHint"},{"key":"enableParentChild","group":"parsing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.enableParentChild","hintKey":"kbSettings.field.enableParentChildHint"},{"key":"parentChunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":1,"max":20000,"dependsOn":"enableParentChild","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.parentChunkSize","hintKey":"kbSettings.field.parentChunkSizeHint"},{"key":"childChunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":1,"max":10000,"dependsOn":"enableParentChild","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.childChunkSize","hintKey":"kbSettings.field.childChunkSizeHint"},{"key":"parserEngineRules","group":"parsing","type":"parserRules","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.parserEngineRules","hintKey":"kbSettings.field.parserEngineRulesHint"},{"key":"vectorEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.vectorEnabled","hintKey":"kbSettings.field.vectorEnabledHint"},{"key":"keywordEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.keywordEnabled","hintKey":"kbSettings.field.keywordEnabledHint"},{"key":"wikiEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.wikiEnabled","hintKey":"kbSettings.field.wikiEnabledHint"},{"key":"graphEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.graphEnabled","hintKey":"kbSettings.field.graphEnabledHint"},{"key":"autoGenerate","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.autoGenerate","hintKey":"kbSettings.field.autoGenerateHint"},{"key":"extractionGranularity","group":"indexing","type":"enum","values":["focused","standard","exhaustive"],"valuePrefix":"kbSettings.value.granularity","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.extractionGranularity","hintKey":"kbSettings.field.extractionGranularityHint"},{"key":"wikiSynthesisModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.wikiSynthesisModelId","hintKey":"kbSettings.field.wikiSynthesisModelIdHint"},{"key":"questionModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.questionModelId","hintKey":"kbSettings.field.questionModelIdHint"},{"key":"autoTagModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.autoTagModelId","hintKey":"kbSettings.field.autoTagModelIdHint"},{"key":"profileModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.profileModelId","hintKey":"kbSettings.field.profileModelIdHint"},{"key":"embeddingModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"embedding","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.embeddingModelId","hintKey":"kbSettings.field.embeddingModelIdHint"},{"key":"summaryModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.summaryModelId","hintKey":"kbSettings.field.summaryModelIdHint"},{"key":"storageBackendId","group":"storage","type":"storageBackend","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.storageBackendId","hintKey":"kbSettings.field.storageBackendIdHint"},{"key":"vectorStoreId","group":"storage","type":"vectorStore","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":true,"advanced":false,"labelKey":"kbSettings.field.vectorStoreId","hintKey":"kbSettings.field.vectorStoreIdHint"}]}
     
     /* ---- 00-shared.js ---- */
     /**
@@ -472,6 +472,8 @@ window.__ModuleLoader__.load({
         'kbSettings.advanced.identifier': '标识',
         'kbSettings.advanced.defaultVectorStore': '空间默认向量库',
         'kbSettings.advanced.unbound': '未绑定',
+        'kbSettings.advanced.knobs': '高级分块参数',
+        'kbSettings.advanced.knobsHint': '分块大小、重叠与父子分块已使用调优过的默认值，一般无需调整；仅在检索效果不理想时改动。',
         'kbSettings.advanced.envStore': '环境提供',
         'kbSettings.advanced.userStore': '本空间创建',
         'kbSettings.advanced.sharedStore': '共享知识库',
@@ -1242,6 +1244,8 @@ window.__ModuleLoader__.load({
         'kbSettings.advanced.identifier': 'Identifier',
         'kbSettings.advanced.defaultVectorStore': 'The default store of the workspace',
         'kbSettings.advanced.unbound': 'Not bound',
+        'kbSettings.advanced.knobs': 'Advanced chunking',
+        'kbSettings.advanced.knobsHint': 'The chunk size, overlap and parent-child split already use tuned defaults; change them only when retrieval quality falls short.',
         'kbSettings.advanced.envStore': 'Provided by the environment',
         'kbSettings.advanced.userStore': 'Created in this workspace',
         'kbSettings.advanced.sharedStore': 'Shared knowledge base',
@@ -13481,6 +13485,43 @@ window.__ModuleLoader__.load({
     .cwkb-kbset-control > .cwkb-input,
     .cwkb-kbset-control > .cwkb-select { width: 100%; }
     
+    /* The advanced-knobs disclosure. It is a row of the same grid as the fields
+       above it, so the toggle sits under the last visible field instead of
+       floating between the groups. */
+    .cwkb-kbset-adv {
+      padding: var(--cwkb-s-3) 0;
+      border-top: 1px solid var(--cwkb-hairline);
+    }
+    .cwkb-kbset-adv-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      margin-left: -8px;
+      border: 0;
+      border-radius: var(--cwkb-r-btn);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+    }
+    .cwkb-kbset-adv-toggle:hover { background: var(--cwkb-inset); color: var(--cwkb-text); }
+    .cwkb-kbset-adv-count {
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--cwkb-inset);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      line-height: 18px;
+    }
+    .cwkb-kbset-adv-body {
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--cwkb-s-2);
+    }
+    .cwkb-kbset-adv-body > .cwkb-kbset-hint { margin-bottom: var(--cwkb-s-2); }
+    
     /* The switch. It is the plugin's own primitive, drawn on the host tokens, and
        it is only here because the settings page's switch belongs to that page. */
     .cwkb-kbset-switch {
@@ -13830,6 +13871,15 @@ window.__ModuleLoader__.load({
     
         /** The fields of one group, in the order the contract declares them. */
         const fieldsOf = group => KB_SETTING_UI_SCHEMA.fields.filter(field => field.group === group)
+    
+        // The advanced chunking knobs start collapsed: the service's defaults are
+        // tuned, and a number the user cannot judge is a number that gets set to
+        // the wrong thing. The disclosure carries the changed count so a save is
+        // never hidden behind a closed section.
+        const [advancedOpen, setAdvancedOpen] = useState(false)
+        const advancedFields = KB_SETTING_UI_SCHEMA.fields.filter(field => field.advanced === true)
+        const advancedChangedCount = advancedFields
+            .filter(field => kbSettingChanged(field, draft, baseline)).length
     
         /** How many fields the user changed. */
         const changedCount = KB_SETTING_UI_SCHEMA.fields
@@ -14218,7 +14268,34 @@ window.__ModuleLoader__.load({
                                 h('p', { className: 'cwkb-kbset-group-desc' }, t(group.descKey)),
                             ),
                             h('div', { className: 'cwkb-kbset-group-body' },
-                                fieldsOf(group.key).map(renderField),
+                                fieldsOf(group.key).filter(field => field.advanced !== true).map(renderField),
+                                // The advanced knobs live behind one disclosure per
+                                // group. The hint tells the user the defaults are
+                                // fine; the toggle carries the changed count so a
+                                // change made here is never invisible.
+                                group.key === 'parsing'
+                                    ? h('div', { className: 'cwkb-kbset-adv' },
+                                        h('button', {
+                                            type: 'button',
+                                            className: 'cwkb-kbset-adv-toggle',
+                                            'aria-expanded': advancedOpen,
+                                            onClick: () => setAdvancedOpen(previous => !previous),
+                                        },
+                                        h(Icon, { name: advancedOpen ? 'chevronDown' : 'chevronRight', size: 14 }),
+                                        h('span', null, t('kbSettings.advanced.knobs')),
+                                        advancedChangedCount > 0
+                                            ? h('span', { className: 'cwkb-kbset-adv-count' },
+                                                t('kbSettings.changed', { count: advancedChangedCount }))
+                                            : null,
+                                        ),
+                                        advancedOpen
+                                            ? h('div', { className: 'cwkb-kbset-adv-body' },
+                                                h('p', { className: 'cwkb-kbset-hint' }, t('kbSettings.advanced.knobsHint')),
+                                                advancedFields.map(renderField),
+                                            )
+                                            : null,
+                                    )
+                                    : null,
                             ),
                         )),
                 )

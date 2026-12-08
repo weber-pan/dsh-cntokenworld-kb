@@ -69,6 +69,7 @@ export const KB_SETTING_SECTIONS = [
                 type: 'number',
                 min: 100,
                 max: 10000,
+                advanced: true,
                 serverPath: 'chunk_size',
                 labelKey: 'kbSettings.field.chunkSize',
                 hintKey: 'kbSettings.field.chunkSizeHint',
@@ -79,6 +80,7 @@ export const KB_SETTING_SECTIONS = [
                 type: 'number',
                 min: 0,
                 max: 5000,
+                advanced: true,
                 serverPath: 'chunk_overlap',
                 labelKey: 'kbSettings.field.chunkOverlap',
                 hintKey: 'kbSettings.field.chunkOverlapHint',
@@ -87,6 +89,7 @@ export const KB_SETTING_SECTIONS = [
                 key: 'separators',
                 group: 'parsing',
                 type: 'strings',
+                advanced: true,
                 serverPath: 'separators',
                 labelKey: 'kbSettings.field.separators',
                 hintKey: 'kbSettings.field.separatorsHint',
@@ -95,6 +98,7 @@ export const KB_SETTING_SECTIONS = [
                 key: 'enableParentChild',
                 group: 'parsing',
                 type: 'bool',
+                advanced: true,
                 serverPath: 'enable_parent_child',
                 labelKey: 'kbSettings.field.enableParentChild',
                 hintKey: 'kbSettings.field.enableParentChildHint',
@@ -106,6 +110,7 @@ export const KB_SETTING_SECTIONS = [
                 min: 1,
                 max: 20000,
                 dependsOn: 'enableParentChild',
+                advanced: true,
                 serverPath: 'parent_chunk_size',
                 labelKey: 'kbSettings.field.parentChunkSize',
                 hintKey: 'kbSettings.field.parentChunkSizeHint',
@@ -117,6 +122,7 @@ export const KB_SETTING_SECTIONS = [
                 min: 1,
                 max: 10000,
                 dependsOn: 'enableParentChild',
+                advanced: true,
                 serverPath: 'child_chunk_size',
                 labelKey: 'kbSettings.field.childChunkSize',
                 hintKey: 'kbSettings.field.childChunkSizeHint',
@@ -329,6 +335,12 @@ export const KB_SETTING_UI_SCHEMA = {
         max: field.max ?? 0,
         dependsOn: field.dependsOn ?? '',
         readOnly: field.readOnly === true,
+        // A field the panel shows only once the user asks for the advanced
+        // knobs. The chunking sizes, the separators and the parent-child
+        // split are retrieval-quality parameters with tuned defaults; the
+        // panel keeps them behind one disclosure so the common path shows
+        // decisions, not numbers.
+        advanced: field.advanced === true,
         labelKey: field.labelKey,
         hintKey: field.hintKey ?? '',
     }))),

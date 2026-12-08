@@ -115,6 +115,43 @@ const KB_SETTINGS_CSS = `
 .cwkb-kbset-control > .cwkb-input,
 .cwkb-kbset-control > .cwkb-select { width: 100%; }
 
+/* The advanced-knobs disclosure. It is a row of the same grid as the fields
+   above it, so the toggle sits under the last visible field instead of
+   floating between the groups. */
+.cwkb-kbset-adv {
+  padding: var(--cwkb-s-3) 0;
+  border-top: 1px solid var(--cwkb-hairline);
+}
+.cwkb-kbset-adv-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: var(--cwkb-r-btn);
+  background: transparent;
+  color: var(--cwkb-text-2);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  cursor: pointer;
+}
+.cwkb-kbset-adv-toggle:hover { background: var(--cwkb-inset); color: var(--cwkb-text); }
+.cwkb-kbset-adv-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cwkb-inset);
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  line-height: 18px;
+}
+.cwkb-kbset-adv-body {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--cwkb-s-2);
+}
+.cwkb-kbset-adv-body > .cwkb-kbset-hint { margin-bottom: var(--cwkb-s-2); }
+
 /* The switch. It is the plugin's own primitive, drawn on the host tokens, and
    it is only here because the settings page's switch belongs to that page. */
 .cwkb-kbset-switch {
@@ -464,6 +501,15 @@ function KnowledgeBaseSettingsDialog(props) {
 
     /** The fields of one group, in the order the contract declares them. */
     const fieldsOf = group => KB_SETTING_UI_SCHEMA.fields.filter(field => field.group === group)
+
+    // The advanced chunking knobs start collapsed: the service's defaults are
+    // tuned, and a number the user cannot judge is a number that gets set to
+    // the wrong thing. The disclosure carries the changed count so a save is
+    // never hidden behind a closed section.
+    const [advancedOpen, setAdvancedOpen] = useState(false)
+    const advancedFields = KB_SETTING_UI_SCHEMA.fields.filter(field => field.advanced === true)
+    const advancedChangedCount = advancedFields
+        .filter(field => kbSettingChanged(field, draft, baseline)).length
 
     /** How many fields the user changed. */
     const changedCount = KB_SETTING_UI_SCHEMA.fields
@@ -852,7 +898,34 @@ function KnowledgeBaseSettingsDialog(props) {
                             h('p', { className: 'cwkb-kbset-group-desc' }, t(group.descKey)),
                         ),
                         h('div', { className: 'cwkb-kbset-group-body' },
-                            fieldsOf(group.key).map(renderField),
+                            fieldsOf(group.key).filter(field => field.advanced !== true).map(renderField),
+                            // The advanced knobs live behind one disclosure per
+                            // group. The hint tells the user the defaults are
+                            // fine; the toggle carries the changed count so a
+                            // change made here is never invisible.
+                            group.key === 'parsing'
+                                ? h('div', { className: 'cwkb-kbset-adv' },
+                                    h('button', {
+                                        type: 'button',
+                                        className: 'cwkb-kbset-adv-toggle',
+                                        'aria-expanded': advancedOpen,
+                                        onClick: () => setAdvancedOpen(previous => !previous),
+                                    },
+                                    h(Icon, { name: advancedOpen ? 'chevronDown' : 'chevronRight', size: 14 }),
+                                    h('span', null, t('kbSettings.advanced.knobs')),
+                                    advancedChangedCount > 0
+                                        ? h('span', { className: 'cwkb-kbset-adv-count' },
+                                            t('kbSettings.changed', { count: advancedChangedCount }))
+                                        : null,
+                                    ),
+                                    advancedOpen
+                                        ? h('div', { className: 'cwkb-kbset-adv-body' },
+                                            h('p', { className: 'cwkb-kbset-hint' }, t('kbSettings.advanced.knobsHint')),
+                                            advancedFields.map(renderField),
+                                        )
+                                        : null,
+                                )
+                                : null,
                         ),
                     )),
             )
