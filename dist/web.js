@@ -485,6 +485,8 @@ window.__ModuleLoader__.load({
         'kb.type.documentHint': '存放文件，按文档解析与检索',
         'kb.type.faq': '问答型',
         'kb.type.faqHint': '存放问答条目，用问答条目接口读写',
+        'kb.type.wiki': 'Wiki 知识库',
+        'kb.type.wikiHint': '由 LLM 自动生成互相关联的 Wiki 知识页面，构建结构化知识体系',
         'kb.faqIndexMode': '索引内容',
         'kb.faqIndexMode.question_answer': '问题与答案',
         'kb.faqIndexMode.question_only': '仅问题',
@@ -657,6 +659,9 @@ window.__ModuleLoader__.load({
         'docs.uploadFilesCount': '共 {count} 个文件',
         'docs.uploadConfig': '解析配置',
         'docs.uploadConfigHint': '只有改动过的设置会被保存，其余设置保持知识库当前的值',
+        'docs.uploadConfigIntro': '勾选这次上传要做的处理，不勾选的保持知识库当前设置',
+        'docs.uploadAdvanced': '高级分块参数',
+        'docs.uploadAdvancedHint': '分块大小、重叠与问题生成数量已使用知识库的默认值，一般无需调整；仅在检索效果不理想时改动。',
         'docs.uploadChunkSize': '分块大小',
         'docs.uploadChunkOverlap': '分块重叠',
         'docs.uploadExtract': '文档摘要',
@@ -1257,6 +1262,8 @@ window.__ModuleLoader__.load({
         'kb.type.documentHint': 'Holds files, parsed and retrieved as documents',
         'kb.type.faq': 'Q&A',
         'kb.type.faqHint': 'Holds question and answer entries, read and written as entries',
+        'kb.type.wiki': 'Wiki knowledge base',
+        'kb.type.wikiHint': 'The LLM builds interlinked wiki pages from the documents, forming a structured knowledge system',
         'kb.faqIndexMode': 'Indexed text',
         'kb.faqIndexMode.question_answer': 'Question and answer',
         'kb.faqIndexMode.question_only': 'Question only',
@@ -1429,6 +1436,9 @@ window.__ModuleLoader__.load({
         'docs.uploadFilesCount': '{count} file(s)',
         'docs.uploadConfig': 'Parsing settings',
         'docs.uploadConfigHint': 'Only the settings you change are saved, the others keep the values of the knowledge base',
+        'docs.uploadConfigIntro': 'Tick what this upload should process; what you leave unticked keeps the knowledge base settings',
+        'docs.uploadAdvanced': 'Advanced chunking',
+        'docs.uploadAdvancedHint': 'The chunk size, overlap and question count already use the knowledge base defaults; change them only when retrieval quality falls short.',
         'docs.uploadChunkSize': 'Chunk size',
         'docs.uploadChunkOverlap': 'Chunk overlap',
         'docs.uploadExtract': 'Document summary',
@@ -3314,6 +3324,18 @@ window.__ModuleLoader__.load({
     .cwkb-upload-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--cwkb-s-3); }
     .cwkb-upload-check { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); cursor: pointer; }
     .cwkb-upload-count { width: 72px; }
+    /* The advanced chunking block of the upload dialog: a quiet panel under the
+       checkboxes, opened by the "advanced" checkbox, so the numbers never sit in
+       the common path. */
+    .cwkb-upload-advanced {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-2);
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-inset);
+    }
     
     /* The cards that follow a running task float over the panel. One stack holds
        them, so a second card sits below the first one instead of on top of it. */
@@ -5166,6 +5188,8 @@ window.__ModuleLoader__.load({
           questionCount: Number(question.question_count ?? 3),
           ocr: (Array.isArray(ocr.on) ? ocr.on : []).length > 0,
           asr: base?.asrConfig?.enabled === true,
+          // The chunking knobs stay out of sight until the user asks for them.
+          advanced: false,
         }
       }
     
@@ -6510,27 +6534,23 @@ window.__ModuleLoader__.load({
               ))),
           ),
           h('section', { className: 'cwkb-upload-section' },
-            h('h4', { className: 'cwkb-section-title' }, t('docs.uploadConfig')),
+            h('h4', { className: 'cwkb-section-title' },
+              h(Icon, { name: 'sliders', size: 14 }),
+              t('docs.uploadConfig'),
+            ),
+            h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigIntro')),
             h('div', { className: 'cwkb-upload-grid' },
-              h('label', { className: 'cwkb-field' },
-                h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkSize')),
+              // The chunking knobs are the parameters a user cannot judge: the
+              // knowledge base already carries tuned values, so they stay behind
+              // one disclosure instead of asking for numbers at upload time.
+              h('label', { className: 'cwkb-upload-check' },
                 h('input', {
-                  className: 'cwkb-input',
-                  type: 'number',
-                  min: '0',
-                  value: uploadConfig.values.chunkSize ?? 512,
-                  onChange: event => changeUploadConfig('chunkSize', Number(event.target.value)),
+                  type: 'checkbox',
+                  checked: uploadConfig.advanced === true,
+                  onChange: event => changeUploadConfig('advanced', event.target.checked === true),
                 }),
-              ),
-              h('label', { className: 'cwkb-field' },
-                h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkOverlap')),
-                h('input', {
-                  className: 'cwkb-input',
-                  type: 'number',
-                  min: '0',
-                  value: uploadConfig.values.chunkOverlap ?? 0,
-                  onChange: event => changeUploadConfig('chunkOverlap', Number(event.target.value)),
-                }),
+                h(Icon, { name: 'sliders', size: 14 }),
+                h('span', null, t('docs.uploadAdvanced')),
               ),
               h('label', { className: 'cwkb-upload-check' },
                 h('input', {
@@ -6547,17 +6567,6 @@ window.__ModuleLoader__.load({
                   onChange: event => changeUploadConfig('question', event.target.checked === true),
                 }),
                 h('span', null, t('docs.uploadQuestion')),
-              ),
-              h('label', { className: 'cwkb-field' },
-                h('span', { className: 'cwkb-field-label' }, t('docs.uploadQuestionCount')),
-                h('input', {
-                  className: 'cwkb-input cwkb-upload-count',
-                  type: 'number',
-                  min: '1',
-                  max: '10',
-                  value: uploadConfig.values.questionCount ?? 3,
-                  onChange: event => changeUploadConfig('questionCount', Number(event.target.value)),
-                }),
               ),
               h('label', { className: 'cwkb-upload-check' },
                 h('input', {
@@ -6576,6 +6585,44 @@ window.__ModuleLoader__.load({
                 h('span', null, t('docs.uploadAsr')),
               ),
             ),
+            uploadConfig.advanced === true
+              ? h('div', { className: 'cwkb-upload-advanced' },
+                h('p', { className: 'cwkb-hint' }, t('docs.uploadAdvancedHint')),
+                h('div', { className: 'cwkb-upload-grid' },
+                  h('label', { className: 'cwkb-field' },
+                    h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkSize')),
+                    h('input', {
+                      className: 'cwkb-input',
+                      type: 'number',
+                      min: '0',
+                      value: uploadConfig.values.chunkSize ?? 512,
+                      onChange: event => changeUploadConfig('chunkSize', Number(event.target.value)),
+                    }),
+                  ),
+                  h('label', { className: 'cwkb-field' },
+                    h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkOverlap')),
+                    h('input', {
+                      className: 'cwkb-input',
+                      type: 'number',
+                      min: '0',
+                      value: uploadConfig.values.chunkOverlap ?? 0,
+                      onChange: event => changeUploadConfig('chunkOverlap', Number(event.target.value)),
+                    }),
+                  ),
+                  h('label', { className: 'cwkb-field' },
+                    h('span', { className: 'cwkb-field-label' }, t('docs.uploadQuestionCount')),
+                    h('input', {
+                      className: 'cwkb-input cwkb-upload-count',
+                      type: 'number',
+                      min: '1',
+                      max: '10',
+                      value: uploadConfig.values.questionCount ?? 3,
+                      onChange: event => changeUploadConfig('questionCount', Number(event.target.value)),
+                    }),
+                  ),
+                ),
+              )
+              : null,
             h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigHint')),
           ),
           h('section', { className: 'cwkb-upload-section' },
@@ -10346,6 +10393,26 @@ window.__ModuleLoader__.load({
     .cwkb-faq-list-row > .cwkb-textarea { flex: 1 1 auto; min-width: 0; }
     .cwkb-faq-list-row > .cwkb-panel-button { flex: none; }
     .cwkb-faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cwkb-s-3); min-width: 0; }
+    /* The type picker of the create dialog: one card per base type, so the icon
+       and the one-line explanation sit with the choice they describe. */
+    .cwkb-type-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--cwkb-s-2); min-width: 0; }
+    .cwkb-type-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-surface);
+      cursor: pointer;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .cwkb-type-card:hover { border-color: var(--cwkb-text-3); }
+    .cwkb-type-card.is-active { border-color: var(--cwkb-primary, var(--cwkb-text)); background: var(--cwkb-inset); }
+    .cwkb-type-card > input { position: absolute; opacity: 0; pointer-events: none; }
+    .cwkb-type-card-head { display: flex; align-items: center; gap: 6px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-semibold, 600); }
+    .cwkb-type-card.is-active .cwkb-type-card-head { color: var(--cwkb-primary, var(--cwkb-text)); }
+    .cwkb-type-card-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
     .cwkb-faq-checks { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-3) var(--cwkb-s-5); min-width: 0; }
     .cwkb-faq-check { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
     .cwkb-faq-check .cwkb-hint { flex: none; }
@@ -10464,11 +10531,12 @@ window.__ModuleLoader__.load({
      * The type of a knowledge base and the configuration that belongs to it.
      *
      * A document base holds files; a FAQ base holds question and answer
-     * entries. The two are not the same base with a different name: they are
-     * read and written through different endpoints, so the choice belongs
+     * entries; a wiki base lets the service build interlinked wiki pages from
+     * the documents. They are not the same base with a different name: they
+     * are read and written through different endpoints, so the choice belongs
      * where the base is created.
      */
-    const KB_TYPES = ['document', 'faq']
+    const KB_TYPES = ['document', 'faq', 'wiki']
     
     /** The index modes of a FAQ base: which text is turned into a vector. */
     const FAQ_INDEX_MODES = ['question_answer', 'question_only']
@@ -10476,12 +10544,18 @@ window.__ModuleLoader__.load({
     /** The question index modes of a FAQ base: how the questions are indexed. */
     const FAQ_QUESTION_INDEX_MODES = ['combined', 'separate']
     
+    /** The icon that introduces each knowledge base type. */
+    const KB_TYPE_ICONS = { document: 'fileText', faq: 'message', wiki: 'book' }
+    
     /**
      * The type picker of the create dialog, with the configuration that the
      * chosen type needs.
      *
      * The service clears the configuration of a type that does not belong to
-     * the base, so the FAQ configuration is only offered for a FAQ base.
+     * the base, so the FAQ configuration is only offered for a FAQ base. The
+     * types are offered as cards rather than a dropdown: the choice decides
+     * what the whole base is for, and a card carries the icon and the one-line
+     * explanation that a bare <option> cannot.
      * @param {object} props - the field's own props.
      * @returns {object} the rendered field.
      */
@@ -10489,14 +10563,27 @@ window.__ModuleLoader__.load({
         const { type, faqConfig, onTypeChange, onFaqConfigChange, t } = props
         const patch = change => onFaqConfigChange({ ...faqConfig, ...change })
         return h(React.Fragment, null,
-            h('label', { className: 'cwkb-field' },
+            h('div', { className: 'cwkb-field' },
                 h('span', { className: 'cwkb-field-label' }, t('kb.type')),
-                h('select', {
-                    className: 'cwkb-select',
-                    value: type,
-                    onChange: event => onTypeChange(event.target.value),
-                }, KB_TYPES.map(option => h('option', { key: option, value: option }, t(`kb.type.${option}`)))),
-                h('span', { className: 'cwkb-hint' }, t(`kb.type.${type}Hint`)),
+                h('div', { className: 'cwkb-type-cards', role: 'radiogroup', 'aria-label': t('kb.type') },
+                    KB_TYPES.map(option => h('label', {
+                        key: option,
+                        className: `cwkb-type-card${type === option ? ' is-active' : ''}`,
+                    },
+                    h('input', {
+                        type: 'radio',
+                        name: 'cwkb-kb-type',
+                        value: option,
+                        checked: type === option,
+                        onChange: () => onTypeChange(option),
+                    }),
+                    h('span', { className: 'cwkb-type-card-head' },
+                        h(Icon, { name: KB_TYPE_ICONS[option] ?? 'fileText', size: 16 }),
+                        h('span', { className: 'cwkb-type-card-name' }, t(`kb.type.${option}`)),
+                    ),
+                    h('span', { className: 'cwkb-type-card-hint' }, t(`kb.type.${option}Hint`)),
+                    )),
+                ),
             ),
             type === 'faq'
                 ? h('div', { className: 'cwkb-faq-grid' },

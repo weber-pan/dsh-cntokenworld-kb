@@ -83,6 +83,26 @@ const FAQ_CSS = `
 .cwkb-faq-list-row > .cwkb-textarea { flex: 1 1 auto; min-width: 0; }
 .cwkb-faq-list-row > .cwkb-panel-button { flex: none; }
 .cwkb-faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cwkb-s-3); min-width: 0; }
+/* The type picker of the create dialog: one card per base type, so the icon
+   and the one-line explanation sit with the choice they describe. */
+.cwkb-type-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--cwkb-s-2); min-width: 0; }
+.cwkb-type-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--cwkb-s-3);
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-card);
+  background: var(--cwkb-surface);
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.cwkb-type-card:hover { border-color: var(--cwkb-text-3); }
+.cwkb-type-card.is-active { border-color: var(--cwkb-primary, var(--cwkb-text)); background: var(--cwkb-inset); }
+.cwkb-type-card > input { position: absolute; opacity: 0; pointer-events: none; }
+.cwkb-type-card-head { display: flex; align-items: center; gap: 6px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-semibold, 600); }
+.cwkb-type-card.is-active .cwkb-type-card-head { color: var(--cwkb-primary, var(--cwkb-text)); }
+.cwkb-type-card-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
 .cwkb-faq-checks { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-3) var(--cwkb-s-5); min-width: 0; }
 .cwkb-faq-check { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
 .cwkb-faq-check .cwkb-hint { flex: none; }
@@ -201,11 +221,12 @@ const FAQ_MATCH_COUNTS = [5, 10, 20]
  * The type of a knowledge base and the configuration that belongs to it.
  *
  * A document base holds files; a FAQ base holds question and answer
- * entries. The two are not the same base with a different name: they are
- * read and written through different endpoints, so the choice belongs
+ * entries; a wiki base lets the service build interlinked wiki pages from
+ * the documents. They are not the same base with a different name: they
+ * are read and written through different endpoints, so the choice belongs
  * where the base is created.
  */
-const KB_TYPES = ['document', 'faq']
+const KB_TYPES = ['document', 'faq', 'wiki']
 
 /** The index modes of a FAQ base: which text is turned into a vector. */
 const FAQ_INDEX_MODES = ['question_answer', 'question_only']
@@ -213,12 +234,18 @@ const FAQ_INDEX_MODES = ['question_answer', 'question_only']
 /** The question index modes of a FAQ base: how the questions are indexed. */
 const FAQ_QUESTION_INDEX_MODES = ['combined', 'separate']
 
+/** The icon that introduces each knowledge base type. */
+const KB_TYPE_ICONS = { document: 'fileText', faq: 'message', wiki: 'book' }
+
 /**
  * The type picker of the create dialog, with the configuration that the
  * chosen type needs.
  *
  * The service clears the configuration of a type that does not belong to
- * the base, so the FAQ configuration is only offered for a FAQ base.
+ * the base, so the FAQ configuration is only offered for a FAQ base. The
+ * types are offered as cards rather than a dropdown: the choice decides
+ * what the whole base is for, and a card carries the icon and the one-line
+ * explanation that a bare <option> cannot.
  * @param {object} props - the field's own props.
  * @returns {object} the rendered field.
  */
@@ -226,14 +253,27 @@ function KnowledgeBaseTypeField(props) {
     const { type, faqConfig, onTypeChange, onFaqConfigChange, t } = props
     const patch = change => onFaqConfigChange({ ...faqConfig, ...change })
     return h(React.Fragment, null,
-        h('label', { className: 'cwkb-field' },
+        h('div', { className: 'cwkb-field' },
             h('span', { className: 'cwkb-field-label' }, t('kb.type')),
-            h('select', {
-                className: 'cwkb-select',
-                value: type,
-                onChange: event => onTypeChange(event.target.value),
-            }, KB_TYPES.map(option => h('option', { key: option, value: option }, t(`kb.type.${option}`)))),
-            h('span', { className: 'cwkb-hint' }, t(`kb.type.${type}Hint`)),
+            h('div', { className: 'cwkb-type-cards', role: 'radiogroup', 'aria-label': t('kb.type') },
+                KB_TYPES.map(option => h('label', {
+                    key: option,
+                    className: `cwkb-type-card${type === option ? ' is-active' : ''}`,
+                },
+                h('input', {
+                    type: 'radio',
+                    name: 'cwkb-kb-type',
+                    value: option,
+                    checked: type === option,
+                    onChange: () => onTypeChange(option),
+                }),
+                h('span', { className: 'cwkb-type-card-head' },
+                    h(Icon, { name: KB_TYPE_ICONS[option] ?? 'fileText', size: 16 }),
+                    h('span', { className: 'cwkb-type-card-name' }, t(`kb.type.${option}`)),
+                ),
+                h('span', { className: 'cwkb-type-card-hint' }, t(`kb.type.${option}Hint`)),
+                )),
+            ),
         ),
         type === 'faq'
             ? h('div', { className: 'cwkb-faq-grid' },
