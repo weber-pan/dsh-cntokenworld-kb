@@ -282,7 +282,7 @@ window.__ModuleLoader__.load({
     }
     
     /* ---- kb-settings-schema (generated from dist/kb-settings.js) ---- */
-    const KB_SETTING_UI_SCHEMA = {"groups":[{"key":"parsing","titleKey":"kbSettings.group.parsing","descKey":"kbSettings.group.parsingDesc"},{"key":"models","titleKey":"kbSettings.group.models","descKey":"kbSettings.group.modelsDesc"},{"key":"indexing","titleKey":"kbSettings.group.indexing","descKey":"kbSettings.group.indexingDesc"}],"fields":[{"key":"strategy","group":"parsing","type":"enum","values":["auto","heading","heuristic","recursive","legacy"],"valuePrefix":"kbSettings.value.strategy","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.strategy","hintKey":"kbSettings.field.strategyHint"},{"key":"parserEngineRules","group":"parsing","type":"parserRules","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.parserEngineRules","hintKey":"kbSettings.field.parserEngineRulesHint"},{"key":"vectorEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.vectorEnabled","hintKey":"kbSettings.field.vectorEnabledHint"},{"key":"keywordEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.keywordEnabled","hintKey":"kbSettings.field.keywordEnabledHint"},{"key":"wikiEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.wikiEnabled","hintKey":"kbSettings.field.wikiEnabledHint"},{"key":"graphEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.graphEnabled","hintKey":"kbSettings.field.graphEnabledHint"},{"key":"autoGenerate","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.autoGenerate","hintKey":"kbSettings.field.autoGenerateHint"},{"key":"extractionGranularity","group":"indexing","type":"enum","values":["focused","standard","exhaustive"],"valuePrefix":"kbSettings.value.granularity","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.extractionGranularity","hintKey":"kbSettings.field.extractionGranularityHint"},{"key":"wikiSynthesisModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.wikiSynthesisModelId","hintKey":"kbSettings.field.wikiSynthesisModelIdHint"},{"key":"questionModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.questionModelId","hintKey":"kbSettings.field.questionModelIdHint"},{"key":"autoTagModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.autoTagModelId","hintKey":"kbSettings.field.autoTagModelIdHint"},{"key":"profileModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.profileModelId","hintKey":"kbSettings.field.profileModelIdHint"},{"key":"embeddingModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"embedding","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.embeddingModelId","hintKey":"kbSettings.field.embeddingModelIdHint"},{"key":"summaryModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.summaryModelId","hintKey":"kbSettings.field.summaryModelIdHint"}]}
+    const KB_SETTING_UI_SCHEMA = {"groups":[{"key":"models","titleKey":"kbSettings.group.models","descKey":"kbSettings.group.modelsDesc"},{"key":"indexing","titleKey":"kbSettings.group.indexing","descKey":"kbSettings.group.indexingDesc"}],"fields":[{"key":"vectorEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.vectorEnabled","hintKey":"kbSettings.field.vectorEnabledHint"},{"key":"keywordEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.keywordEnabled","hintKey":"kbSettings.field.keywordEnabledHint"},{"key":"wikiEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.wikiEnabled","hintKey":"kbSettings.field.wikiEnabledHint"},{"key":"graphEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.graphEnabled","hintKey":"kbSettings.field.graphEnabledHint"},{"key":"autoGenerate","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.autoGenerate","hintKey":"kbSettings.field.autoGenerateHint"},{"key":"extractionGranularity","group":"indexing","type":"enum","values":["focused","standard","exhaustive"],"valuePrefix":"kbSettings.value.granularity","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.extractionGranularity","hintKey":"kbSettings.field.extractionGranularityHint"},{"key":"wikiSynthesisModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.wikiSynthesisModelId","hintKey":"kbSettings.field.wikiSynthesisModelIdHint"},{"key":"questionModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.questionModelId","hintKey":"kbSettings.field.questionModelIdHint"},{"key":"autoTagModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.autoTagModelId","hintKey":"kbSettings.field.autoTagModelIdHint"},{"key":"profileModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.profileModelId","hintKey":"kbSettings.field.profileModelIdHint"},{"key":"embeddingModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"embedding","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.embeddingModelId","hintKey":"kbSettings.field.embeddingModelIdHint"},{"key":"summaryModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"labelKey":"kbSettings.field.summaryModelId","hintKey":"kbSettings.field.summaryModelIdHint"}]}
     
     /* ---- 00-shared.js ---- */
     /**
@@ -377,16 +377,10 @@ window.__ModuleLoader__.load({
         'kb.modelRepair': '一键补上模型并重建索引',
         'kbSettings.title': '知识库设置',
         'kbSettings.subtitle': '{name} 的解析、模型、索引与存储配置',
-        'kbSettings.group.parsing': '解析配置',
-        'kbSettings.group.parsingDesc': '文档怎么切、用哪个引擎解析',
         'kbSettings.group.models': '模型配置',
         'kbSettings.group.modelsDesc': '每条流水线用哪个模型',
         'kbSettings.group.indexing': '索引与流水线',
         'kbSettings.group.indexingDesc': '开了哪几条索引流水线',
-        'kbSettings.field.strategy': '分块策略',
-        'kbSettings.field.strategyHint': '决定文档在哪里被切开',
-        'kbSettings.field.parserEngineRules': '解析引擎路由',
-        'kbSettings.field.parserEngineRulesHint': '指定文件类型用哪个引擎解析',
         'kbSettings.field.vectorEnabled': '向量检索',
         'kbSettings.field.vectorEnabledHint': '按语义相似度召回',
         'kbSettings.field.keywordEnabled': '关键词检索',
@@ -411,23 +405,11 @@ window.__ModuleLoader__.load({
         'kbSettings.field.embeddingModelIdHint': '没有嵌入模型，文档无法解析',
         'kbSettings.field.summaryModelId': '摘要模型',
         'kbSettings.field.summaryModelIdHint': '写文档摘要与画像',
-        'kbSettings.value.strategy.auto': '自动',
-        'kbSettings.value.strategy.heading': '标题层级',
-        'kbSettings.value.strategy.heuristic': '版面启发式',
-        'kbSettings.value.strategy.recursive': '递归切分',
-        'kbSettings.value.strategy.legacy': '传统递归',
         'kbSettings.value.granularity.focused': '聚焦',
         'kbSettings.value.granularity.standard': '标准',
         'kbSettings.value.granularity.exhaustive': '穷尽',
         'kbSettings.model.none': '不使用',
         'kbSettings.model.inherit': '跟随摘要模型',
-        'kbSettings.parser.fileTypes': '文件类型',
-        'kbSettings.parser.engine': '解析引擎',
-        'kbSettings.parser.engineDefault': '默认（自动路由）',
-        'kbSettings.parser.add': '添加规则',
-        'kbSettings.parser.remove': '删除规则',
-        'kbSettings.parser.empty': '没有额外的引擎路由，所有文件按默认引擎解析',
-        'kbSettings.parser.xlsxHeader': '首行作为表头',
         'kbSettings.type.document': '文档型',
         'kbSettings.type.faq': '问答型',
         'kbSettings.type.wiki': 'Wiki 型',
@@ -1119,16 +1101,10 @@ window.__ModuleLoader__.load({
         'kb.modelRepair': 'Add the model and rebuild the index',
         'kbSettings.title': 'Knowledge base settings',
         'kbSettings.subtitle': 'How {name} is parsed, indexed and stored',
-        'kbSettings.group.parsing': 'Parsing',
-        'kbSettings.group.parsingDesc': 'How documents are split and parsed',
         'kbSettings.group.models': 'Models',
         'kbSettings.group.modelsDesc': 'The model each pipeline uses',
         'kbSettings.group.indexing': 'Indexing and pipelines',
         'kbSettings.group.indexingDesc': 'Which pipelines are on',
-        'kbSettings.field.strategy': 'Chunking strategy',
-        'kbSettings.field.strategyHint': 'Where a document is cut',
-        'kbSettings.field.parserEngineRules': 'Parser routing',
-        'kbSettings.field.parserEngineRulesHint': 'Which engine parses which file type',
         'kbSettings.field.vectorEnabled': 'Vector search',
         'kbSettings.field.vectorEnabledHint': 'Recall by meaning',
         'kbSettings.field.keywordEnabled': 'Keyword search',
@@ -1153,23 +1129,11 @@ window.__ModuleLoader__.load({
         'kbSettings.field.embeddingModelIdHint': 'Without one the documents cannot be parsed',
         'kbSettings.field.summaryModelId': 'Summary model',
         'kbSettings.field.summaryModelIdHint': 'Writes the document summaries and the profile',
-        'kbSettings.value.strategy.auto': 'Auto',
-        'kbSettings.value.strategy.heading': 'Headings',
-        'kbSettings.value.strategy.heuristic': 'Layout',
-        'kbSettings.value.strategy.recursive': 'Recursive',
-        'kbSettings.value.strategy.legacy': 'Legacy recursive',
         'kbSettings.value.granularity.focused': 'Focused',
         'kbSettings.value.granularity.standard': 'Standard',
         'kbSettings.value.granularity.exhaustive': 'Exhaustive',
         'kbSettings.model.none': 'Not used',
         'kbSettings.model.inherit': 'The summary model',
-        'kbSettings.parser.fileTypes': 'File types',
-        'kbSettings.parser.engine': 'Parser engine',
-        'kbSettings.parser.engineDefault': 'Default (routed automatically)',
-        'kbSettings.parser.add': 'Add a rule',
-        'kbSettings.parser.remove': 'Remove the rule',
-        'kbSettings.parser.empty': 'No extra routing, every file is parsed by the default engine',
-        'kbSettings.parser.xlsxHeader': 'First row is the header',
         'kbSettings.type.document': 'Document',
         'kbSettings.type.faq': 'Questions and answers',
         'kbSettings.type.wiki': 'Wiki',
@@ -13659,37 +13623,6 @@ window.__ModuleLoader__.load({
     .cwkb-kbset-switch:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 2px; }
     .cwkb-kbset-switch:disabled { opacity: .55; cursor: not-allowed; }
     
-    /* A list of short values, such as the separators. Each value is a row of its
-       own so a long separator cannot push the remove button out of the field. */
-    .cwkb-kbset-list { display: flex; flex-direction: column; gap: 6px; }
-    .cwkb-kbset-list-row { display: flex; align-items: center; gap: 6px; }
-    .cwkb-kbset-list-row .cwkb-input { flex: 1 1 auto; min-width: 0; }
-    
-    /* One parser routing rule: the file types it covers and the engine that
-       parses them. */
-    .cwkb-kbset-rule {
-      display: flex;
-      flex-direction: column;
-      gap: var(--cwkb-s-2);
-      padding: var(--cwkb-s-3);
-      border: 1px solid var(--cwkb-hairline);
-      border-radius: var(--cwkb-r-control);
-      background: var(--cwkb-well);
-    }
-    .cwkb-kbset-rule-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-      gap: var(--cwkb-s-2);
-      align-items: end;
-    }
-    .cwkb-kbset-check {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-    }
-    .cwkb-kbset-check input { accent-color: var(--cwkb-accent); }
-    
     .cwkb-kbset-foot {
       display: flex;
       align-items: center;
@@ -13702,13 +13635,10 @@ window.__ModuleLoader__.load({
       .cwkb-kbset-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
       .cwkb-kbset-row[data-kind="switch"] { grid-template-columns: minmax(0, 1fr) auto; }
       .cwkb-kbset-label { padding-top: 0; }
-      .cwkb-kbset-rule-grid { grid-template-columns: minmax(0, 1fr); }
     }
     `
     
     /** The parser engines the service knows by name. */
-    const KB_PARSER_ENGINE_NAMES = ['markitdown', 'anydoc', 'docreader']
-    
     /**
      * Inject the panel's styles once, tagged for the plugin's own teardown.
      */
@@ -13975,75 +13905,6 @@ window.__ModuleLoader__.load({
                         options.map(model => h('option', { key: model.id, value: model.id },
                             model.displayName || model.name)),
                         ),
-                    ),
-                )
-            }
-            if (field.type === 'parserRules') {
-                const rules = Array.isArray(value) ? value : []
-                const write = (index, next) => {
-                    const copy = rules.map(rule => ({ ...rule }))
-                    copy[index] = { ...copy[index], ...next }
-                    update(field.key, copy)
-                }
-                const coversExcel = rule => rule.fileTypes.some(type => ['xlsx', 'xls', 'et'].includes(String(type).toLowerCase()))
-                return h('div', { key: field.key, className: 'cwkb-kbset-row' },
-                    label,
-                    h('div', { className: 'cwkb-kbset-control' },
-                        rules.length === 0
-                            ? h('p', { className: 'cwkb-kbset-hint' }, t('kbSettings.parser.empty'))
-                            : null,
-                        rules.map((rule, index) => h('div', { key: index, className: 'cwkb-kbset-rule' },
-                            h('div', { className: 'cwkb-kbset-rule-grid' },
-                                h('label', { className: 'cwkb-field' },
-                                    h('span', { className: 'cwkb-field-label' }, t('kbSettings.parser.fileTypes')),
-                                    h('input', {
-                                        className: 'cwkb-input',
-                                        type: 'text',
-                                        value: rule.fileTypes.join(', '),
-                                        placeholder: 'pdf, docx',
-                                        onChange: event => write(index, {
-                                            fileTypes: event.target.value.split(',').map(part => part.trim()).filter(part => part !== ''),
-                                        }),
-                                    }),
-                                ),
-                                h('label', { className: 'cwkb-field' },
-                                    h('span', { className: 'cwkb-field-label' }, t('kbSettings.parser.engine')),
-                                    h('input', {
-                                        className: 'cwkb-input',
-                                        type: 'text',
-                                        list: 'cwkb-kbset-parser-engines',
-                                        value: rule.engine,
-                                        placeholder: t('kbSettings.parser.engineDefault'),
-                                        onChange: event => write(index, { engine: event.target.value.trim() }),
-                                    }),
-                                ),
-                                h('button', {
-                                    type: 'button',
-                                    className: 'cwkb-panel-button cwkb-panel-button-icon',
-                                    title: t('kbSettings.parser.remove'),
-                                    'aria-label': t('kbSettings.parser.remove'),
-                                    onClick: () => update(field.key, rules.filter((unused, position) => position !== index)),
-                                }, h(Icon, { name: 'close', size: 14 })),
-                            ),
-                            coversExcel(rule)
-                                ? h('label', { className: 'cwkb-kbset-check' },
-                                    h('input', {
-                                        type: 'checkbox',
-                                        checked: rule.xlsxFirstRowAsHeader === true,
-                                        onChange: event => write(index, { xlsxFirstRowAsHeader: event.target.checked }),
-                                    }),
-                                    h('span', null, t('kbSettings.parser.xlsxHeader')),
-                                )
-                                : null,
-                        )),
-                        h('datalist', { id: 'cwkb-kbset-parser-engines' },
-                            KB_PARSER_ENGINE_NAMES.map(name => h('option', { key: name, value: name })),
-                        ),
-                        h('button', {
-                            type: 'button',
-                            className: 'cwkb-panel-button',
-                            onClick: () => update(field.key, [...rules, { fileTypes: [], engine: '', xlsxFirstRowAsHeader: null }]),
-                        }, h(Icon, { name: 'plus', size: 14 }), t('kbSettings.parser.add')),
                     ),
                 )
             }

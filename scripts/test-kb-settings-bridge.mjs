@@ -118,7 +118,6 @@ console.log('knowledge base settings bridge')
 
 await check('the settings arrive in the plugin\'s own names', async () => {
     const value = await call('knowledge-base-settings', { knowledgeBaseId: 'kb-1' })
-    assert.equal(value.base.draft.strategy, 'auto')
     assert.equal(value.base.draft.vectorEnabled, true)
     assert.equal(value.base.draft.wikiEnabled, false)
     assert.equal(value.base.draft.autoGenerate, true)
@@ -142,10 +141,10 @@ await check('a draft that changed nothing sends nothing', async () => {
 await check('one changed field sends one field', async () => {
     seen.length = 0
     const value = await call('knowledge-base-settings', { knowledgeBaseId: 'kb-1' })
-    const draft = { ...value.base.draft, strategy: 'heading' }
+    const draft = { ...value.base.draft, wikiEnabled: true }
     await call('knowledge-base-settings-save', { knowledgeBaseId: 'kb-1', draft })
     assert.equal(seen.length, 1)
-    assert.deepEqual(seen[0].body, { chunking_config: { strategy: 'heading' } })
+    assert.deepEqual(seen[0].body, { indexing_strategy: { wiki_enabled: true } })
 })
 
 await check('a section the user did not touch is not sent', async () => {

@@ -10,10 +10,10 @@
  * Two rules govern the contract.
  *
  * The first is that the service merges a section field by field. A PATCH body
- * that carries `chunking_config: {"chunk_size": 800}` leaves the overlap, the
- * separators and the strategy exactly as they were, so a save sends only the
- * fields the user touched. A section the user did not touch is not sent at
- * all, which is why a section belongs to the diff and not to the field.
+ * that carries one field of a section leaves the rest of that section exactly
+ * as they were, so a save sends only the fields the user touched. A section
+ * the user did not touch is not sent at all, which is why a section belongs
+ * to the diff and not to the field.
  *
  * The second is that the list below is a *view* of the service's settings and
  * not a copy of them. A setting the service owns but the panel does not show
@@ -28,7 +28,6 @@
  * because that is how a person thinks about them.
  */
 export const KB_SETTING_GROUPS = [
-    { key: 'parsing', titleKey: 'kbSettings.group.parsing', descKey: 'kbSettings.group.parsingDesc' },
     { key: 'models', titleKey: 'kbSettings.group.models', descKey: 'kbSettings.group.modelsDesc' },
     { key: 'indexing', titleKey: 'kbSettings.group.indexing', descKey: 'kbSettings.group.indexingDesc' },
 ];
@@ -47,30 +46,6 @@ export const KB_SETTING_GROUPS = [
  * `group` says where the panel shows the field, and `type` says how.
  */
 export const KB_SETTING_SECTIONS = [
-    {
-        key: 'chunking',
-        serverKey: 'chunking_config',
-        fields: [
-            {
-                key: 'strategy',
-                group: 'parsing',
-                type: 'enum',
-                values: ['auto', 'heading', 'heuristic', 'recursive', 'legacy'],
-                valuePrefix: 'kbSettings.value.strategy',
-                serverPath: 'strategy',
-                labelKey: 'kbSettings.field.strategy',
-                hintKey: 'kbSettings.field.strategyHint',
-            },
-            {
-                key: 'parserEngineRules',
-                group: 'parsing',
-                type: 'parserRules',
-                serverPath: 'parser_engine_rules',
-                labelKey: 'kbSettings.field.parserEngineRules',
-                hintKey: 'kbSettings.field.parserEngineRulesHint',
-            },
-        ],
-    },
     {
         key: 'indexing',
         serverKey: 'indexing_strategy',
@@ -251,45 +226,6 @@ function asText(value) {
     return typeof value === 'string' ? value.trim() : '';
 }
 
-/**
- * Read a value as a number, so a missing field and a zero look alike.
- * @param {*} value - the value from the service.
- * @returns {number} the value as a number.
- */
-function asNumber(value) {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0;
-}
-
-/**
- * Read a value as a list of strings.
- * @param {*} value - the value from the service.
- * @returns {string[]} the value as a list.
- */
-function asStringList(value) {
-    if (!Array.isArray(value))
-        return [];
-    return value.filter(item => typeof item === 'string');
-}
-
-/**
- * Read one parser engine rule in the plugin's own shape.
- *
- * The service stores a rule as the file types it covers and the engine that
- * parses them. The plugin adds nothing to it, so the round trip is exact.
- * @param {object} rule - the rule from the service.
- * @returns {object} the rule in the plugin's shape.
- */
-function readParserRule(rule) {
-    const fileTypes = asStringList(rule?.file_types)
-    const engine = asText(rule?.engine)
-    const header = rule?.xlsx_first_row_as_header
-    return {
-        fileTypes,
-        engine,
-        xlsxFirstRowAsHeader: typeof header === 'boolean' ? header : null,
-    }
-}
 
 /**
  * Read one knowledge base into the draft the panel edits.
@@ -307,16 +243,12 @@ function readParserRule(rule) {
  * @returns {object} the draft.
  */
 export function readKbSettingsDraft(base) {
-    const chunking = base?.chunking_config ?? {};
     const indexing = base?.indexing_strategy ?? {};
     const wiki = base?.wiki_config ?? {};
     const questions = base?.question_generation_config ?? {};
     const autoTag = base?.auto_tag_config ?? {};
     const profile = base?.profile_config ?? {};
     return {
-        strategy: asText(chunking.strategy),
-        parserEngineRules: (Array.isArray(chunking.parser_engine_rules) ? chunking.parser_engine_rules : [])
-            .map(readParserRule),
         vectorEnabled: indexing.vector_enabled === true,
         keywordEnabled: indexing.keyword_enabled === true,
         wikiEnabled: indexing.wiki_enabled === true,
@@ -361,21 +293,8 @@ function sameValue(next, previous) {
  * @returns {*} the value as the service stores it.
  */
 function toServiceValue(field, value) {
-    if (field.type === 'number')
-        return asNumber(value);
     if (field.type === 'bool')
         return value === true;
-    if (field.type === 'strings')
-        return asStringList(value);
-    if (field.type === 'parserRules') {
-        return (Array.isArray(value) ? value : []).map(rule => ({
-            file_types: asStringList(rule?.fileTypes),
-            engine: asText(rule?.engine),
-            ...rule?.xlsxFirstRowAsHeader === null || rule?.xlsxFirstRowAsHeader === undefined
-                ? {}
-                : { xlsx_first_row_as_header: rule.xlsxFirstRowAsHeader === true },
-        }));
-    }
     return asText(value);
 }
 

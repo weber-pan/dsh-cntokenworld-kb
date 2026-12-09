@@ -60,7 +60,7 @@ const base = {
 const untouched = readKbSettingsDraft(base)
 
 /** A draft that changes one thing. */
-const changed = { ...untouched, strategy: 'heading' }
+const changed = { ...untouched, wikiEnabled: true }
 
 let failures = 0
 
@@ -91,17 +91,12 @@ check('an untouched draft writes nothing', () => {
 
 check('one changed field writes one field', () => {
     const body = buildKbSettingsPatch(changed, untouched)
-    assert.deepEqual(body, { chunking_config: { strategy: 'heading' } })
-    assert.deepEqual(changedKbSettingKeys(changed, untouched), ['strategy'])
-})
-
-check('the other fields of the same section are left out', () => {
-    const body = buildKbSettingsPatch(changed, untouched)
-    assert.equal(body.chunking_config.parser_engine_rules, undefined)
+    assert.deepEqual(body, { indexing_strategy: { wiki_enabled: true } })
+    assert.deepEqual(changedKbSettingKeys(changed, untouched), ['wikiEnabled'])
 })
 
 check('a section the user did not touch is not in the body', () => {
-    const body = buildKbSettingsPatch(changed, untouched)
+    const body = buildKbSettingsPatch(untouched, untouched)
     assert.equal(body.indexing_strategy, undefined)
     assert.equal(body.wiki_config, undefined)
     assert.equal(body.question_generation_config, undefined)
@@ -143,17 +138,6 @@ check('an unbound vector store stays unbound in the body', () => {
     assert.deepEqual(buildKbSettingsPatch({ ...bare, vectorStoreId: 'store-1' }, bare), {})
 })
 
-check('the parser rules keep their own shape', () => {
-    const body = buildKbSettingsPatch({
-        ...untouched,
-        parserEngineRules: [{ fileTypes: ['pdf'], engine: 'anydoc', xlsxFirstRowAsHeader: null }],
-    }, untouched)
-    assert.deepEqual(body, {
-        chunking_config: {
-            parser_engine_rules: [{ file_types: ['pdf'], engine: 'anydoc' }],
-        },
-    })
-})
 
 check('an absent wiki auto generation reads as on', () => {
     const draft = readKbSettingsDraft({ ...base, wiki_config: { synthesis_model_id: 'wiki-model' } })

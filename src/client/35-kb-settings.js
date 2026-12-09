@@ -146,37 +146,6 @@ const KB_SETTINGS_CSS = `
 .cwkb-kbset-switch:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent)); outline-offset: 2px; }
 .cwkb-kbset-switch:disabled { opacity: .55; cursor: not-allowed; }
 
-/* A list of short values, such as the separators. Each value is a row of its
-   own so a long separator cannot push the remove button out of the field. */
-.cwkb-kbset-list { display: flex; flex-direction: column; gap: 6px; }
-.cwkb-kbset-list-row { display: flex; align-items: center; gap: 6px; }
-.cwkb-kbset-list-row .cwkb-input { flex: 1 1 auto; min-width: 0; }
-
-/* One parser routing rule: the file types it covers and the engine that
-   parses them. */
-.cwkb-kbset-rule {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cwkb-s-2);
-  padding: var(--cwkb-s-3);
-  border: 1px solid var(--cwkb-hairline);
-  border-radius: var(--cwkb-r-control);
-  background: var(--cwkb-well);
-}
-.cwkb-kbset-rule-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: var(--cwkb-s-2);
-  align-items: end;
-}
-.cwkb-kbset-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-.cwkb-kbset-check input { accent-color: var(--cwkb-accent); }
-
 .cwkb-kbset-foot {
   display: flex;
   align-items: center;
@@ -189,13 +158,10 @@ const KB_SETTINGS_CSS = `
   .cwkb-kbset-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .cwkb-kbset-row[data-kind="switch"] { grid-template-columns: minmax(0, 1fr) auto; }
   .cwkb-kbset-label { padding-top: 0; }
-  .cwkb-kbset-rule-grid { grid-template-columns: minmax(0, 1fr); }
 }
 `
 
 /** The parser engines the service knows by name. */
-const KB_PARSER_ENGINE_NAMES = ['markitdown', 'anydoc', 'docreader']
-
 /**
  * Inject the panel's styles once, tagged for the plugin's own teardown.
  */
@@ -462,75 +428,6 @@ function KnowledgeBaseSettingsDialog(props) {
                     options.map(model => h('option', { key: model.id, value: model.id },
                         model.displayName || model.name)),
                     ),
-                ),
-            )
-        }
-        if (field.type === 'parserRules') {
-            const rules = Array.isArray(value) ? value : []
-            const write = (index, next) => {
-                const copy = rules.map(rule => ({ ...rule }))
-                copy[index] = { ...copy[index], ...next }
-                update(field.key, copy)
-            }
-            const coversExcel = rule => rule.fileTypes.some(type => ['xlsx', 'xls', 'et'].includes(String(type).toLowerCase()))
-            return h('div', { key: field.key, className: 'cwkb-kbset-row' },
-                label,
-                h('div', { className: 'cwkb-kbset-control' },
-                    rules.length === 0
-                        ? h('p', { className: 'cwkb-kbset-hint' }, t('kbSettings.parser.empty'))
-                        : null,
-                    rules.map((rule, index) => h('div', { key: index, className: 'cwkb-kbset-rule' },
-                        h('div', { className: 'cwkb-kbset-rule-grid' },
-                            h('label', { className: 'cwkb-field' },
-                                h('span', { className: 'cwkb-field-label' }, t('kbSettings.parser.fileTypes')),
-                                h('input', {
-                                    className: 'cwkb-input',
-                                    type: 'text',
-                                    value: rule.fileTypes.join(', '),
-                                    placeholder: 'pdf, docx',
-                                    onChange: event => write(index, {
-                                        fileTypes: event.target.value.split(',').map(part => part.trim()).filter(part => part !== ''),
-                                    }),
-                                }),
-                            ),
-                            h('label', { className: 'cwkb-field' },
-                                h('span', { className: 'cwkb-field-label' }, t('kbSettings.parser.engine')),
-                                h('input', {
-                                    className: 'cwkb-input',
-                                    type: 'text',
-                                    list: 'cwkb-kbset-parser-engines',
-                                    value: rule.engine,
-                                    placeholder: t('kbSettings.parser.engineDefault'),
-                                    onChange: event => write(index, { engine: event.target.value.trim() }),
-                                }),
-                            ),
-                            h('button', {
-                                type: 'button',
-                                className: 'cwkb-panel-button cwkb-panel-button-icon',
-                                title: t('kbSettings.parser.remove'),
-                                'aria-label': t('kbSettings.parser.remove'),
-                                onClick: () => update(field.key, rules.filter((unused, position) => position !== index)),
-                            }, h(Icon, { name: 'close', size: 14 })),
-                        ),
-                        coversExcel(rule)
-                            ? h('label', { className: 'cwkb-kbset-check' },
-                                h('input', {
-                                    type: 'checkbox',
-                                    checked: rule.xlsxFirstRowAsHeader === true,
-                                    onChange: event => write(index, { xlsxFirstRowAsHeader: event.target.checked }),
-                                }),
-                                h('span', null, t('kbSettings.parser.xlsxHeader')),
-                            )
-                            : null,
-                    )),
-                    h('datalist', { id: 'cwkb-kbset-parser-engines' },
-                        KB_PARSER_ENGINE_NAMES.map(name => h('option', { key: name, value: name })),
-                    ),
-                    h('button', {
-                        type: 'button',
-                        className: 'cwkb-panel-button',
-                        onClick: () => update(field.key, [...rules, { fileTypes: [], engine: '', xlsxFirstRowAsHeader: null }]),
-                    }, h(Icon, { name: 'plus', size: 14 }), t('kbSettings.parser.add')),
                 ),
             )
         }
