@@ -114,40 +114,6 @@ const KB_SETTINGS_CSS = `
 /* The advanced-knobs disclosure. It is a row of the same grid as the fields
    above it, so the toggle sits under the last visible field instead of
    floating between the groups. */
-.cwkb-kbset-adv {
-  padding: var(--cwkb-s-3) 0;
-  border-top: 1px solid var(--cwkb-hairline);
-}
-.cwkb-kbset-adv-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  margin-left: -8px;
-  border: 0;
-  border-radius: var(--cwkb-r-btn);
-  background: transparent;
-  color: var(--cwkb-text-2);
-  font: inherit;
-  font-size: var(--cwkb-fs-meta);
-  cursor: pointer;
-}
-.cwkb-kbset-adv-toggle:hover { background: var(--cwkb-inset); color: var(--cwkb-text); }
-.cwkb-kbset-adv-count {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--cwkb-inset);
-  color: var(--cwkb-text-3);
-  font-size: var(--cwkb-fs-meta);
-  line-height: 18px;
-}
-.cwkb-kbset-adv-body {
-  display: flex;
-  flex-direction: column;
-  padding-top: var(--cwkb-s-2);
-}
-.cwkb-kbset-adv-body > .cwkb-kbset-hint { margin-bottom: var(--cwkb-s-2); }
-
 /* The switch. It is the plugin's own primitive, drawn on the host tokens, and
    it is only here because the settings page's switch belongs to that page. */
 .cwkb-kbset-switch {
@@ -298,60 +264,6 @@ function kbSettingValueLabel(field, value, t) {
  * @param {string} value - the stored separator.
  * @returns {string} the text of the field.
  */
-function separatorToText(value) {
-    let out = ''
-    for (const char of String(value ?? '')) {
-        if (char === '\\')
-            out += '\\\\'
-        else if (char === '\n')
-            out += '\\n'
-        else if (char === '\r')
-            out += '\\r'
-        else if (char === '\t')
-            out += '\\t'
-        else
-            out += char
-    }
-    return out
-}
-
-/**
- * Read a separator back from the text of a field.
- * @param {string} text - the text of the field.
- * @returns {string} the separator to store.
- */
-function textToSeparator(text) {
-    const source = String(text ?? '')
-    let out = ''
-    for (let index = 0; index < source.length; index += 1) {
-        const char = source[index]
-        if (char !== '\\' || index + 1 >= source.length) {
-            out += char
-            continue
-        }
-        const next = source[index + 1]
-        if (next === 'n') {
-            out += '\n'
-            index += 1
-        }
-        else if (next === 'r') {
-            out += '\r'
-            index += 1
-        }
-        else if (next === 't') {
-            out += '\t'
-            index += 1
-        }
-        else if (next === '\\') {
-            out += '\\'
-            index += 1
-        }
-        else {
-            out += char
-        }
-    }
-    return out
-}
 
 /**
  * The label of a knowledge base type.
@@ -444,11 +356,6 @@ function KnowledgeBaseSettingsDialog(props) {
     // tuned, and a number the user cannot judge is a number that gets set to
     // the wrong thing. The disclosure carries the changed count so a save is
     // never hidden behind a closed section.
-    const [advancedOpen, setAdvancedOpen] = useState(false)
-    const advancedFields = KB_SETTING_UI_SCHEMA.fields.filter(field => field.advanced === true)
-    const advancedChangedCount = advancedFields
-        .filter(field => kbSettingChanged(field, draft, baseline)).length
-
     /** How many fields the user changed. */
     const changedCount = KB_SETTING_UI_SCHEMA.fields
         .filter(field => kbSettingChanged(field, draft, baseline)).length
@@ -533,23 +440,6 @@ function KnowledgeBaseSettingsDialog(props) {
                 ),
             )
         }
-        if (field.type === 'number') {
-            return h('div', { key: field.key, className: 'cwkb-kbset-row' },
-                label,
-                h('div', { className: 'cwkb-kbset-control' },
-                    h('input', {
-                        className: 'cwkb-input',
-                        type: 'number',
-                        min: field.min > 0 ? field.min : undefined,
-                        max: field.max > 0 ? field.max : undefined,
-                        value: Number.isFinite(Number(value)) ? String(value) : '',
-                        disabled,
-                        'aria-label': t(field.labelKey),
-                        onChange: event => update(field.key, Number(event.target.value)),
-                    }),
-                ),
-            )
-        }
         if (field.type === 'model') {
             const role = field.role === 'embedding' ? 'embedding' : 'chat'
             const options = modelsOfKind(models, role === 'embedding'
@@ -572,43 +462,6 @@ function KnowledgeBaseSettingsDialog(props) {
                     options.map(model => h('option', { key: model.id, value: model.id },
                         model.displayName || model.name)),
                     ),
-                ),
-            )
-        }
-        if (field.type === 'strings') {
-            const list = Array.isArray(value) ? value : []
-            const write = (index, next) => {
-                const copy = [...list]
-                copy[index] = next
-                update(field.key, copy)
-            }
-            return h('div', { key: field.key, className: 'cwkb-kbset-row' },
-                label,
-                h('div', { className: 'cwkb-kbset-control' },
-                    h('div', { className: 'cwkb-kbset-list' },
-                        list.map((item, index) => h('div', { key: index, className: 'cwkb-kbset-list-row' },
-                            h('input', {
-                                className: 'cwkb-input',
-                                type: 'text',
-                                value: separatorToText(item),
-                                placeholder: t('kbSettings.separator.placeholder'),
-                                'aria-label': t(field.labelKey),
-                                onChange: event => write(index, textToSeparator(event.target.value)),
-                            }),
-                            h('button', {
-                                type: 'button',
-                                className: 'cwkb-panel-button cwkb-panel-button-icon',
-                                title: t('kbSettings.separator.remove'),
-                                'aria-label': t('kbSettings.separator.remove'),
-                                onClick: () => update(field.key, list.filter((unused, position) => position !== index)),
-                            }, h(Icon, { name: 'close', size: 14 })),
-                        )),
-                    ),
-                    h('button', {
-                        type: 'button',
-                        className: 'cwkb-panel-button',
-                        onClick: () => update(field.key, [...list, '']),
-                    }, h(Icon, { name: 'plus', size: 14 }), t('kbSettings.separator.add')),
                 ),
             )
         }
@@ -703,34 +556,7 @@ function KnowledgeBaseSettingsDialog(props) {
                             h('p', { className: 'cwkb-kbset-group-desc' }, t(group.descKey)),
                         ),
                         h('div', { className: 'cwkb-kbset-group-body' },
-                            fieldsOf(group.key).filter(field => field.advanced !== true).map(renderField),
-                            // The advanced knobs live behind one disclosure per
-                            // group. The hint tells the user the defaults are
-                            // fine; the toggle carries the changed count so a
-                            // change made here is never invisible.
-                            group.key === 'parsing'
-                                ? h('div', { className: 'cwkb-kbset-adv' },
-                                    h('button', {
-                                        type: 'button',
-                                        className: 'cwkb-kbset-adv-toggle',
-                                        'aria-expanded': advancedOpen,
-                                        onClick: () => setAdvancedOpen(previous => !previous),
-                                    },
-                                    h(Icon, { name: advancedOpen ? 'chevronDown' : 'chevronRight', size: 14 }),
-                                    h('span', null, t('kbSettings.advanced.knobs')),
-                                    advancedChangedCount > 0
-                                        ? h('span', { className: 'cwkb-kbset-adv-count' },
-                                            t('kbSettings.changed', { count: advancedChangedCount }))
-                                        : null,
-                                    ),
-                                    advancedOpen
-                                        ? h('div', { className: 'cwkb-kbset-adv-body' },
-                                            h('p', { className: 'cwkb-kbset-hint' }, t('kbSettings.advanced.knobsHint')),
-                                            advancedFields.map(renderField),
-                                        )
-                                        : null,
-                                )
-                                : null,
+                            fieldsOf(group.key).map(renderField),
                         ),
                     )),
             )

@@ -60,7 +60,7 @@ const base = {
 const untouched = readKbSettingsDraft(base)
 
 /** A draft that changes one thing. */
-const changed = { ...untouched, chunkSize: 800 }
+const changed = { ...untouched, strategy: 'heading' }
 
 let failures = 0
 
@@ -91,16 +91,13 @@ check('an untouched draft writes nothing', () => {
 
 check('one changed field writes one field', () => {
     const body = buildKbSettingsPatch(changed, untouched)
-    assert.deepEqual(body, { chunking_config: { chunk_size: 800 } })
-    assert.deepEqual(changedKbSettingKeys(changed, untouched), ['chunkSize'])
+    assert.deepEqual(body, { chunking_config: { strategy: 'heading' } })
+    assert.deepEqual(changedKbSettingKeys(changed, untouched), ['strategy'])
 })
 
 check('the other fields of the same section are left out', () => {
     const body = buildKbSettingsPatch(changed, untouched)
-    assert.equal(body.chunking_config.separators, undefined)
-    assert.equal(body.chunking_config.chunk_overlap, undefined)
-    assert.equal(body.chunking_config.strategy, undefined)
-    assert.equal(body.chunking_config.enable_parent_child, undefined)
+    assert.equal(body.chunking_config.parser_engine_rules, undefined)
 })
 
 check('a section the user did not touch is not in the body', () => {
@@ -136,24 +133,6 @@ check('two groups that share one section are written together', () => {
     assert.deepEqual(body, { wiki_config: { auto_generate: false, synthesis_model_id: 'w2' } })
 })
 
-check('the parent and child size are left alone while the split is off', () => {
-    const body = buildKbSettingsPatch({
-        ...untouched,
-        enableParentChild: false,
-        parentChunkSize: 8192,
-    }, untouched)
-    assert.deepEqual(body, { chunking_config: { enable_parent_child: false } })
-})
-
-check('the parent and child size are written once the split is on', () => {
-    const body = buildKbSettingsPatch({
-        ...untouched,
-        enableParentChild: true,
-        parentChunkSize: 8192,
-    }, untouched)
-    assert.deepEqual(body, { chunking_config: { parent_chunk_size: 8192 } })
-})
-
 check('the vector store is never written', () => {
     const body = buildKbSettingsPatch({ ...untouched, vectorStoreId: 'store-2' }, untouched)
     assert.deepEqual(body, {})
@@ -162,16 +141,6 @@ check('the vector store is never written', () => {
 check('an unbound vector store stays unbound in the body', () => {
     const bare = readKbSettingsDraft({ ...base, vector_store_id: undefined })
     assert.deepEqual(buildKbSettingsPatch({ ...bare, vectorStoreId: 'store-1' }, bare), {})
-})
-
-check('the separators are written as a list', () => {
-    const body = buildKbSettingsPatch({ ...untouched, separators: ['\n\n'] }, untouched)
-    assert.deepEqual(body, { chunking_config: { separators: ['\n\n'] } })
-})
-
-check('a list rebuilt with the same items is not a change', () => {
-    const body = buildKbSettingsPatch({ ...untouched, separators: ['\n\n', '\n', '。'] }, untouched)
-    assert.deepEqual(body, {})
 })
 
 check('the parser rules keep their own shape', () => {
