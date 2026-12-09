@@ -2419,6 +2419,32 @@ window.__ModuleLoader__.load({
       background: var(--cwkb-accent-soft);
       color: var(--cwkb-accent);
     }
+    /* The index tree: one section per group, expandable like the official wiki
+       browser, so a knowledge base is walked layer by layer. */
+    .cwkb-wiki-group { border-bottom: 1px solid var(--cwkb-hairline); }
+    .cwkb-wiki-group:last-child { border-bottom: none; }
+    .cwkb-wiki-group-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px var(--cwkb-s-3);
+      border: none;
+      background: none;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-ui);
+      text-align: left;
+      cursor: pointer;
+    }
+    .cwkb-wiki-group-head:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+    .cwkb-wiki-caret {
+      flex: none;
+      width: 12px;
+      color: var(--cwkb-text-3);
+      font-size: 10px;
+    }
+    .cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; }
+    .cwkb-wiki-group-item { padding-left: 30px; }
     /* The tools row: the filter toggle on the left, the arrangement controls on the
        right. It is its own row so the primary action never shares a line with six
        controls in a 300–420 px column. */
@@ -8423,6 +8449,8 @@ window.__ModuleLoader__.load({
       const [reload, setReload] = useState(0)
       /** The official wiki browser browses by page type: 知识 / 摘要 / 实体 … */
       const [typeFilter, setTypeFilter] = useState('all')
+      /** Expanded index groups in the tree view, like the official wiki browser. */
+      const [expanded, setExpanded] = useState(() => new Set())
     
       useEffect(() => {
         if (!base?.id)
@@ -8549,10 +8577,52 @@ window.__ModuleLoader__.load({
             error ? h(Notice, { kind: 'error' }, error) : null,
             !error && notice ? h(Notice, null, notice) : null,
             !error && loading && filtered.length === 0 ? h(Notice, null, t('common.loading')) : null,
-            !error && !loading && filtered.length === 0
-              ? h(EmptyState, { kind: 'document', title: typeFilter === 'all' ? t('wiki.empty') : t('wiki.filterEmpty') })
+            // The tree view: the index groups as expandable sections, the way the
+            // official wiki browser walks a knowledge base layer by layer. Search and
+            // the type sections keep the flat list, which is what they are for.
+            keyword === '' && typeFilter === 'all' && Array.isArray(index?.groups) && index.groups.length > 0
+              ? index.groups.map(group => {
+                  const key = String(group.type ?? group.title ?? 'group')
+                  const open = expanded.has(key)
+                  return h('div', { key, className: 'cwkb-wiki-group' },
+                    h('button', {
+                      type: 'button',
+                      className: 'cwkb-wiki-group-head',
+                      'aria-expanded': open,
+                      onClick: () => setExpanded(current => {
+                        const next = new Set(current)
+                        if (next.has(key))
+                          next.delete(key)
+                        else
+                          next.add(key)
+                        return next
+                      }),
+                    },
+                    h('span', { className: 'cwkb-wiki-caret' }, open ? '▾' : '▸')'),
+                    h('span', { className: 'cwkb-row-title' }, group.title ?? group.type),
+                    h('span', { className: 'cwkb-row-meta' }, `${group.total ?? (group.items ?? []).length}`)),
+                    open
+                      ? (group.items ?? []).map(item => h('button', {
+                          key: item.slug,
+                          type: 'button',
+                          className: 'cwkb-row cwkb-wiki-group-item',
+                          'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
+                          onClick: () => openPage(item.slug),
+                        },
+                        h('span', { className: 'cwkb-row-main' },
+                          h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
+                          h('span', { className: 'cwkb-row-meta' }, item.summary ?? ''),
+                        ),
+                      ))
+                      : null,
+                  )
+                })
               : null,
-            filtered.map(item => h('button', {
+            (keyword !== '' || typeFilter !== 'all' || !(Array.isArray(index?.groups) && index.groups.length > 0))
+              ? (!error && !loading && filtered.length === 0
+                ? h(EmptyState, { kind: 'document', title: typeFilter === 'all' ? t('wiki.empty') : t('wiki.filterEmpty') })
+                : null,
+                filtered.map(item => h('button', {
               key: item.slug,
               type: 'button',
               className: 'cwkb-row',
@@ -8568,6 +8638,7 @@ window.__ModuleLoader__.load({
               h('span', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, item.pageType)),
             ),
             )),
+            )
           ),
           total > list.length
             ? h('div', { className: 'cwkb-pager' },
@@ -8633,25 +8704,8 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'cwkb-summary-text' }, index.intro),
                 )
                 : null,
-              Array.isArray(index?.groups) && index.groups.length > 0
-                ? h('section', { className: 'cwkb-section' },
-                  h('h4', { className: 'cwkb-section-title' }, t('wiki.pages')),
-                  index.groups.map(group => h('div', { key: group.type ?? group.title ?? 'group' },
-                    h('div', { style: { margin: '10px 0 4px', fontSize: '12px', color: 'var(--dsw-alias-label-secondary)' } }, `${group.title ?? group.type} (${group.total ?? 0})`),
-                    (group.items ?? []).slice(0, 50).map(item => h('button', {
-                      key: item.slug,
-                      type: 'button',
-                      className: 'cwkb-row',
-                      onClick: () => openPage(item.slug),
-                    },
-                    h('span', { className: 'cwkb-row-main' },
-                      h('span', { className: 'cwkb-row-title' }, item.title),
-                      h('span', { className: 'cwkb-row-meta' }, item.summary ?? ''),
-                    ),
-                    )),
-                  )),
-                )
-                : null,
+              // The pages themselves live in the tree on the left now; the right
+              // pane only says so when the knowledge base has neither.
               !index?.intro && (!index?.groups || index.groups.length === 0)
                 ? h(EmptyState, { kind: 'document', title: t('wiki.noSelection') })
                 : null,

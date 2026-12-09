@@ -162,6 +162,32 @@ const PANEL_CSS = `
   background: var(--cwkb-accent-soft);
   color: var(--cwkb-accent);
 }
+/* The index tree: one section per group, expandable like the official wiki
+   browser, so a knowledge base is walked layer by layer. */
+.cwkb-wiki-group { border-bottom: 1px solid var(--cwkb-hairline); }
+.cwkb-wiki-group:last-child { border-bottom: none; }
+.cwkb-wiki-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px var(--cwkb-s-3);
+  border: none;
+  background: none;
+  color: var(--cwkb-text);
+  font-size: var(--cwkb-fs-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.cwkb-wiki-group-head:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+.cwkb-wiki-caret {
+  flex: none;
+  width: 12px;
+  color: var(--cwkb-text-3);
+  font-size: 10px;
+}
+.cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; }
+.cwkb-wiki-group-item { padding-left: 30px; }
 /* The tools row: the filter toggle on the left, the arrangement controls on the
    right. It is its own row so the primary action never shares a line with six
    controls in a 300–420 px column. */
