@@ -621,6 +621,8 @@ function WikiTab(props) {
 
   const list = pages ?? []
   const counters = stats?.pages_by_type ?? {}
+  /** The pager counts pages, not the page list (which is a 50-item window). */
+  const pageCount = Math.max(1, Math.ceil(total / 50))
   /** The official browser's sections: 全部 / 知识 / 摘要 / 实体 / 概念 / 综述 / 对比,
    * each with the count the stats call already reported. */
   const tabs = [
@@ -726,7 +728,7 @@ function WikiTab(props) {
                     }),
                   },
                   h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
-                  h('span', { className: 'cwkb-row-title' }, group.title ?? group.type),
+                  h('span', { className: 'cwkb-row-title' }, group.title || wikiTypeLabel(t, group.type) || t('wiki.type.other')),
                   h('span', { className: 'cwkb-row-meta' }, `${group.total ?? items.length}`),
                   open
                     ? items.map(item => h('button', {
@@ -773,11 +775,11 @@ function WikiTab(props) {
             disabled: page === 1 || loading,
             onClick: () => setPage(current => current - 1),
           }, t('common.previous')),
-          h('span', { className: 'cwkb-wiki-pager-info' }, `${page} / ${pages || 1}`),
+          h('span', { className: 'cwkb-wiki-pager-info' }, `${page} / ${pageCount}`),
           h('button', {
             type: 'button',
             className: 'cwkb-wiki-pager-btn',
-            disabled: page === pages || loading,
+            disabled: page === pageCount || loading,
             onClick: () => setPage(current => current + 1),
           }, t('common.next')),
         ),

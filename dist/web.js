@@ -557,6 +557,7 @@ window.__ModuleLoader__.load({
         'common.close': '关闭',
         'common.total': '共 {count} 条',
         'common.prev': '上一页',
+        'common.previous': '上一页',
         'common.next': '下一页',
         'common.download': '下载原文件',
         'common.copy': '复制链接',
@@ -804,6 +805,14 @@ window.__ModuleLoader__.load({
         'wiki.filter.all': '全部',
         'wiki.filter.knowledge': '知识',
         'wiki.filterEmpty': '当前页里没有这个类型的页面',
+        'wiki.searchPlaceholder': '搜索 Wiki 页面',
+        'wiki.pager': '分页',
+        'wiki.detail': '页面内容',
+        'wiki.list': '页面列表',
+        'wiki.selectHint': '在左侧选择一个页面查看内容',
+        'wiki.notIndexed': '这个知识库还没有生成 Wiki 索引',
+        'wiki.pageEmpty': '这个页面还没有内容',
+        'wiki.pageEmptyHint': '页面存在，但正文为空。',
         'wiki.status': '状态',
         'wiki.published': '已发布',
         'wiki.draft': '草稿',
@@ -1290,6 +1299,7 @@ window.__ModuleLoader__.load({
         'common.close': 'Close',
         'common.total': '{count} items',
         'common.prev': 'Previous',
+        'common.previous': 'Previous page',
         'common.next': 'Next',
         'common.download': 'Download the original file',
         'common.copy': 'Copy link',
@@ -1537,6 +1547,14 @@ window.__ModuleLoader__.load({
         'wiki.filter.all': 'All',
         'wiki.filter.knowledge': 'Knowledge',
         'wiki.filterEmpty': 'No page of this type on the current page',
+        'wiki.searchPlaceholder': 'Search wiki pages',
+        'wiki.pager': 'Pagination',
+        'wiki.detail': 'Page content',
+        'wiki.list': 'Page list',
+        'wiki.selectHint': 'Select a page on the left to read it',
+        'wiki.notIndexed': 'This knowledge base has no wiki index yet',
+        'wiki.pageEmpty': 'This page has no content yet',
+        'wiki.pageEmptyHint': 'The page exists but its body is empty.',
         'wiki.status': 'Status',
         'wiki.published': 'Published',
         'wiki.draft': 'Draft',
@@ -8527,6 +8545,8 @@ window.__ModuleLoader__.load({
     
       const list = pages ?? []
       const counters = stats?.pages_by_type ?? {}
+      /** The pager counts pages, not the page list (which is a 50-item window). */
+      const pageCount = Math.max(1, Math.ceil(total / 50))
       /** The official browser's sections: 全部 / 知识 / 摘要 / 实体 / 概念 / 综述 / 对比,
        * each with the count the stats call already reported. */
       const tabs = [
@@ -8632,7 +8652,7 @@ window.__ModuleLoader__.load({
                         }),
                       },
                       h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
-                      h('span', { className: 'cwkb-row-title' }, group.title ?? group.type),
+                      h('span', { className: 'cwkb-row-title' }, group.title || wikiTypeLabel(t, group.type) || t('wiki.type.other')),
                       h('span', { className: 'cwkb-row-meta' }, `${group.total ?? items.length}`),
                       open
                         ? items.map(item => h('button', {
@@ -8679,11 +8699,11 @@ window.__ModuleLoader__.load({
                 disabled: page === 1 || loading,
                 onClick: () => setPage(current => current - 1),
               }, t('common.previous')),
-              h('span', { className: 'cwkb-wiki-pager-info' }, `${page} / ${pages || 1}`),
+              h('span', { className: 'cwkb-wiki-pager-info' }, `${page} / ${pageCount}`),
               h('button', {
                 type: 'button',
                 className: 'cwkb-wiki-pager-btn',
-                disabled: page === pages || loading,
+                disabled: page === pageCount || loading,
                 onClick: () => setPage(current => current + 1),
               }, t('common.next')),
             ),
