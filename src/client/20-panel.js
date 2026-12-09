@@ -654,8 +654,8 @@ function WikiTab(props) {
     )
 
   return h('div', { className: 'cwkb-panel-body' },
-    h('section', { className: 'cwkb-wiki-layout' },
-      h('div', { className: 'cwkb-wiki-list', 'aria-label': t('wiki.list') },
+    h('div', { className: 'cwkb-list-pane' },
+      h('div', { className: 'cwkb-list-scroll cwkb-wiki-list', 'aria-label': t('wiki.list') },
         h('div', { className: 'cwkb-wiki-tabs' },
           h('button', {
             key: 'all',
@@ -768,23 +768,23 @@ function WikiTab(props) {
                 ),
               )))
               : null,
-        h('nav', { className: 'cwkb-wiki-pager', 'aria-label': t('wiki.pager') },
+        h('nav', { className: 'cwkb-pager', 'aria-label': t('wiki.pager') },
           h('button', {
             type: 'button',
-            className: 'cwkb-wiki-pager-btn',
+            className: 'cwkb-panel-button',
             disabled: page === 1 || loading,
             onClick: () => setPage(current => current - 1),
           }, t('common.previous')),
-          h('span', { className: 'cwkb-wiki-pager-info' }, `${page} / ${pageCount}`),
+          h('span', null, `${page} / ${pageCount}`),
           h('button', {
             type: 'button',
-            className: 'cwkb-wiki-pager-btn',
+            className: 'cwkb-panel-button',
             disabled: page === pageCount || loading,
             onClick: () => setPage(current => current + 1),
           }, t('common.next')),
         ),
       ),
-      h('div', { className: 'cwkb-wiki-detail', 'aria-label': t('wiki.detail') },
+      h('div', { className: 'cwkb-detail-pane', 'aria-label': t('wiki.detail') },
         error
           ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h(Button, { onClick: () => refresh() }, t('common.retry')) })
           : !index

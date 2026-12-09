@@ -2463,6 +2463,50 @@ window.__ModuleLoader__.load({
     }
     .cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; }
     .cwkb-wiki-group-item { padding-left: 30px; }
+    /* The wiki tab's extras over the shared list/detail panes: the search box
+       under the type tabs, the group chips of the unselected detail, and the
+       article header of the selected page. */
+    .cwkb-wiki-search { padding: var(--cwkb-s-2) var(--cwkb-s-3) 0; }
+    .cwkb-wiki-search input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: 6px;
+      background: var(--cwkb-well);
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-ui);
+    }
+    .cwkb-wiki-search input:focus { outline: 1px solid var(--cwkb-accent); border-color: var(--cwkb-accent); }
+    .cwkb-wiki-empty-detail { padding: var(--cwkb-s-5) var(--cwkb-s-6); overflow: auto; }
+    .cwkb-wiki-empty-detail > p:first-child { margin-top: 0; color: var(--cwkb-text-3); }
+    .cwkb-wiki-groups { display: flex; flex-direction: column; gap: var(--cwkb-s-4); margin-top: var(--cwkb-s-3); }
+    .cwkb-wiki-group-section { border: 1px solid var(--cwkb-hairline); border-radius: 8px; padding: var(--cwkb-s-3); background: var(--cwkb-well); }
+    .cwkb-wiki-group-title { margin: 0 0 var(--cwkb-s-2); font-size: var(--cwkb-fs-ui); font-weight: 600; color: var(--cwkb-text); }
+    .cwkb-wiki-group-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cwkb-wiki-group-list .cwkb-wiki-group-item {
+      padding: 4px 10px;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: 999px;
+      background: var(--cwkb-surface, transparent);
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+    }
+    .cwkb-wiki-group-list .cwkb-wiki-group-item:hover { border-color: var(--cwkb-accent); color: var(--cwkb-accent); }
+    .cwkb-wiki-detail-loading { display: flex; align-items: center; justify-content: center; flex: 1; }
+    .cwkb-wiki-article { max-width: 82ch; }
+    .cwkb-wiki-article-head { margin-bottom: var(--cwkb-s-4); border-bottom: 1px solid var(--cwkb-hairline); padding-bottom: var(--cwkb-s-3); }
+    .cwkb-wiki-article-title h2 { margin: 0 0 var(--cwkb-s-1); font-size: 1.25rem; color: var(--cwkb-text); }
+    .cwkb-wiki-article-subtitle { margin: 0; color: var(--cwkb-text-3); }
+    .cwkb-wiki-article-meta { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-2); align-items: center; margin-top: var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-wiki-type-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--cwkb-accent-soft);
+      color: var(--cwkb-accent);
+      font-size: var(--cwkb-fs-meta);
+    }
     /* The tools row: the filter toggle on the left, the arrangement controls on the
        right. It is its own row so the primary action never shares a line with six
        controls in a 300–420 px column. */
@@ -8578,8 +8622,8 @@ window.__ModuleLoader__.load({
         )
     
       return h('div', { className: 'cwkb-panel-body' },
-        h('section', { className: 'cwkb-wiki-layout' },
-          h('div', { className: 'cwkb-wiki-list', 'aria-label': t('wiki.list') },
+        h('div', { className: 'cwkb-list-pane' },
+          h('div', { className: 'cwkb-list-scroll cwkb-wiki-list', 'aria-label': t('wiki.list') },
             h('div', { className: 'cwkb-wiki-tabs' },
               h('button', {
                 key: 'all',
@@ -8692,23 +8736,23 @@ window.__ModuleLoader__.load({
                     ),
                   )))
                   : null,
-            h('nav', { className: 'cwkb-wiki-pager', 'aria-label': t('wiki.pager') },
+            h('nav', { className: 'cwkb-pager', 'aria-label': t('wiki.pager') },
               h('button', {
                 type: 'button',
-                className: 'cwkb-wiki-pager-btn',
+                className: 'cwkb-panel-button',
                 disabled: page === 1 || loading,
                 onClick: () => setPage(current => current - 1),
               }, t('common.previous')),
-              h('span', { className: 'cwkb-wiki-pager-info' }, `${page} / ${pageCount}`),
+              h('span', null, `${page} / ${pageCount}`),
               h('button', {
                 type: 'button',
-                className: 'cwkb-wiki-pager-btn',
+                className: 'cwkb-panel-button',
                 disabled: page === pageCount || loading,
                 onClick: () => setPage(current => current + 1),
               }, t('common.next')),
             ),
           ),
-          h('div', { className: 'cwkb-wiki-detail', 'aria-label': t('wiki.detail') },
+          h('div', { className: 'cwkb-detail-pane', 'aria-label': t('wiki.detail') },
             error
               ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h(Button, { onClick: () => refresh() }, t('common.retry')) })
               : !index
