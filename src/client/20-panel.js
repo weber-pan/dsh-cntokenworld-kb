@@ -526,7 +526,11 @@ function DocxPreview(props) {
 /** The wiki tab: the generated pages of a knowledge base and their index. */
 function WikiTab(props) {
   const { base, t } = props
-  const keyword = String(props.search ?? '').trim()
+  /** The wiki search box keeps its own state; the panel's search prop seeds it. */
+  const [keyword, setKeyword] = useState(() => String(props.search ?? '').trim())
+  useEffect(() => {
+    setKeyword(String(props.search ?? '').trim())
+  }, [props.search])
   const [pages, setPages] = useState(null)
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -695,14 +699,14 @@ function WikiTab(props) {
           }, t('wiki.type.comparison') + ' (' + (counters.comparison ?? 0) + ')'),
         ),
         h('div', { className: 'cwkb-wiki-search' },
-          h(Input, {
+          h('input', {
             type: 'search',
             value: keyword,
             placeholder: t('wiki.searchPlaceholder'),
             'aria-label': t('wiki.searchPlaceholder'),
-            onChange: setKeyword,
+            onChange: event => setKeyword(event.target.value),
           })),
-        keyword === '' && typeFilter === 'all' && Array.isArray(index.groups) && index.groups.length > 0
+        keyword === '' && typeFilter === 'all' && Array.isArray(index?.groups) && index.groups.length > 0
             ? index.groups.map(group => {
                 const key = String(group.type ?? group.title ?? 'group')
                 const open = expanded.has(key)
