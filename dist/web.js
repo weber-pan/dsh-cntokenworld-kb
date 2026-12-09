@@ -8539,177 +8539,185 @@ window.__ModuleLoader__.load({
       // so in plain words, and the tab says what would turn it on.
       if (featureDisabled(error))
         return h('div', { className: 'cwkb-panel-body' },
-          h(EmptyState, {
-            kind: 'document',
-            title: t('wiki.disabled'),
-            hint: t('wiki.disabledHint'),
-          }),
-        )
-      return h('div', { className: 'cwkb-panel-body' },
-        h('div', { className: 'cwkb-list-pane' },
-          h('div', { className: 'cwkb-list-head' },
-            h('span', null, t('common.total', { count: total })),
-            stats?.total_links
-              ? h('span', null, `${stats.total_links} ${t('wiki.links')}`)
-              : null,
-            h('span', { className: 'cwkb-panel-spacer' }),
-            h('button', {
-              type: 'button',
-              className: 'cwkb-panel-button',
-              onClick: () => setDialog('lint'),
-            }, t('wiki.lint')),
-            h('button', {
-              type: 'button',
-              className: 'cwkb-panel-button cwkb-panel-button-primary',
-              onClick: () => setDialog('editor'),
-            }, t('wiki.new')),
-          ),
-          h('div', { className: 'cwkb-wiki-tabs' },
-            tabs.map(tab => h('button', {
-              key: tab.id,
-              type: 'button',
-              className: 'cwkb-wiki-tab',
-              'aria-pressed': typeFilter === tab.id,
-              onClick: () => setTypeFilter(tab.id),
-            }, `${tab.label} ${tab.count}`)),
-          ),
-          h('div', { className: 'cwkb-list-scroll' },
-            error ? h(Notice, { kind: 'error' }, error) : null,
-            !error && notice ? h(Notice, null, notice) : null,
-            !error && loading && filtered.length === 0 ? h(Notice, null, t('common.loading')) : null,
-            // The tree view: the index groups as expandable sections, the way the
-            // official wiki browser walks a knowledge base layer by layer. Search and
-            // the type sections keep the flat list, which is what they are for.
-            keyword === '' && typeFilter === 'all' && Array.isArray(index?.groups) && index.groups.length > 0
-              ? index.groups.map(group => {
-                  const key = String(group.type ?? group.title ?? 'group')
-                  const open = expanded.has(key)
-                  return h('div', { key, className: 'cwkb-wiki-group' },
-                    h('button', {
-                      type: 'button',
-                      className: 'cwkb-wiki-group-head',
-                      'aria-expanded': open,
-                      onClick: () => setExpanded(current => {
-                        const next = new Set(current)
-                        if (next.has(key))
-                          next.delete(key)
-                        else
-                          next.add(key)
-                        return next
-                      }),
-                    },
-                    h('span', { className: 'cwkb-wiki-caret' }, open ? '▾' : '▸')'),
-                    h('span', { className: 'cwkb-row-title' }, group.title ?? group.type),
-                    h('span', { className: 'cwkb-row-meta' }, `${group.total ?? (group.items ?? []).length}`)),
-                    open
-                      ? (group.items ?? []).map(item => h('button', {
-                          key: item.slug,
-                          type: 'button',
-                          className: 'cwkb-row cwkb-wiki-group-item',
-                          'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
-                          onClick: () => openPage(item.slug),
-                        },
-                        h('span', { className: 'cwkb-row-main' },
-                          h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
-                          h('span', { className: 'cwkb-row-meta' }, item.summary ?? ''),
-                        ),
-                      ))
-                      : null,
-                  )
-                })
-              : null,
-            (keyword !== '' || typeFilter !== 'all' || !(Array.isArray(index?.groups) && index.groups.length > 0))
-              ? (!error && !loading && filtered.length === 0
-                ? h(EmptyState, { kind: 'document', title: typeFilter === 'all' ? t('wiki.empty') : t('wiki.filterEmpty') })
-                : null,
-                filtered.map(item => h('button', {
-              key: item.slug,
-              type: 'button',
-              className: 'cwkb-row',
-              'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
-              onClick: () => openPage(item.slug),
-            },
-            h('span', {
-              className: 'cwkb-graph-dot',
-              style: { background: typeColor(item.pageType), width: '9px', height: '9px' },
-            }),
-            h('span', { className: 'cwkb-row-main' },
-              h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
-              h('span', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, item.pageType)),
+        h('section', { className: 'cwkb-wiki-layout' },
+          h('div', { className: 'cwkb-wiki-list', 'aria-label': t('wiki.list') },
+            h('div', { className: 'cwkb-wiki-tabs' },
+              h('button', {
+                key: 'all',
+                type: 'button',
+                className: 'cwkb-wiki-tab' + (typeFilter === 'all' ? ' active' : ''),
+                onClick: () => selectFilter('all'),
+              }, t('wiki.filter.all')),
+              h('button', {
+                key: 'index',
+                type: 'button',
+                className: 'cwkb-wiki-tab' + (typeFilter === 'index' ? ' active' : ''),
+                onClick: () => selectFilter('index'),
+              }, t('wiki.filter.knowledge')),
+              h('button', {
+                key: 'summary',
+                type: 'button',
+                className: 'cwkb-wiki-tab' + (typeFilter === 'summary' ? ' active' : ''),
+                onClick: () => selectFilter('summary'),
+              }, t('wiki.type.summary') + ' (' + stats.pages_by_type.summary + ')'),
+              h('button', {
+                key: 'entity',
+                type: 'button',
+                className: 'cwkb-wiki-tab' + (typeFilter === 'entity' ? ' active' : ''),
+                onClick: () => selectFilter('entity'),
+              }, t('wiki.type.entity') + ' (' + stats.pages_by_type.entity + ')'),
+              h('button', {
+                key: 'concept',
+                type: 'button',
+                className: 'cwkb-wiki-tab' + (typeFilter === 'concept' ? ' active' : ''),
+                onClick: () => selectFilter('concept'),
+              }, t('wiki.type.concept') + ' (' + stats.pages_by_type.concept + ')'),
+              h('button', {
+                key: 'synthesis',
+                type: 'button',
+                className: 'cwkb-wiki-tab' + (typeFilter === 'synthesis' ? ' active' : ''),
+                onClick: () => selectFilter('synthesis'),
+              }, t('wiki.type.synthesis') + ' (' + stats.pages_by_type.synthesis + ')'),
+              h('button', {
+                key: 'comparison',
+                type: 'button',
+                className: 'cwkb-wiki-tab' + (typeFilter === 'comparison' ? ' active' : ''),
+                onClick: () => selectFilter('comparison'),
+              }, t('wiki.type.comparison') + ' (' + stats.pages_by_type.comparison + ')'),
             ),
-            )),
-            )
-          ),
-          total > list.length
-            ? h('div', { className: 'cwkb-pager' },
+            h('div', { className: 'cwkb-wiki-search' },
+              h(Input, {
+                type: 'search',
+                value: keyword,
+                placeholder: t('wiki.searchPlaceholder'),
+                'aria-label': t('wiki.searchPlaceholder'),
+                onChange: setKeyword,
+              })),
+            keyword === '' && typeFilter === 'all' && Array.isArray(index.groups) && index.groups.length > 0
+                ? index.groups.map(group => {
+                    const key = String(group.type ?? group.title ?? 'group')
+                    const open = expanded.has(key)
+                    const items = group.items ?? []
+                    return h('div', { key, className: 'cwkb-wiki-group' },
+                      h('button', {
+                        type: 'button',
+                        className: 'cwkb-wiki-group-head',
+                        'aria-expanded': open,
+                        onClick: () => setExpanded(current => {
+                          const next = new Set(current)
+                          if (next.has(key))
+                            next.delete(key)
+                          else
+                            next.add(key)
+                          return next
+                        }),
+                      },
+                      h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
+                      h('span', { className: 'cwkb-row-title' }, group.title ?? group.type),
+                      h('span', { className: 'cwkb-row-meta' }, `${group.total ?? items.length}`),
+                      open
+                        ? items.map(item => h('button', {
+                            key: item.slug,
+                            type: 'button',
+                            className: 'cwkb-row cwkb-wiki-group-item',
+                            'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
+                            onClick: () => openPage(item.slug),
+                          },
+                          h('span', { className: 'cwkb-row-main' },
+                            h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
+                            h('span', { className: 'cwkb-row-meta' }, item.summary ?? ''),
+                          ),
+                        ))
+                        : null,
+                    ))
+              })
+                : null,
+            keyword !== '' || typeFilter !== 'all' || !(Array.isArray(index?.groups) && index.groups.length > 0)
+                  ? (!error && !loading && filtered.length === 0
+                    ? h(EmptyState, { kind: 'document', title: typeFilter === 'all' ? t('wiki.empty') : t('wiki.filterEmpty') })
+                    : null,
+                    filtered.map(item => h('button', {
+                      key: item.slug,
+                      type: 'button',
+                      className: 'cwkb-row',
+                      'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
+                      onClick: () => openPage(item.slug),
+                    },
+                    h('span', {
+                      className: 'cwkb-graph-dot',
+                      style: { background: typeColor(item.pageType), width: '9px', height: '9px' },
+                    }),
+                    h('span', { className: 'cwkb-row-main' },
+                      h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
+                      h('span', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, item.pageType)),
+                    ),
+                  )))
+                  : null,
+            h('nav', { className: 'cwkb-wiki-pager', 'aria-label': t('wiki.pager') },
               h('button', {
                 type: 'button',
-                className: 'cwkb-panel-button',
-                disabled: page <= 1,
-                onClick: () => setPage(current => Math.max(1, current - 1)),
-              }, t('common.prev')),
-              h('span', null, `${page} / ${Math.max(1, Math.ceil(total / 50))}`),
+                className: 'cwkb-wiki-pager-btn',
+                disabled: page === 1 || loading,
+                onClick: () => setPage(current => current - 1),
+              }, t('common.previous')),
+              h('span', { className: 'cwkb-wiki-pager-info' }, `${page} / ${pages || 1}`),
               h('button', {
                 type: 'button',
-                className: 'cwkb-panel-button',
-                disabled: page * 50 >= total,
+                className: 'cwkb-wiki-pager-btn',
+                disabled: page === pages || loading,
                 onClick: () => setPage(current => current + 1),
               }, t('common.next')),
-            )
-            : null,
-        ),
-        h('div', { className: 'cwkb-detail-pane' },
-          selected
-            ? h('div', { className: 'cwkb-detail-scroll' },
-              h('div', { className: 'cwkb-detail-head', style: { padding: '0 0 12px', borderBottom: 'none' } },
-                h('div', { style: { minWidth: 0 } },
-                  h('h3', { className: 'cwkb-detail-title' }, selected.title || selected.slug),
-                  h('div', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, selected.pageType)),
-                ),
-                h('div', { className: 'cwkb-detail-actions' },
-                  h('button', {
-                    type: 'button',
-                    className: 'cwkb-panel-button',
-                    onClick: () => setDialog('history'),
-                  }, t('wiki.history')),
-                  h('button', {
-                    type: 'button',
-                    className: 'cwkb-panel-button',
-                    onClick: () => setDialog('editor'),
-                  }, t('wiki.edit')),
-                  h('button', {
-                    type: 'button',
-                    className: 'cwkb-panel-button cwkb-panel-button-danger cwkb-panel-button-danger-quiet',
-                    onClick: () => setDialog('delete'),
-                  }, t('wiki.delete')),
-                  h('button', {
-                    type: 'button',
-                    className: 'cwkb-panel-button',
-                    onClick: () => setSelected(null),
-                  }, t('wiki.backToIndex')),
-                ),
-              ),
-              selected.summary
-                ? h('section', { className: 'cwkb-section' },
-                  h('h4', { className: 'cwkb-section-title' }, t('docs.summary')),
-                  h('p', { className: 'cwkb-summary-text' }, selected.summary),
-                )
-                : null,
-              h('section', { className: 'cwkb-section' }, renderWikiText(selected.content, openPage)),
-            )
-            : h('div', { className: 'cwkb-detail-scroll' },
-              index?.intro
-                ? h('section', { className: 'cwkb-section' },
-                  h('h4', { className: 'cwkb-section-title' }, t('wiki.index')),
-                  h('div', { className: 'cwkb-summary-text' }, index.intro),
-                )
-                : null,
-              // The pages themselves live in the tree on the left now; the right
-              // pane only says so when the knowledge base has neither.
-              !index?.intro && (!index?.groups || index.groups.length === 0)
-                ? h(EmptyState, { kind: 'document', title: t('wiki.noSelection') })
-                : null,
             ),
+          ),
+          h('div', { className: 'cwkb-wiki-detail', 'aria-label': t('wiki.detail') },
+            error
+              ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h(Button, { onClick: () => refresh() }, t('common.retry')) })
+              : !index
+                ? h(EmptyState, { kind: 'document', title: t('wiki.empty'), text: t('wiki.notIndexed') })
+                : !selected
+                  ? h('div', { className: 'cwkb-wiki-empty-detail' },
+                      h('p', t('wiki.selectHint')),
+                      groups.length > 0
+                        ? h('div', { className: 'cwkb-wiki-groups' },
+                            groups.map(group =>
+                              h('div', { key: group.type, className: 'cwkb-wiki-group-section' },
+                                h('h3', { className: 'cwkb-wiki-group-title' }, `${group.title} (${group.total ?? (group.items ?? []).length})`),
+                                h('div', { className: 'cwkb-wiki-group-list' },
+                                  (group.items ?? []).map(item =>
+                                    h('button', {
+                                      key: item.slug,
+                                      type: 'button',
+                                      className: 'cwkb-wiki-group-item',
+                                      onClick: () => openPage(item.slug),
+                                    },
+                                      item.title || item.slug,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : null,
+                    )
+                  : loading
+                    ? h('div', { className: 'cwkb-wiki-detail-loading' }, h(Spinner, { label: t('common.loading') }))
+                    : !page
+                      ? h(EmptyState, { kind: 'empty', title: t('wiki.pageEmpty'), text: t('wiki.pageEmptyHint') })
+                      : h('article', { className: 'cwkb-wiki-article' },
+                          h('header', { className: 'cwkb-wiki-article-head' },
+                            h('div', { className: 'cwkb-wiki-article-title' },
+                              h('h2', null, page.title),
+                              page.subtitle ? h('p', { className: 'cwkb-wiki-article-subtitle' }, page.subtitle) : null,
+                            ),
+                            h('div', { className: 'cwkb-wiki-article-meta' },
+                              h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, page.type)),
+                              h('span', { className: 'cwkb-wiki-article-path' }, page.path),
+                              h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(page.updated_at) })),
+                            ),
+                          ),
+                          h(Markdown, { source: page.content || '' }),
+                        ),
+          ),
         ),
         dialog === 'editor'
           ? h(WikiEditorDialog, {
