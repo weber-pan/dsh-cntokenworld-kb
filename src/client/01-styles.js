@@ -137,6 +137,31 @@ const PANEL_CSS = `
   font-variant-numeric: tabular-nums;
 }
 .cwkb-list-head-row { display: flex; align-items: center; gap: var(--cwkb-s-2); min-width: 0; }
+/* The wiki sections: 全部 / 知识 / 摘要 / 实体 / 概念 / 综述 / 对比, like the
+   official wiki browser. Counts come from the stats call, so a section with
+   no pages still shows what the knowledge base holds. */
+.cwkb-wiki-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
+}
+.cwkb-wiki-tab {
+  padding: 3px 9px;
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-pill);
+  background: none;
+  color: var(--cwkb-text-2);
+  font-size: var(--cwkb-fs-meta);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cwkb-wiki-tab:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+.cwkb-wiki-tab[aria-pressed='true'] {
+  border-color: var(--cwkb-accent);
+  background: var(--cwkb-accent-soft);
+  color: var(--cwkb-accent);
+}
 /* The tools row: the filter toggle on the left, the arrangement controls on the
    right. It is its own row so the primary action never shares a line with six
    controls in a 300–420 px column. */

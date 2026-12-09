@@ -541,6 +541,8 @@ function WikiTab(props) {
   const [notice, setNotice] = useState('')
   /** Bumped after a write, so the page list reloads. */
   const [reload, setReload] = useState(0)
+  /** The official wiki browser browses by page type: 知识 / 摘要 / 实体 … */
+  const [typeFilter, setTypeFilter] = useState('all')
 
   useEffect(() => {
     if (!base?.id)
@@ -613,6 +615,18 @@ function WikiTab(props) {
 
   const list = pages ?? []
   const counters = stats?.pages_by_type ?? {}
+  /** The official browser's sections: 全部 / 知识 / 摘要 / 实体 / 概念 / 综述 / 对比,
+   * each with the count the stats call already reported. */
+  const tabs = [
+    { id: 'all', label: t('wiki.filter.all'), count: total },
+    { id: 'index', label: t('wiki.filter.knowledge'), count: counters.index ?? 0 },
+    { id: 'summary', label: t('wiki.type.summary'), count: counters.summary ?? 0 },
+    { id: 'entity', label: t('wiki.type.entity'), count: counters.entity ?? 0 },
+    { id: 'concept', label: t('wiki.type.concept'), count: counters.concept ?? 0 },
+    { id: 'synthesis', label: t('wiki.type.synthesis'), count: counters.synthesis ?? 0 },
+    { id: 'comparison', label: t('wiki.type.comparison'), count: counters.comparison ?? 0 },
+  ]
+  const filtered = typeFilter === 'all' ? list : list.filter(item => item.pageType === typeFilter)
   // An unconfigured feature is not a failure to report in red: the service says
   // so in plain words, and the tab says what would turn it on.
   if (featureDisabled(error))
@@ -642,14 +656,23 @@ function WikiTab(props) {
           onClick: () => setDialog('editor'),
         }, t('wiki.new')),
       ),
+      h('div', { className: 'cwkb-wiki-tabs' },
+        tabs.map(tab => h('button', {
+          key: tab.id,
+          type: 'button',
+          className: 'cwkb-wiki-tab',
+          'aria-pressed': typeFilter === tab.id,
+          onClick: () => setTypeFilter(tab.id),
+        }, `${tab.label} ${tab.count}`)),
+      ),
       h('div', { className: 'cwkb-list-scroll' },
         error ? h(Notice, { kind: 'error' }, error) : null,
         !error && notice ? h(Notice, null, notice) : null,
-        !error && loading && list.length === 0 ? h(Notice, null, t('common.loading')) : null,
-        !error && !loading && list.length === 0
-          ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+        !error && loading && filtered.length === 0 ? h(Notice, null, t('common.loading')) : null,
+        !error && !loading && filtered.length === 0
+          ? h(EmptyState, { kind: 'document', title: typeFilter === 'all' ? t('wiki.empty') : t('wiki.filterEmpty') })
           : null,
-        list.map(item => h('button', {
+        filtered.map(item => h('button', {
           key: item.slug,
           type: 'button',
           className: 'cwkb-row',
