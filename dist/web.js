@@ -8623,7 +8623,7 @@ window.__ModuleLoader__.load({
     
       return h('div', { className: 'cwkb-panel-body' },
         h('div', { className: 'cwkb-list-pane' },
-          h('div', { className: 'cwkb-list-scroll cwkb-wiki-list', 'aria-label': t('wiki.list') },
+          h('div', { className: 'cwkb-list-scroll', 'aria-label': t('wiki.list') },
             h('div', { className: 'cwkb-wiki-tabs' },
               h('button', {
                 key: 'all',
