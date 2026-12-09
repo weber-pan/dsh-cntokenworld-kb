@@ -8535,10 +8535,25 @@ window.__ModuleLoader__.load({
         { id: 'comparison', label: t('wiki.type.comparison'), count: counters.comparison ?? 0 },
       ]
       const filtered = typeFilter === 'all' ? list : list.filter(item => item.pageType === typeFilter)
+      /** Selecting a section also resets pagination, like the official browser. */
+      const selectFilter = (id) => {
+        setTypeFilter(id)
+        setPage(1)
+      }
+      /** The index groups the tree view walks; empty until the index call lands. */
+      const groups = Array.isArray(index?.groups) ? index.groups : []
       // An unconfigured feature is not a failure to report in red: the service says
       // so in plain words, and the tab says what would turn it on.
       if (featureDisabled(error))
         return h('div', { className: 'cwkb-panel-body' },
+          h(EmptyState, {
+            kind: 'document',
+            title: t('wiki.disabled'),
+            hint: t('wiki.disabledHint'),
+          }),
+        )
+    
+      return h('div', { className: 'cwkb-panel-body' },
         h('section', { className: 'cwkb-wiki-layout' },
           h('div', { className: 'cwkb-wiki-list', 'aria-label': t('wiki.list') },
             h('div', { className: 'cwkb-wiki-tabs' },
@@ -8559,31 +8574,31 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'cwkb-wiki-tab' + (typeFilter === 'summary' ? ' active' : ''),
                 onClick: () => selectFilter('summary'),
-              }, t('wiki.type.summary') + ' (' + stats.pages_by_type.summary + ')'),
+              }, t('wiki.type.summary') + ' (' + (counters.summary ?? 0) + ')'),
               h('button', {
                 key: 'entity',
                 type: 'button',
                 className: 'cwkb-wiki-tab' + (typeFilter === 'entity' ? ' active' : ''),
                 onClick: () => selectFilter('entity'),
-              }, t('wiki.type.entity') + ' (' + stats.pages_by_type.entity + ')'),
+              }, t('wiki.type.entity') + ' (' + (counters.entity ?? 0) + ')'),
               h('button', {
                 key: 'concept',
                 type: 'button',
                 className: 'cwkb-wiki-tab' + (typeFilter === 'concept' ? ' active' : ''),
                 onClick: () => selectFilter('concept'),
-              }, t('wiki.type.concept') + ' (' + stats.pages_by_type.concept + ')'),
+              }, t('wiki.type.concept') + ' (' + (counters.concept ?? 0) + ')'),
               h('button', {
                 key: 'synthesis',
                 type: 'button',
                 className: 'cwkb-wiki-tab' + (typeFilter === 'synthesis' ? ' active' : ''),
                 onClick: () => selectFilter('synthesis'),
-              }, t('wiki.type.synthesis') + ' (' + stats.pages_by_type.synthesis + ')'),
+              }, t('wiki.type.synthesis') + ' (' + (counters.synthesis ?? 0) + ')'),
               h('button', {
                 key: 'comparison',
                 type: 'button',
                 className: 'cwkb-wiki-tab' + (typeFilter === 'comparison' ? ' active' : ''),
                 onClick: () => selectFilter('comparison'),
-              }, t('wiki.type.comparison') + ' (' + stats.pages_by_type.comparison + ')'),
+              }, t('wiki.type.comparison') + ' (' + (counters.comparison ?? 0) + ')'),
             ),
             h('div', { className: 'cwkb-wiki-search' },
               h(Input, {

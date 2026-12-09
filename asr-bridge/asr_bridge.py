@@ -32,21 +32,19 @@ STRIDE = int(60 * CHUNK_SIZE[1] / CHUNK_INTERVAL / 1000 * 16000 * 2)  # bytes pe
 SEND_TIMEOUT = 30.0
 
 
-def ffmpeg_to_wav(src_path):
-    """Decode any audio to 16k mono wav via ffmpeg; return path or None."""
-    out = src_path + ".pcm16.wav"
+def ffmpeg_to_pcm(src_path):
+    """Decode any audio to raw 16k mono s16le PCM via ffmpeg; return path or None."""
+    out = src_path + ".pcm"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", src_path,
-           "-ar", "16000", "-ac", "1", "-f", "wav", out]
+           "-ar", "16000", "-ac", "1", "-f", "s16le", out]
     r = subprocess.run(cmd, capture_output=True)
     if r.returncode != 0 or not os.path.exists(out):
         return None
     return out
 
 
-def read_wav_bytes(path):
+def read_pcm_bytes(path):
     with open(path, "rb") as f:
-        # skip 44-byte canonical RIFF header; FunASR expects raw PCM16 stream
-        f.seek(44)
         return f.read()
 
 
@@ -82,7 +80,7 @@ async def wss_transcribe(pcm_bytes):
                 except (ValueError, TypeError):
                     continue
                 mode = data.get("mode", "")
-                if mode in ("offline", "2pass"):
+                if "offline" in mode:
                     text = data.get("text", "")
                     if text:
                         final_text = text
@@ -96,11 +94,11 @@ async def wss_transcribe(pcm_bytes):
 
 
 def transcribe_file(src_path):
-    wav = ffmpeg_to_wav(src_path)
-    if wav is None:
+    pcm_path = ffmpeg_to_pcm(src_path)
+    if pcm_path is None:
         return None, "audio decode failed (ffmpeg)"
     try:
-        pcm = read_wav_bytes(wav)
+        pcm = read_pcm_bytes(pcm_path)
         if not pcm:
             return None, "empty audio"
         text, segments = asyncio.run(wss_transcribe(pcm))
@@ -108,16 +106,16 @@ def transcribe_file(src_path):
             return None, "no transcription result"
         return {"text": text, "segments": segments}, None
     finally:
-        for p in (wav, src_path):
-            try:
-                if p and os.path.exists(p):
-                    os.remove(p)
-            except OSError:
-                pass
+        try:
+            if pcm_path and os.path.exists(pcm_path):
+                os.remove(pcm_path)
+        except OSError:
+            pass
 
 
 def parse_multipart(body, content_type):
     """Minimal multipart/form-data parser -> (fields dict, file bytes)."""
+    import re
     boundary = None
     for part in content_type.split(";"):
         part = part.strip()
@@ -127,10 +125,11 @@ def parse_multipart(body, content_type):
     if not boundary:
         raise ValueError("no boundary in content-type")
     boundary = boundary.encode()
+    delimiter = b"--" + boundary
     fields = {}
     file_bytes = None
     file_name = None
-    for part in body.split(boundary):
+    for part in body.split(delimiter):
         part = part.strip(b"\r\n")
         if not part or part == b"--":
             continue
@@ -141,19 +140,16 @@ def parse_multipart(body, content_type):
         else:
             continue
         head_s = head.decode("utf-8", "replace")
-        if 'name="file"' in head_s:
+        m = re.search(r'name="([^"]*)"', head_s)
+        if not m:
+            continue
+        name = m.group(1)
+        if name == "file":
             file_bytes = data
-            for line in head_s.splitlines():
-                if line.lower().startswith("filename="):
-                    file_name = line.split("=", 1)[1].strip().strip('"')
+            fm = re.search(r'filename="([^"]*)"', head_s)
+            file_name = fm.group(1) if fm else None
         else:
-            m = None
-            for line in head_s.splitlines():
-                if line.lower().startswith("name="):
-                    m = line.split("=", 1)[1].strip().strip('"')
-                    break
-            if m:
-                fields[m] = data.decode("utf-8", "replace")
+            fields[name] = data.decode("utf-8", "replace")
     if file_bytes is None:
         raise ValueError("no file field")
     return fields, file_bytes, file_name
@@ -235,7 +231,6 @@ def main():
     FUNASR_HOST = args.upstream_host
     FUNASR_PORT = args.upstream_port
     if args.mode in ("offline", "online", "2pass"):
-        global MODE
         MODE = args.mode
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     sys.stderr.write("[bridge] listening on %s:%d -> ws://%s:%d mode=%s\n"
