@@ -8720,7 +8720,8 @@ window.__ModuleLoader__.load({
                         ? h('div', { className: 'cwkb-wiki-groups' },
                             groups.map(group =>
                               h('div', { key: group.type, className: 'cwkb-wiki-group-section' },
-                                h('h3', { className: 'cwkb-wiki-group-title' }, `${group.title} (${group.total ?? (group.items ?? []).length})`),
+                                h('h3', { className: 'cwkb-wiki-group-title' },
+                                  `${group.title || wikiTypeLabel(t, group.type) || t('wiki.type.other')} (${group.total ?? (group.items ?? []).length})`),
                                 h('div', { className: 'cwkb-wiki-group-list' },
                                   (group.items ?? []).map(item =>
                                     h('button', {

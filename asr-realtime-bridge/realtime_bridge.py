@@ -83,6 +83,7 @@ async def pump(upstream, emit, done):
     try:
         while True:
             msg = await upstream.ws.recv()
+            sys.stderr.write("[rt-bridge] pump recv: %r\n" % (msg[:80],))
             try:
                 data = json.loads(msg)
             except (ValueError, TypeError):
