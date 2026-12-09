@@ -702,16 +702,38 @@ export class CntokenWorldClient {    config;
         const summaryModelId = optionalText(input.summaryModelId);
         const type = input.type === 'faq' ? 'faq' : 'document';
         const faqConfig = input.faqConfig;
+        // The indexing pipelines ride along the way the service's own frontend
+        // sends them: RAG retrieval is vector + keyword together, wiki
+        // generation is wiki_enabled with a wiki_config that carries the
+        // tunables (the service creates one when it is missing, but the
+        // explicit form matches the official client).
+        const indexing = input.indexingStrategy && typeof input.indexingStrategy === 'object'
+            ? { rag: input.indexingStrategy.rag !== false, wiki: input.indexingStrategy.wiki === true }
+            : undefined;
+        const body = {
+            name: input.name,
+            ...input.description === undefined || input.description === '' ? {} : { description: input.description },
+            ...embeddingModelId === undefined ? {} : { embedding_model_id: embeddingModelId },
+            ...summaryModelId === undefined ? {} : { summary_model_id: summaryModelId },
+            ...type === 'document' ? {} : { type },
+            ...type === 'faq' && faqConfig && typeof faqConfig === 'object' ? { faq_config: faqConfig } : {},
+            ...type === 'document' && indexing !== undefined
+                ? {
+                    indexing_strategy: {
+                        vector_enabled: indexing.rag,
+                        keyword_enabled: indexing.rag,
+                        wiki_enabled: indexing.wiki,
+                        graph_enabled: false,
+                    },
+                    wiki_config: {
+                        auto_generate: indexing.wiki,
+                    },
+                }
+                : {},
+        };
         const envelope = await this.fetchJson('/knowledge-bases', {
             method: 'POST',
-            body: {
-                name: input.name,
-                ...input.description === undefined || input.description === '' ? {} : { description: input.description },
-                ...embeddingModelId === undefined ? {} : { embedding_model_id: embeddingModelId },
-                ...summaryModelId === undefined ? {} : { summary_model_id: summaryModelId },
-                ...type === 'document' ? {} : { type },
-                ...type === 'faq' && faqConfig && typeof faqConfig === 'object' ? { faq_config: faqConfig } : {},
-            },
+            body,
         }, signal);
         return envelope.data ?? {};
     }

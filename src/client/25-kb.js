@@ -72,6 +72,45 @@ function ModelFields(props) {
 }
 
 /**
+ * The indexing pipelines of a new document base, as two checkbox cards.
+ *
+ * RAG retrieval and wiki generation are independent pipelines of the
+ * service's indexing strategy; they are not types and can be combined
+ * freely, exactly like the service's own create dialog offers them.
+ * @param {object} props - the field's own props.
+ * @returns {object} the rendered field.
+ */
+function IndexingStrategyField(props) {
+  const { value, onChange, t } = props
+  const options = [
+    { key: 'rag', icon: 'database', label: t('kb.indexing.rag'), hint: t('kb.indexing.ragHint') },
+    { key: 'wiki', icon: 'book', label: t('kb.indexing.wiki'), hint: t('kb.indexing.wikiHint'), badge: 'NEW' },
+  ]
+  return h('div', { className: 'cwkb-field' },
+    h('span', { className: 'cwkb-field-label' }, t('kb.indexing.title')),
+    h('span', { className: 'cwkb-hint' }, t('kb.indexing.hint')),
+    h('div', { className: 'cwkb-type-cards', role: 'group', 'aria-label': t('kb.indexing.title') },
+      options.map(option => h('label', {
+        key: option.key,
+        className: `cwkb-type-card${value[option.key] === true ? ' is-active' : ''}`,
+      },
+      h('input', {
+        type: 'checkbox',
+        checked: value[option.key] === true,
+        onChange: event => onChange({ ...value, [option.key]: event.target.checked === true }),
+      }),
+      h('span', { className: 'cwkb-type-card-head' },
+        h(Icon, { name: option.icon, size: 16 }),
+        h('span', { className: 'cwkb-type-card-name' }, option.label),
+        option.badge ? h('span', { className: 'cwkb-type-card-badge' }, option.badge) : null,
+      ),
+      h('span', { className: 'cwkb-type-card-hint' }, option.hint),
+      )),
+    ),
+  )
+}
+
+/**
  * The dialog that creates a knowledge base and the one that manages an
  * existing one.
  * @param {object} props - the dialog's own props.
@@ -95,6 +134,10 @@ function KnowledgeBaseDialog(props) {
     index_mode: 'question_answer',
     question_index_mode: 'combined',
   })
+  // The indexing pipelines of a new document base, the way the service's own
+  // dialog offers them: RAG retrieval (vector + keyword) and wiki generation
+  // are independent and can be combined freely. A FAQ base carries neither.
+  const [indexing, setIndexing] = useState({ rag: true, wiki: false })
   /** The card that follows an asynchronous task of the service. */
   const { task, runTask, dismissTask } = useTaskRunner(t)
 
@@ -165,6 +208,7 @@ function KnowledgeBaseDialog(props) {
       summaryModelId: summaryModelId.trim() === '' ? undefined : summaryModelId,
       type,
       ...type === 'faq' ? { faqConfig } : {},
+      ...type === 'document' ? { indexingStrategy: { rag: indexing.rag === true, wiki: indexing.wiki === true } } : {},
     }, t('kb.created'))
   }
 
@@ -256,6 +300,15 @@ function KnowledgeBaseDialog(props) {
       onFaqConfigChange: setFaqConfig,
       t,
     }),
+    // The indexing pipelines only exist for a document base; a FAQ base is
+    // retrieved through its own question index instead.
+    type === 'document'
+      ? h(IndexingStrategyField, {
+        value: indexing,
+        onChange: setIndexing,
+        t,
+      })
+      : null,
     h(ModelFields, {
       models,
       embeddingModelId,

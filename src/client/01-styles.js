@@ -547,13 +547,23 @@ const PANEL_CSS = `
 .cwkb-bulk {
   display: flex;
   align-items: center;
-  gap: var(--cwkb-s-2);
+  flex-wrap: wrap;
+  gap: 4px;
   padding: 6px 10px;
   border: 1px solid var(--cwkb-accent-line);
   border-radius: var(--cwkb-r-card);
   background: var(--cwkb-accent-soft);
   color: var(--cwkb-text);
   font-size: var(--cwkb-fs-ui);
+}
+/* The bulk actions reuse the dropdown item class, whose width:100% is meant
+   for a menu column. In the bar it would squeeze seven buttons into ~55px
+   each and wrap every label vertically; auto width and no wrap keep each
+   label on one line, and the bar itself wraps whole buttons instead. */
+.cwkb-bulk .cwkb-menu-item {
+  width: auto;
+  flex: none;
+  white-space: nowrap;
 }
 .cwkb-pager {
   display: flex;

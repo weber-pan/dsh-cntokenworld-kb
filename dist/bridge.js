@@ -1716,6 +1716,15 @@ export function makeBridgeRoutes(getClient, connection) {
             // configuration of any other type.
             const type = request?.type === 'faq' ? 'faq' : 'document';
             const faqConfig = optionalConfig(request?.faqConfig);
+            // The indexing pipelines of a document base: RAG retrieval
+            // (vector + keyword) and wiki generation are independent flags
+            // and pass through as they arrive.
+            const indexingStrategy = type === 'document' && request?.indexingStrategy && typeof request.indexingStrategy === 'object'
+                ? {
+                    rag: request.indexingStrategy.rag !== false,
+                    wiki: request.indexingStrategy.wiki === true,
+                }
+                : undefined;
             try {
                 const client = getClient();
                 const base = await client.createKnowledgeBase({
@@ -1725,6 +1734,7 @@ export function makeBridgeRoutes(getClient, connection) {
                     ...summaryModelId === undefined ? {} : { summaryModelId },
                     ...type === 'document' ? {} : { type },
                     ...type === 'faq' && faqConfig !== undefined ? { faqConfig } : {},
+                    ...indexingStrategy === undefined ? {} : { indexingStrategy },
                 });
                 return { ok: true, value: { base: toKnowledgeBaseView(base) } };
             }

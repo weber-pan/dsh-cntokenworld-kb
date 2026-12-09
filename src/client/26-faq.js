@@ -102,6 +102,16 @@ const FAQ_CSS = `
 .cwkb-type-card > input { position: absolute; opacity: 0; pointer-events: none; }
 .cwkb-type-card-head { display: flex; align-items: center; gap: 6px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-semibold, 600); }
 .cwkb-type-card.is-active .cwkb-type-card-head { color: var(--cwkb-primary, var(--cwkb-text)); }
+.cwkb-type-card-name { white-space: nowrap; }
+.cwkb-type-card-badge {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--cwkb-accent-soft, rgba(34, 197, 94, .12));
+  color: var(--cwkb-primary, var(--cwkb-text-2));
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .3px;
+}
 .cwkb-type-card-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
 .cwkb-faq-checks { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-3) var(--cwkb-s-5); min-width: 0; }
 .cwkb-faq-check { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }

@@ -485,6 +485,12 @@ window.__ModuleLoader__.load({
         'kb.type.documentHint': '存放文件，按文档解析与检索',
         'kb.type.faq': '问答型',
         'kb.type.faqHint': '存放问答条目，用问答条目接口读写',
+        'kb.indexing.title': '索引策略',
+        'kb.indexing.hint': '可多选；后续可在知识库设置里调整',
+        'kb.indexing.rag': 'RAG 检索',
+        'kb.indexing.ragHint': '对文档进行分块、向量化和关键词索引，支持混合检索',
+        'kb.indexing.wiki': 'Wiki 知识库',
+        'kb.indexing.wikiHint': '自动生成互相关联的 Wiki 知识页面，构建结构化知识体系',
         'kb.faqIndexMode': '索引内容',
         'kb.faqIndexMode.question_answer': '问题与答案',
         'kb.faqIndexMode.question_only': '仅问题',
@@ -1260,6 +1266,12 @@ window.__ModuleLoader__.load({
         'kb.type.documentHint': 'Holds files, parsed and retrieved as documents',
         'kb.type.faq': 'Q&A',
         'kb.type.faqHint': 'Holds question and answer entries, read and written as entries',
+        'kb.indexing.title': 'Indexing strategy',
+        'kb.indexing.hint': 'Pick any combination; adjust later in the knowledge base settings',
+        'kb.indexing.rag': 'RAG retrieval',
+        'kb.indexing.ragHint': 'Chunk, embed and keyword-index the documents for hybrid retrieval',
+        'kb.indexing.wiki': 'Wiki knowledge base',
+        'kb.indexing.wikiHint': 'Generate interlinked wiki pages automatically, building a structured knowledge system',
         'kb.faqIndexMode': 'Indexed text',
         'kb.faqIndexMode.question_answer': 'Question and answer',
         'kb.faqIndexMode.question_only': 'Question only',
@@ -2896,13 +2908,23 @@ window.__ModuleLoader__.load({
     .cwkb-bulk {
       display: flex;
       align-items: center;
-      gap: var(--cwkb-s-2);
+      flex-wrap: wrap;
+      gap: 4px;
       padding: 6px 10px;
       border: 1px solid var(--cwkb-accent-line);
       border-radius: var(--cwkb-r-card);
       background: var(--cwkb-accent-soft);
       color: var(--cwkb-text);
       font-size: var(--cwkb-fs-ui);
+    }
+    /* The bulk actions reuse the dropdown item class, whose width:100% is meant
+       for a menu column. In the bar it would squeeze seven buttons into ~55px
+       each and wrap every label vertically; auto width and no wrap keep each
+       label on one line, and the bar itself wraps whole buttons instead. */
+    .cwkb-bulk .cwkb-menu-item {
+      width: auto;
+      flex: none;
+      white-space: nowrap;
     }
     .cwkb-pager {
       display: flex;
@@ -9914,6 +9936,45 @@ window.__ModuleLoader__.load({
     }
     
     /**
+     * The indexing pipelines of a new document base, as two checkbox cards.
+     *
+     * RAG retrieval and wiki generation are independent pipelines of the
+     * service's indexing strategy; they are not types and can be combined
+     * freely, exactly like the service's own create dialog offers them.
+     * @param {object} props - the field's own props.
+     * @returns {object} the rendered field.
+     */
+    function IndexingStrategyField(props) {
+      const { value, onChange, t } = props
+      const options = [
+        { key: 'rag', icon: 'database', label: t('kb.indexing.rag'), hint: t('kb.indexing.ragHint') },
+        { key: 'wiki', icon: 'book', label: t('kb.indexing.wiki'), hint: t('kb.indexing.wikiHint'), badge: 'NEW' },
+      ]
+      return h('div', { className: 'cwkb-field' },
+        h('span', { className: 'cwkb-field-label' }, t('kb.indexing.title')),
+        h('span', { className: 'cwkb-hint' }, t('kb.indexing.hint')),
+        h('div', { className: 'cwkb-type-cards', role: 'group', 'aria-label': t('kb.indexing.title') },
+          options.map(option => h('label', {
+            key: option.key,
+            className: `cwkb-type-card${value[option.key] === true ? ' is-active' : ''}`,
+          },
+          h('input', {
+            type: 'checkbox',
+            checked: value[option.key] === true,
+            onChange: event => onChange({ ...value, [option.key]: event.target.checked === true }),
+          }),
+          h('span', { className: 'cwkb-type-card-head' },
+            h(Icon, { name: option.icon, size: 16 }),
+            h('span', { className: 'cwkb-type-card-name' }, option.label),
+            option.badge ? h('span', { className: 'cwkb-type-card-badge' }, option.badge) : null,
+          ),
+          h('span', { className: 'cwkb-type-card-hint' }, option.hint),
+          )),
+        ),
+      )
+    }
+    
+    /**
      * The dialog that creates a knowledge base and the one that manages an
      * existing one.
      * @param {object} props - the dialog's own props.
@@ -9937,6 +9998,10 @@ window.__ModuleLoader__.load({
         index_mode: 'question_answer',
         question_index_mode: 'combined',
       })
+      // The indexing pipelines of a new document base, the way the service's own
+      // dialog offers them: RAG retrieval (vector + keyword) and wiki generation
+      // are independent and can be combined freely. A FAQ base carries neither.
+      const [indexing, setIndexing] = useState({ rag: true, wiki: false })
       /** The card that follows an asynchronous task of the service. */
       const { task, runTask, dismissTask } = useTaskRunner(t)
     
@@ -10007,6 +10072,7 @@ window.__ModuleLoader__.load({
           summaryModelId: summaryModelId.trim() === '' ? undefined : summaryModelId,
           type,
           ...type === 'faq' ? { faqConfig } : {},
+          ...type === 'document' ? { indexingStrategy: { rag: indexing.rag === true, wiki: indexing.wiki === true } } : {},
         }, t('kb.created'))
       }
     
@@ -10098,6 +10164,15 @@ window.__ModuleLoader__.load({
           onFaqConfigChange: setFaqConfig,
           t,
         }),
+        // The indexing pipelines only exist for a document base; a FAQ base is
+        // retrieved through its own question index instead.
+        type === 'document'
+          ? h(IndexingStrategyField, {
+            value: indexing,
+            onChange: setIndexing,
+            t,
+          })
+          : null,
         h(ModelFields, {
           models,
           embeddingModelId,
@@ -10425,6 +10500,16 @@ window.__ModuleLoader__.load({
     .cwkb-type-card > input { position: absolute; opacity: 0; pointer-events: none; }
     .cwkb-type-card-head { display: flex; align-items: center; gap: 6px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-semibold, 600); }
     .cwkb-type-card.is-active .cwkb-type-card-head { color: var(--cwkb-primary, var(--cwkb-text)); }
+    .cwkb-type-card-name { white-space: nowrap; }
+    .cwkb-type-card-badge {
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--cwkb-accent-soft, rgba(34, 197, 94, .12));
+      color: var(--cwkb-primary, var(--cwkb-text-2));
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .3px;
+    }
     .cwkb-type-card-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
     .cwkb-faq-checks { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-3) var(--cwkb-s-5); min-width: 0; }
     .cwkb-faq-check { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
