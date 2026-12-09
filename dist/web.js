@@ -2905,11 +2905,14 @@ window.__ModuleLoader__.load({
       transition: background-color 100ms var(--cwkb-ease), color 100ms var(--cwkb-ease);
     }
     .cwkb-row-more:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    /* The selection toolbar: a count pill followed by the bulk action chips.
+       The accent wash tells the user the list is in selection mode; the chips
+       keep one height and one gap so wrapped rows stay on a clean grid. */
     .cwkb-bulk {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 6px;
       padding: 6px 10px;
       border: 1px solid var(--cwkb-accent-line);
       border-radius: var(--cwkb-r-card);
@@ -2917,14 +2920,30 @@ window.__ModuleLoader__.load({
       color: var(--cwkb-text);
       font-size: var(--cwkb-fs-ui);
     }
-    /* The bulk actions reuse the dropdown item class, whose width:100% is meant
-       for a menu column. In the bar it would squeeze seven buttons into ~55px
-       each and wrap every label vertically; auto width and no wrap keep each
-       label on one line, and the bar itself wraps whole buttons instead. */
-    .cwkb-bulk .cwkb-menu-item {
-      width: auto;
+    .cwkb-bulk-count {
       flex: none;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--cwkb-accent-line);
+      color: var(--cwkb-accent);
+      font-size: var(--cwkb-fs-meta);
+      font-weight: var(--cwkb-fw-medium, 500);
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Chips sit on the accent wash, so their hover fill needs to be the plain
+       surface rather than the translucent hover wash, and a destructive chip
+       keeps its tone readable on both states. */
+    .cwkb-bulk .cwkb-chip { background: transparent; }
+    .cwkb-bulk .cwkb-chip:hover:not(:disabled) { background: var(--cwkb-surface); }
+    .cwkb-chip-danger { border-color: color-mix(in srgb, var(--cwkb-error) 34%, transparent); color: var(--cwkb-error); }
+    .cwkb-chip-danger:hover:not(:disabled) {
+      border-color: color-mix(in srgb, var(--cwkb-error) 52%, transparent);
+      background: var(--cwkb-error-soft);
+      color: var(--cwkb-error);
     }
     .cwkb-pager {
       display: flex;
@@ -4929,6 +4948,22 @@ window.__ModuleLoader__.load({
     }
     
     /**
+     * One bulk action as a chip: the design system's chip control with an
+     * optional danger tone for destructive actions.
+     * @param {object} props - the chip's own props.
+     * @returns {object} the rendered chip button.
+     */
+    function BulkChip(props) {
+      const { label, onClick, tone, disabled } = props
+      return h('button', {
+        type: 'button',
+        className: tone === 'danger' ? 'cwkb-chip cwkb-chip-danger' : 'cwkb-chip',
+        disabled: disabled === true,
+        onClick,
+      }, label)
+    }
+    
+    /**
      * The label of one file of the progress card: the state of an upload, or the
      * parse state the service reports for a document.
      * @param {string} state - the file's state.
@@ -6328,13 +6363,12 @@ window.__ModuleLoader__.load({
           filtersOpen ? h('div', { className: 'cwkb-filter-panel' }, filterBar) : null,
           failedNotice,      selected.length > 0
             ? h('div', { className: 'cwkb-bulk' },
-              h('span', null, t('docs.selected', { count: selected.length })),
-              h('span', { className: 'cwkb-panel-spacer' }),
-              h(MenuButton, {
+              h('span', { className: 'cwkb-bulk-count' }, t('docs.selected', { count: selected.length })),
+              h(BulkChip, {
                 label: t('docs.bulk.reparse'),
                 onClick: () => reparse(selected),
               }),
-              h(MenuButton, {
+              h(BulkChip, {
                 label: t('docs.bulk.move'),
                 onClick: () => {
                   setTargets(selected)
@@ -6342,11 +6376,11 @@ window.__ModuleLoader__.load({
                   setModal('move')
                 },
               }),
-              h(MenuButton, {
+              h(BulkChip, {
                 label: t('docs.bulk.moveBase'),
                 onClick: openMoveBase,
               }),
-              h(MenuButton, {
+              h(BulkChip, {
                 label: t('docs.bulk.tag'),
                 onClick: () => {
                   setTargets(selected)
@@ -6354,11 +6388,11 @@ window.__ModuleLoader__.load({
                   setModal('tags')
                 },
               }),
-              h(MenuButton, {
+              h(BulkChip, {
                 label: t('docs.bulk.download'),
                 onClick: () => downloadSelected(),
               }),
-              h(MenuButton, {
+              h(BulkChip, {
                 label: t('docs.bulk.delete'),
                 tone: 'danger',
                 onClick: () => {
@@ -6366,7 +6400,7 @@ window.__ModuleLoader__.load({
                   setModal('delete')
                 },
               }),
-              h(MenuButton, {
+              h(BulkChip, {
                 label: t('docs.bulk.clear'),
                 onClick: () => setSelected([]),
               }),

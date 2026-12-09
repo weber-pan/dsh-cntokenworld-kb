@@ -37,6 +37,22 @@ function MenuButton(props) {
 }
 
 /**
+ * One bulk action as a chip: the design system's chip control with an
+ * optional danger tone for destructive actions.
+ * @param {object} props - the chip's own props.
+ * @returns {object} the rendered chip button.
+ */
+function BulkChip(props) {
+  const { label, onClick, tone, disabled } = props
+  return h('button', {
+    type: 'button',
+    className: tone === 'danger' ? 'cwkb-chip cwkb-chip-danger' : 'cwkb-chip',
+    disabled: disabled === true,
+    onClick,
+  }, label)
+}
+
+/**
  * The label of one file of the progress card: the state of an upload, or the
  * parse state the service reports for a document.
  * @param {string} state - the file's state.
@@ -1436,13 +1452,12 @@ function DocsTab(props) {
       filtersOpen ? h('div', { className: 'cwkb-filter-panel' }, filterBar) : null,
       failedNotice,      selected.length > 0
         ? h('div', { className: 'cwkb-bulk' },
-          h('span', null, t('docs.selected', { count: selected.length })),
-          h('span', { className: 'cwkb-panel-spacer' }),
-          h(MenuButton, {
+          h('span', { className: 'cwkb-bulk-count' }, t('docs.selected', { count: selected.length })),
+          h(BulkChip, {
             label: t('docs.bulk.reparse'),
             onClick: () => reparse(selected),
           }),
-          h(MenuButton, {
+          h(BulkChip, {
             label: t('docs.bulk.move'),
             onClick: () => {
               setTargets(selected)
@@ -1450,11 +1465,11 @@ function DocsTab(props) {
               setModal('move')
             },
           }),
-          h(MenuButton, {
+          h(BulkChip, {
             label: t('docs.bulk.moveBase'),
             onClick: openMoveBase,
           }),
-          h(MenuButton, {
+          h(BulkChip, {
             label: t('docs.bulk.tag'),
             onClick: () => {
               setTargets(selected)
@@ -1462,11 +1477,11 @@ function DocsTab(props) {
               setModal('tags')
             },
           }),
-          h(MenuButton, {
+          h(BulkChip, {
             label: t('docs.bulk.download'),
             onClick: () => downloadSelected(),
           }),
-          h(MenuButton, {
+          h(BulkChip, {
             label: t('docs.bulk.delete'),
             tone: 'danger',
             onClick: () => {
@@ -1474,7 +1489,7 @@ function DocsTab(props) {
               setModal('delete')
             },
           }),
-          h(MenuButton, {
+          h(BulkChip, {
             label: t('docs.bulk.clear'),
             onClick: () => setSelected([]),
           }),

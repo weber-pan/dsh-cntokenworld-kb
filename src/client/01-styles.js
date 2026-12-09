@@ -544,11 +544,14 @@ const PANEL_CSS = `
   transition: background-color 100ms var(--cwkb-ease), color 100ms var(--cwkb-ease);
 }
 .cwkb-row-more:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+/* The selection toolbar: a count pill followed by the bulk action chips.
+   The accent wash tells the user the list is in selection mode; the chips
+   keep one height and one gap so wrapped rows stay on a clean grid. */
 .cwkb-bulk {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   padding: 6px 10px;
   border: 1px solid var(--cwkb-accent-line);
   border-radius: var(--cwkb-r-card);
@@ -556,14 +559,30 @@ const PANEL_CSS = `
   color: var(--cwkb-text);
   font-size: var(--cwkb-fs-ui);
 }
-/* The bulk actions reuse the dropdown item class, whose width:100% is meant
-   for a menu column. In the bar it would squeeze seven buttons into ~55px
-   each and wrap every label vertically; auto width and no wrap keep each
-   label on one line, and the bar itself wraps whole buttons instead. */
-.cwkb-bulk .cwkb-menu-item {
-  width: auto;
+.cwkb-bulk-count {
   flex: none;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--cwkb-accent-line);
+  color: var(--cwkb-accent);
+  font-size: var(--cwkb-fs-meta);
+  font-weight: var(--cwkb-fw-medium, 500);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Chips sit on the accent wash, so their hover fill needs to be the plain
+   surface rather than the translucent hover wash, and a destructive chip
+   keeps its tone readable on both states. */
+.cwkb-bulk .cwkb-chip { background: transparent; }
+.cwkb-bulk .cwkb-chip:hover:not(:disabled) { background: var(--cwkb-surface); }
+.cwkb-chip-danger { border-color: color-mix(in srgb, var(--cwkb-error) 34%, transparent); color: var(--cwkb-error); }
+.cwkb-chip-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--cwkb-error) 52%, transparent);
+  background: var(--cwkb-error-soft);
+  color: var(--cwkb-error);
 }
 .cwkb-pager {
   display: flex;
