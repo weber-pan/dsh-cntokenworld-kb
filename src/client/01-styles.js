@@ -805,20 +805,44 @@ const PANEL_CSS = `
   border-bottom: 1px solid var(--cwkb-hairline);
 }
 .cwkb-graph-toolbar .cwkb-row-meta { margin-left: auto; }
-.cwkb-graph-legend .cwkb-row-meta { margin-left: auto; }
+/* The legend floats over the canvas in the top-right corner, like the official
+   wiki browser: the page types are filters, not just a colour key. */
+.cwkb-graph-overlay { position: absolute; top: 10px; right: 10px; z-index: 6; }
 .cwkb-graph-legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
-  flex: none;
-  padding: 6px var(--cwkb-s-4);
-  border-top: 1px solid var(--cwkb-hairline);
+  gap: 4px 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-control);
+  background: var(--dsw-alias-bg-l2, var(--cwkb-raised));
   color: var(--cwkb-text-2);
   font-size: var(--cwkb-fs-meta);
+  max-width: 320px;
 }
-.cwkb-graph-legend-row { display: flex; align-items: center; gap: 6px; }
+.cwkb-graph-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: none;
+  border-radius: var(--cwkb-r-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cwkb-graph-legend-row:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+.cwkb-graph-legend-row[aria-pressed='false'] { opacity: .45; }
+.cwkb-graph-legend .cwkb-row-meta { margin-left: auto; }
 .cwkb-graph-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.cwkb-graph-mode {
+  width: auto;
+  min-width: 96px;
+  padding: 4px 8px;
+  font-size: var(--cwkb-fs-meta);
+}
 .cwkb-graph-tip {
   position: absolute;
   z-index: 5;

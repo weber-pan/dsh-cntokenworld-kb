@@ -439,9 +439,18 @@ export class CntokenWorldClient {    config;
         const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/stats`, { method: 'GET' }, signal);
         return envelope.data ?? envelope;
     }
-    /** The wiki link graph: nodes per page with their link counts, plus the edges. */
-    async getWikiGraph(knowledgeBaseId, signal) {
-        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/graph`, { method: 'GET' }, signal);
+    /** The wiki link graph: nodes per page with their link counts, plus the edges.
+     * The service answers an overview (most-connected pages) or an ego
+     * neighbourhood (BFS around a centre slug), so the caller may narrow it. */
+    async getWikiGraph(knowledgeBaseId, options, signal) {
+        const params = new URLSearchParams();
+        if (options?.mode) params.set('mode', String(options.mode));
+        if (options?.center) params.set('center', String(options.center));
+        if (options?.depth) params.set('depth', String(options.depth));
+        if (options?.types) params.set('types', String(options.types).split(',').filter(Boolean).join(','));
+        if (options?.limit) params.set('limit', String(options.limit));
+        const query = params.toString() ? `?${params.toString()}` : '';
+        const envelope = await this.fetchJson(`/knowledgebase/${encodeURIComponent(knowledgeBaseId)}/wiki/graph${query}`, { method: 'GET' }, signal);
         return envelope.data ?? envelope;
     }
     /** One wiki page, addressed by its slug. */

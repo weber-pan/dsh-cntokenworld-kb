@@ -867,7 +867,7 @@ function createSimulation(nodes, edges, width, height) {
  * @param {object} view - the pan and zoom of the view.
  * @param {object} hover - the hovered node, if any.
  */
-function drawGraph(canvas, state, view, hover) {
+function drawGraph(canvas, state, view, hover, showArrows) {
   if (!canvas || !state)
     return
   const context = canvas.getContext('2d')
@@ -912,6 +912,27 @@ function drawGraph(canvas, state, view, hover) {
     context.moveTo(source.x, source.y)
     context.lineTo(target.x, target.y)
     context.stroke()
+    // The arrowhead lands on the target's rim, not its centre, so the line
+    // does not poke through the node it points at.
+    if (showArrows) {
+      const radius = nodeRadius(target)
+      const dx = target.x - source.x
+      const dy = target.y - source.y
+      const length = Math.hypot(dx, dy) || 1
+      const ux = dx / length
+      const uy = dy / length
+      const tipX = target.x - ux * radius
+      const tipY = target.y - uy * radius
+      const head = 7 / view.scale
+      const wing = 3.5 / view.scale
+      context.fillStyle = lit ? edgeActiveColor : edgeColor
+      context.beginPath()
+      context.moveTo(tipX, tipY)
+      context.lineTo(tipX - ux * head - uy * wing, tipY - uy * head + ux * wing)
+      context.lineTo(tipX - ux * head + uy * wing, tipY - uy * head - ux * wing)
+      context.closePath()
+      context.fill()
+    }
   }
   for (const node of simNodes) {
     if (node.x === undefined || node.y === undefined)
@@ -948,12 +969,14 @@ function drawGraph(canvas, state, view, hover) {
 
 /** The graph canvas: the wiki's link graph, drawn and explorable. */
 function GraphCanvas(props) {
-  const { nodes, edges, onSelect, apiRef } = props
+  const { nodes, edges, onSelect, apiRef, showArrows } = props
   const canvasRef = useRef(null)
   const viewRef = useRef({ scale: 1, x: 0, y: 0 })
   const dragRef = useRef(null)
   const stateRef = useRef(null)
   const hoverRef = useRef(null)
+  const arrowsRef = useRef(Boolean(showArrows))
+  arrowsRef.current = Boolean(showArrows)
   const [tip, setTip] = useState(null)
   const [size, setSize] = useState({ width: 800, height: 600 })
 
@@ -979,7 +1002,7 @@ function GraphCanvas(props) {
       return undefined
     const state = createSimulation(nodes, edges, size.width, size.height)
     stateRef.current = state
-    const paint = () => drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current)
+    const paint = () => drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
     state.simulation.on('tick', paint)
     state.simulation.alpha(1).restart()
     paint()
@@ -990,6 +1013,34 @@ function GraphCanvas(props) {
         },
         stop: () => {
           state.simulation.stop()
+        },
+        /** Frame every node inside the viewport, with a margin around the cloud. */
+        fitToView: () => {
+          const target = stateRef.current
+          const view = viewRef.current
+          if (!target || !target.simNodes?.length)
+            return
+          let left = Infinity
+          let top = Infinity
+          let right = -Infinity
+          let bottom = -Infinity
+          for (const node of target.simNodes) {
+            if (node.x === undefined || node.y === undefined)
+              continue
+            left = Math.min(left, node.x)
+            top = Math.min(top, node.y)
+            right = Math.max(right, node.x)
+            bottom = Math.max(bottom, node.y)
+          }
+          if (!isFinite(left))
+            return
+          const width = Math.max(1, right - left)
+          const height = Math.max(1, bottom - top)
+          const scale = Math.min(4, Math.max(0.2, Math.min((size.width - 48) / width, (size.height - 48) / height)))
+          view.scale = scale
+          view.x = size.width / 2 - ((left + right) / 2) * scale
+          view.y = size.height / 2 - ((top + bottom) / 2) * scale
+          drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
         },
       }
     return () => {
@@ -1030,7 +1081,7 @@ function GraphCanvas(props) {
     if (typeof MutationObserver === 'undefined' || typeof document === 'undefined')
       return undefined
     const observer = new MutationObserver(() => {
-      drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current)
+      drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
     })
     observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] })
     return () => observer.disconnect()
@@ -1074,7 +1125,7 @@ function GraphCanvas(props) {
   }
 
   const refresh = () => {
-    drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current)
+    drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
   }
 
   return h('div', { className: 'cwkb-graph-wrap' },
@@ -1177,6 +1228,7 @@ function GraphCanvas(props) {
     tip
       ? h('div', { className: 'cwkb-graph-tip', style: { left: `${tip.x}px`, top: `${tip.y}px` } }, `${tip.node.title ?? tip.node.slug} · ${tip.node.page_type ?? ''}`)
       : null,
+    overlay ? h('div', { className: 'cwkb-graph-overlay' }, overlay) : null,
   )
 }
 
@@ -1189,16 +1241,32 @@ function GraphTab(props) {
   const [query, setQuery] = useState('')
   const [entity, setEntity] = useState(null)
   const [entityError, setEntityError] = useState('')
-  const [legend] = useState(WIKI_TYPES)
+  /** The page types the legend still shows: clicking a legend row hides that type. */
+  const [legend, setLegend] = useState(() => new Set(WIKI_TYPES))
+  const [arrows, setArrows] = useState(true)
+  /** overview = whole graph; ego = BFS neighbourhood of one page. */
+  const [mode, setMode] = useState('overview')
+  const [center, setCenter] = useState('')
+  const [depth, setDepth] = useState(1)
   /** The running simulation, so the toolbar can reheat it. */
   const simApi = useRef(null)
+
+  const typesParam = useMemo(() => {
+    const selected = legend instanceof Set ? legend : new Set(WIKI_TYPES)
+    const all = WIKI_TYPES.length > 0 && WIKI_TYPES.every(type => selected.has(type))
+    return all ? '' : Array.from(selected).join(',')
+  }, [legend])
 
   useEffect(() => {
     if (!base?.id)
       return undefined
     let cancelled = false
     setLoading(true)
-    bridgeRead('wiki-graph', { knowledgeBaseId: base.id })
+    bridgeRead('wiki-graph', {
+      knowledgeBaseId: base.id,
+      ...mode === 'ego' ? { mode: 'ego', center, depth } : {},
+      ...typesParam ? { types: typesParam } : {},
+    })
       .then(value => {
         if (cancelled)
           return
@@ -1216,7 +1284,7 @@ function GraphTab(props) {
           setLoading(false)
       })
     return () => { cancelled = true }
-  }, [base?.id])
+  }, [base?.id, mode, center, depth, typesParam])
 
   const searchEntity = () => {
     if (!base?.id || query.trim() === '')
@@ -1269,6 +1337,42 @@ function GraphTab(props) {
         className: 'cwkb-panel-button',
         onClick: () => simApi.current?.reheat?.(),
       }, t('graph.relayout')),
+      h('select', {
+        className: 'cwkb-input cwkb-graph-mode',
+        'aria-label': t('graph.modeOverview'),
+        value: mode,
+        onChange: event => {
+          const next = event.target.value
+          setMode(next)
+          if (next === 'overview')
+            setCenter('')
+        },
+      },
+      h('option', { value: 'overview' }, t('graph.modeOverview')),
+      h('option', { value: 'ego' }, t('graph.modeEgo')),
+      ),
+      mode === 'ego'
+        ? h('select', {
+            className: 'cwkb-input cwkb-graph-mode',
+            'aria-label': t('graph.expandDepth'),
+            value: String(depth),
+            onChange: event => setDepth(Number(event.target.value)),
+          },
+          [1, 2, 3].map(value => h('option', { key: value, value: String(value) }, `${t('graph.expandDepth')} ${value}`)),
+        )
+        : null,
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button',
+        title: t('graph.fitView'),
+        onClick: () => simApi.current?.fitToView?.(),
+      }, t('graph.fitView')),
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button',
+        'aria-pressed': arrows,
+        onClick: () => setArrows(current => !current),
+      }, arrows ? t('graph.hideArrows') : t('graph.showArrows')),
       h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
         `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
     ),
@@ -1292,17 +1396,35 @@ function GraphTab(props) {
           nodes: shown,
           edges: shownEdges,
           apiRef: simApi,
+          showArrows: arrows,
+          overlay: h('div', { className: 'cwkb-graph-legend' },
+            WIKI_TYPES.map(type => h('button', {
+              key: type,
+              type: 'button',
+              className: 'cwkb-graph-legend-row',
+              'aria-pressed': legend.has(type),
+              onClick: () => setLegend(current => {
+                const next = new Set(current)
+                if (next.has(type))
+                  next.delete(type)
+                else
+                  next.add(type)
+                return next
+              }),
+            },
+            h('span', { className: 'cwkb-graph-dot', style: { background: typeColor(type) } }),
+            h('span', null, t(`graph.legend.${type}`)),
+            )),
+            h('span', { className: 'cwkb-row-meta cwkb-graph-hint' }, t('graph.hint')),
+          ),
           onSelect: (slug) => {
+            // In ego mode a click re-centres the picture on that page, so
+            // the neighbourhood can be explored without leaving the canvas.
+            if (mode === 'ego')
+              setCenter(slug)
             props.onSelectNode?.(slug)
           },
         }),
-    h('div', { className: 'cwkb-graph-legend' },
-      legend.map(type => h('div', { key: type, className: 'cwkb-graph-legend-row' },
-        h('span', { className: 'cwkb-graph-dot', style: { background: typeColor(type) } }),
-        h('span', null, t(`graph.legend.${type}`)),
-      )),
-      h('span', { className: 'cwkb-row-meta cwkb-graph-hint' }, t('graph.hint')),
-    ),
   )
 }
 

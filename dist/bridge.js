@@ -934,7 +934,13 @@ export function makeBridgeRoutes(getClient, connection) {
                 return { ok: false, error: 'knowledgeBaseId is required' };
             try {
                 const client = getClient();
-                const graph = await client.getWikiGraph(knowledgeBaseId);
+                const graph = await client.getWikiGraph(knowledgeBaseId, {
+                    mode: request?.mode,
+                    center: request?.center,
+                    depth: request?.depth,
+                    types: request?.types,
+                    limit: request?.limit,
+                });
                 return {
                     ok: true,
                     value: {

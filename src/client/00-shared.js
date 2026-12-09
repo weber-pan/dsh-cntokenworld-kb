@@ -538,6 +538,16 @@ const DICT = {
     'graph.legend.summary': '摘要',
     'graph.legend.entity': '实体',
     'graph.legend.concept': '概念',
+    'graph.legend.synthesis': '综述',
+    'graph.legend.comparison': '对比',
+    'graph.fitView': '适应屏幕',
+    'graph.showArrows': '显示箭头',
+    'graph.hideArrows': '隐藏箭头',
+    'graph.modeOverview': '全库总览',
+    'graph.modeEgo': '聚焦展开',
+    'graph.expandDepth': '展开范围',
+    'graph.expandHint': '先点击一个节点作为中心，再调整展开范围',
+    'graph.backToOverview': '回到总览',
     'gallery.hint': '知识库中的图片资产',
     'gallery.empty': '这个知识库里还没有图片',
     'gallery.ocr': 'OCR 文本',
@@ -1794,7 +1804,7 @@ function fileFamily(fileType) {
 }
 
 /** The wiki page types the panel knows, in the order the filters show them. */
-const WIKI_TYPES = ['index', 'summary', 'entity', 'concept']
+const WIKI_TYPES = ['index', 'summary', 'entity', 'concept', 'synthesis', 'comparison']
 
 /**
  * The display name of a wiki page type, falling back to the raw value for a type
@@ -1816,6 +1826,8 @@ const WIKI_TYPE_COLORS = {
   summary: '--cwkb-type-summary',
   entity: '--cwkb-type-entity',
   concept: '--cwkb-type-concept',
+  synthesis: '--cwkb-type-synthesis',
+  comparison: '--cwkb-type-comparison',
   other: '--cwkb-type-other',
 }
 

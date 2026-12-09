@@ -158,6 +158,8 @@ body {
   --cwkb-type-summary: #2f6fed;
   --cwkb-type-entity:  #22a06b;
   --cwkb-type-concept: #e8833a;
+  --cwkb-type-synthesis: #0594fa;
+  --cwkb-type-comparison: #d54941;
   --cwkb-type-other:   #8b93a7;
 
   /* A document's family. A list of forty files is scanned by shape and colour
