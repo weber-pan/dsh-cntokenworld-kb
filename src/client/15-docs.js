@@ -320,20 +320,42 @@ function DocsTab(props) {
    * upload dialog starts with.
    * @returns {object} the default values of the dialog's fields.
    */
-  const defaultUploadConfig = () => {
-    const chunking = base?.chunkingConfig ?? {}
+  /** File types an OCR pass makes sense for, matched by extension. */
+  const OCR_FILE_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tiff', 'tif']
+
+  /** File types an ASR pass makes sense for, matched by extension. */
+  const ASR_FILE_TYPES = ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus', 'wma', 'amr', 'mp4', 'mov', 'm4v', 'webm']
+
+  /**
+   * The extension of a picked file, without the dot, in lower case.
+   * @param {object} file - one picked file.
+   * @returns {string} the extension or an empty string.
+   */
+  const fileExtension = file => {
+    const name = String(file?.name ?? '')
+    const dot = name.lastIndexOf('.')
+    return dot === -1 ? '' : name.slice(dot + 1).toLowerCase()
+  }
+
+  /**
+   * The upload dialog's initial values. The knowledge base's current settings
+   * are the starting point; OCR and ASR additionally follow the picked files,
+   * because a folder of photos obviously wants an OCR pass and an audio file
+   * obviously wants a transcription, and asking about either is noise.
+   * @param {object[]} files - the picked files.
+   * @returns {object} the initial values of the dialog.
+   */
+  const defaultUploadConfig = files => {
     const question = base?.questionGenerationConfig ?? {}
     const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
+    const hasOcrFile = (files ?? []).some(file => OCR_FILE_TYPES.includes(fileExtension(file)))
+    const hasAsrFile = (files ?? []).some(file => ASR_FILE_TYPES.includes(fileExtension(file)))
     return {
-      chunkSize: Number(chunking.chunk_size ?? 512),
-      chunkOverlap: Number(chunking.chunk_overlap ?? 0),
       extract: base?.extractConfig?.enabled === true,
       question: question.enabled === true,
       questionCount: Number(question.question_count ?? 3),
-      ocr: (Array.isArray(ocr.on) ? ocr.on : []).length > 0,
-      asr: base?.asrConfig?.enabled === true,
-      // The chunking knobs stay out of sight until the user asks for them.
-      advanced: false,
+      ocr: hasOcrFile ? true : (Array.isArray(ocr.on) ? ocr.on : []).length > 0,
+      asr: hasAsrFile ? true : base?.asrConfig?.enabled === true,
     }
   }
 
@@ -348,27 +370,6 @@ function DocsTab(props) {
       values: { ...current.values, [key]: value },
       dirty: { ...current.dirty, [key]: true },
     }))
-  }
-
-  /**
-   * The parsing settings the user changed in the upload dialog. Only the
-   * chunking knobs are knowledge-base-level settings; every other checkbox
-   * (summary, question generation, OCR, ASR) becomes a per-upload override
-   * that rides along with the file, not a PATCH to the knowledge base.
-   * @returns {object|null} the payload of the knowledge base update.
-   */
-  const changedUploadConfig = () => {
-    const values = uploadConfig.values ?? {}
-    const dirty = uploadConfig.dirty ?? {}
-    const payload = {}
-    const chunking = {}
-    if (dirty.chunkSize === true)
-      chunking.chunk_size = Number(values.chunkSize)
-    if (dirty.chunkOverlap === true)
-      chunking.chunk_overlap = Number(values.chunkOverlap)
-    if (Object.keys(chunking).length > 0)
-      payload.chunkingConfig = { ...(base?.chunkingConfig ?? {}), ...chunking }
-    return Object.keys(payload).length > 0 ? payload : null
   }
 
   /**
@@ -565,7 +566,7 @@ function DocsTab(props) {
       relativePath: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
     })))
     setPendingFolder(asFolder === true)
-    setUploadConfig({ values: defaultUploadConfig(), dirty: {} })
+    setUploadConfig({ values: defaultUploadConfig(picked), dirty: {} })
     setUploadTagChoice([])
     setModal('upload')
   }
@@ -592,15 +593,6 @@ function DocsTab(props) {
     setPendingFiles([])
     setUploadTagChoice([])
     let warning = ''
-    const settings = changedUploadConfig()
-    if (settings !== null) {
-      try {
-        await bridgeRead('knowledge-base-update', { knowledgeBaseId: base.id, ...settings })
-      }
-      catch (failure) {
-        warning = t('docs.uploadConfigFailed', { reason: failure?.message ?? String(failure) })
-      }
-    }
     const processConfig = uploadProcessConfig()
     await uploadFiles(files, folder, chosen, processConfig)
     if (warning !== '')
@@ -1698,24 +1690,13 @@ function DocsTab(props) {
         ),
         h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigIntro')),
         h('div', { className: 'cwkb-upload-grid' },
-          // The chunking knobs are the parameters a user cannot judge: the
-          // knowledge base already carries tuned values, so they stay behind
-          // one disclosure instead of asking for numbers at upload time.
-          h('label', { className: 'cwkb-upload-check' },
-            h('input', {
-              type: 'checkbox',
-              checked: uploadConfig.advanced === true,
-              onChange: event => changeUploadConfig('advanced', event.target.checked === true),
-            }),
-            h(Icon, { name: 'sliders', size: 14 }),
-            h('span', null, t('docs.uploadAdvanced')),
-          ),
           h('label', { className: 'cwkb-upload-check' },
             h('input', {
               type: 'checkbox',
               checked: uploadConfig.values.extract === true,
               onChange: event => changeUploadConfig('extract', event.target.checked === true),
             }),
+            h(Icon, { name: 'fileText', size: 14 }),
             h('span', null, t('docs.uploadExtract')),
           ),
           h('label', { className: 'cwkb-upload-check' },
@@ -1724,6 +1705,7 @@ function DocsTab(props) {
               checked: uploadConfig.values.question === true,
               onChange: event => changeUploadConfig('question', event.target.checked === true),
             }),
+            h(Icon, { name: 'sparkles', size: 14 }),
             h('span', null, t('docs.uploadQuestion')),
           ),
           h('label', { className: 'cwkb-upload-check' },
@@ -1732,6 +1714,7 @@ function DocsTab(props) {
               checked: uploadConfig.values.ocr === true,
               onChange: event => changeUploadConfig('ocr', event.target.checked === true),
             }),
+            h(Icon, { name: 'scanSearch', size: 14 }),
             h('span', null, t('docs.uploadOcr')),
           ),
           h('label', { className: 'cwkb-upload-check' },
@@ -1740,47 +1723,10 @@ function DocsTab(props) {
               checked: uploadConfig.values.asr === true,
               onChange: event => changeUploadConfig('asr', event.target.checked === true),
             }),
+            h(Icon, { name: 'mic', size: 14 }),
             h('span', null, t('docs.uploadAsr')),
           ),
         ),
-        uploadConfig.advanced === true
-          ? h('div', { className: 'cwkb-upload-advanced' },
-            h('p', { className: 'cwkb-hint' }, t('docs.uploadAdvancedHint')),
-            h('div', { className: 'cwkb-upload-grid' },
-              h('label', { className: 'cwkb-field' },
-                h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkSize')),
-                h('input', {
-                  className: 'cwkb-input',
-                  type: 'number',
-                  min: '0',
-                  value: uploadConfig.values.chunkSize ?? 512,
-                  onChange: event => changeUploadConfig('chunkSize', Number(event.target.value)),
-                }),
-              ),
-              h('label', { className: 'cwkb-field' },
-                h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkOverlap')),
-                h('input', {
-                  className: 'cwkb-input',
-                  type: 'number',
-                  min: '0',
-                  value: uploadConfig.values.chunkOverlap ?? 0,
-                  onChange: event => changeUploadConfig('chunkOverlap', Number(event.target.value)),
-                }),
-              ),
-              h('label', { className: 'cwkb-field' },
-                h('span', { className: 'cwkb-field-label' }, t('docs.uploadQuestionCount')),
-                h('input', {
-                  className: 'cwkb-input cwkb-upload-count',
-                  type: 'number',
-                  min: '1',
-                  max: '10',
-                  value: uploadConfig.values.questionCount ?? 3,
-                  onChange: event => changeUploadConfig('questionCount', Number(event.target.value)),
-                }),
-              ),
-            ),
-          )
-          : null,
         h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigHint')),
       ),
       h('section', { className: 'cwkb-upload-section' },

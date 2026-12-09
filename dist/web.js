@@ -605,23 +605,17 @@ window.__ModuleLoader__.load({
         'docs.uploadFiles': '待上传文件',
         'docs.uploadFilesCount': '共 {count} 个文件',
         'docs.uploadConfig': '解析配置',
-        'docs.uploadConfigHint': '只有改动过的设置会被保存，其余设置保持知识库当前的值',
+        'docs.uploadConfigHint': 'OCR 与音频转写已按文件类型自动勾选，不需要处理就取消',
         'docs.uploadConfigIntro': '勾选这次上传要做的处理，不勾选的保持知识库当前设置',
-        'docs.uploadAdvanced': '高级分块参数',
-        'docs.uploadAdvancedHint': '分块大小、重叠与问题生成数量已使用知识库的默认值，一般无需调整；仅在检索效果不理想时改动。',
-        'docs.uploadChunkSize': '分块大小',
-        'docs.uploadChunkOverlap': '分块重叠',
         'docs.uploadExtract': '文档摘要',
         'docs.uploadQuestion': 'AI 问题生成',
-        'docs.uploadQuestionCount': '生成数量',
         'docs.uploadOcr': '图像处理 / OCR',
         'docs.uploadAsr': '音频处理',
         'docs.uploadTags': '文档标签',
-        'docs.uploadTagsHint': '选中的标签会写到这次上传的新文档上',
         'docs.uploadNoTags': '这个知识库还没有标签，先在「标签」里创建吧',
+        'docs.uploadTagsHint': '选中的标签会写到这次上传的新文档上',
         'docs.uploadCancel': '取消',
         'docs.uploadStart': '确认上传并解析',
-        'docs.uploadConfigFailed': '解析配置没有保存成功，将按知识库原有配置继续上传：{reason}',
         'docs.uploadTagFailed': '标签没有设置成功：{reason}',
         'docs.progressUploading': '正在上传 {current}/{total}',
         'docs.progressParsing': '正在解析 {current}/{total}',
@@ -1329,23 +1323,17 @@ window.__ModuleLoader__.load({
         'docs.uploadFiles': 'Files to upload',
         'docs.uploadFilesCount': '{count} file(s)',
         'docs.uploadConfig': 'Parsing settings',
-        'docs.uploadConfigHint': 'Only the settings you change are saved, the others keep the values of the knowledge base',
+        'docs.uploadConfigHint': 'OCR and audio transcription are ticked by file type; untick what this upload should not process',
         'docs.uploadConfigIntro': 'Tick what this upload should process; what you leave unticked keeps the knowledge base settings',
-        'docs.uploadAdvanced': 'Advanced chunking',
-        'docs.uploadAdvancedHint': 'The chunk size, overlap and question count already use the knowledge base defaults; change them only when retrieval quality falls short.',
-        'docs.uploadChunkSize': 'Chunk size',
-        'docs.uploadChunkOverlap': 'Chunk overlap',
         'docs.uploadExtract': 'Document summary',
         'docs.uploadQuestion': 'AI question generation',
-        'docs.uploadQuestionCount': 'Question count',
         'docs.uploadOcr': 'Image processing / OCR',
         'docs.uploadAsr': 'Audio processing',
         'docs.uploadTags': 'Document tags',
-        'docs.uploadTagsHint': 'The tags you pick are written to the documents of this upload',
         'docs.uploadNoTags': 'This knowledge base has no tags yet, create one under “Tags” first',
+        'docs.uploadTagsHint': 'The tags you pick are written to the documents of this upload',
         'docs.uploadCancel': 'Cancel',
         'docs.uploadStart': 'Upload and parse',
-        'docs.uploadConfigFailed': 'The parsing settings could not be saved, the upload continues with the current settings: {reason}',
         'docs.uploadTagFailed': 'The tags could not be applied: {reason}',
         'docs.progressUploading': 'Uploading {current}/{total}',
         'docs.progressParsing': 'Parsing {current}/{total}',
@@ -3249,18 +3237,6 @@ window.__ModuleLoader__.load({
     .cwkb-upload-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--cwkb-s-3); }
     .cwkb-upload-check { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); cursor: pointer; }
     .cwkb-upload-count { width: 72px; }
-    /* The advanced chunking block of the upload dialog: a quiet panel under the
-       checkboxes, opened by the "advanced" checkbox, so the numbers never sit in
-       the common path. */
-    .cwkb-upload-advanced {
-      display: flex;
-      flex-direction: column;
-      gap: var(--cwkb-s-2);
-      padding: var(--cwkb-s-3);
-      border: 1px solid var(--cwkb-hairline);
-      border-radius: var(--cwkb-r-card);
-      background: var(--cwkb-inset);
-    }
     
     /* The cards that follow a running task float over the panel. One stack holds
        them, so a second card sits below the first one instead of on top of it. */
@@ -5117,20 +5093,42 @@ window.__ModuleLoader__.load({
        * upload dialog starts with.
        * @returns {object} the default values of the dialog's fields.
        */
-      const defaultUploadConfig = () => {
-        const chunking = base?.chunkingConfig ?? {}
+      /** File types an OCR pass makes sense for, matched by extension. */
+      const OCR_FILE_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tiff', 'tif']
+    
+      /** File types an ASR pass makes sense for, matched by extension. */
+      const ASR_FILE_TYPES = ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus', 'wma', 'amr', 'mp4', 'mov', 'm4v', 'webm']
+    
+      /**
+       * The extension of a picked file, without the dot, in lower case.
+       * @param {object} file - one picked file.
+       * @returns {string} the extension or an empty string.
+       */
+      const fileExtension = file => {
+        const name = String(file?.name ?? '')
+        const dot = name.lastIndexOf('.')
+        return dot === -1 ? '' : name.slice(dot + 1).toLowerCase()
+      }
+    
+      /**
+       * The upload dialog's initial values. The knowledge base's current settings
+       * are the starting point; OCR and ASR additionally follow the picked files,
+       * because a folder of photos obviously wants an OCR pass and an audio file
+       * obviously wants a transcription, and asking about either is noise.
+       * @param {object[]} files - the picked files.
+       * @returns {object} the initial values of the dialog.
+       */
+      const defaultUploadConfig = files => {
         const question = base?.questionGenerationConfig ?? {}
         const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
+        const hasOcrFile = (files ?? []).some(file => OCR_FILE_TYPES.includes(fileExtension(file)))
+        const hasAsrFile = (files ?? []).some(file => ASR_FILE_TYPES.includes(fileExtension(file)))
         return {
-          chunkSize: Number(chunking.chunk_size ?? 512),
-          chunkOverlap: Number(chunking.chunk_overlap ?? 0),
           extract: base?.extractConfig?.enabled === true,
           question: question.enabled === true,
           questionCount: Number(question.question_count ?? 3),
-          ocr: (Array.isArray(ocr.on) ? ocr.on : []).length > 0,
-          asr: base?.asrConfig?.enabled === true,
-          // The chunking knobs stay out of sight until the user asks for them.
-          advanced: false,
+          ocr: hasOcrFile ? true : (Array.isArray(ocr.on) ? ocr.on : []).length > 0,
+          asr: hasAsrFile ? true : base?.asrConfig?.enabled === true,
         }
       }
     
@@ -5145,27 +5143,6 @@ window.__ModuleLoader__.load({
           values: { ...current.values, [key]: value },
           dirty: { ...current.dirty, [key]: true },
         }))
-      }
-    
-      /**
-       * The parsing settings the user changed in the upload dialog. Only the
-       * chunking knobs are knowledge-base-level settings; every other checkbox
-       * (summary, question generation, OCR, ASR) becomes a per-upload override
-       * that rides along with the file, not a PATCH to the knowledge base.
-       * @returns {object|null} the payload of the knowledge base update.
-       */
-      const changedUploadConfig = () => {
-        const values = uploadConfig.values ?? {}
-        const dirty = uploadConfig.dirty ?? {}
-        const payload = {}
-        const chunking = {}
-        if (dirty.chunkSize === true)
-          chunking.chunk_size = Number(values.chunkSize)
-        if (dirty.chunkOverlap === true)
-          chunking.chunk_overlap = Number(values.chunkOverlap)
-        if (Object.keys(chunking).length > 0)
-          payload.chunkingConfig = { ...(base?.chunkingConfig ?? {}), ...chunking }
-        return Object.keys(payload).length > 0 ? payload : null
       }
     
       /**
@@ -5362,7 +5339,7 @@ window.__ModuleLoader__.load({
           relativePath: asFolder && file.webkitRelativePath ? file.webkitRelativePath : undefined,
         })))
         setPendingFolder(asFolder === true)
-        setUploadConfig({ values: defaultUploadConfig(), dirty: {} })
+        setUploadConfig({ values: defaultUploadConfig(picked), dirty: {} })
         setUploadTagChoice([])
         setModal('upload')
       }
@@ -5389,15 +5366,6 @@ window.__ModuleLoader__.load({
         setPendingFiles([])
         setUploadTagChoice([])
         let warning = ''
-        const settings = changedUploadConfig()
-        if (settings !== null) {
-          try {
-            await bridgeRead('knowledge-base-update', { knowledgeBaseId: base.id, ...settings })
-          }
-          catch (failure) {
-            warning = t('docs.uploadConfigFailed', { reason: failure?.message ?? String(failure) })
-          }
-        }
         const processConfig = uploadProcessConfig()
         await uploadFiles(files, folder, chosen, processConfig)
         if (warning !== '')
@@ -6495,24 +6463,13 @@ window.__ModuleLoader__.load({
             ),
             h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigIntro')),
             h('div', { className: 'cwkb-upload-grid' },
-              // The chunking knobs are the parameters a user cannot judge: the
-              // knowledge base already carries tuned values, so they stay behind
-              // one disclosure instead of asking for numbers at upload time.
-              h('label', { className: 'cwkb-upload-check' },
-                h('input', {
-                  type: 'checkbox',
-                  checked: uploadConfig.advanced === true,
-                  onChange: event => changeUploadConfig('advanced', event.target.checked === true),
-                }),
-                h(Icon, { name: 'sliders', size: 14 }),
-                h('span', null, t('docs.uploadAdvanced')),
-              ),
               h('label', { className: 'cwkb-upload-check' },
                 h('input', {
                   type: 'checkbox',
                   checked: uploadConfig.values.extract === true,
                   onChange: event => changeUploadConfig('extract', event.target.checked === true),
                 }),
+                h(Icon, { name: 'fileText', size: 14 }),
                 h('span', null, t('docs.uploadExtract')),
               ),
               h('label', { className: 'cwkb-upload-check' },
@@ -6521,6 +6478,7 @@ window.__ModuleLoader__.load({
                   checked: uploadConfig.values.question === true,
                   onChange: event => changeUploadConfig('question', event.target.checked === true),
                 }),
+                h(Icon, { name: 'sparkles', size: 14 }),
                 h('span', null, t('docs.uploadQuestion')),
               ),
               h('label', { className: 'cwkb-upload-check' },
@@ -6529,6 +6487,7 @@ window.__ModuleLoader__.load({
                   checked: uploadConfig.values.ocr === true,
                   onChange: event => changeUploadConfig('ocr', event.target.checked === true),
                 }),
+                h(Icon, { name: 'scanSearch', size: 14 }),
                 h('span', null, t('docs.uploadOcr')),
               ),
               h('label', { className: 'cwkb-upload-check' },
@@ -6537,47 +6496,10 @@ window.__ModuleLoader__.load({
                   checked: uploadConfig.values.asr === true,
                   onChange: event => changeUploadConfig('asr', event.target.checked === true),
                 }),
+                h(Icon, { name: 'mic', size: 14 }),
                 h('span', null, t('docs.uploadAsr')),
               ),
             ),
-            uploadConfig.advanced === true
-              ? h('div', { className: 'cwkb-upload-advanced' },
-                h('p', { className: 'cwkb-hint' }, t('docs.uploadAdvancedHint')),
-                h('div', { className: 'cwkb-upload-grid' },
-                  h('label', { className: 'cwkb-field' },
-                    h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkSize')),
-                    h('input', {
-                      className: 'cwkb-input',
-                      type: 'number',
-                      min: '0',
-                      value: uploadConfig.values.chunkSize ?? 512,
-                      onChange: event => changeUploadConfig('chunkSize', Number(event.target.value)),
-                    }),
-                  ),
-                  h('label', { className: 'cwkb-field' },
-                    h('span', { className: 'cwkb-field-label' }, t('docs.uploadChunkOverlap')),
-                    h('input', {
-                      className: 'cwkb-input',
-                      type: 'number',
-                      min: '0',
-                      value: uploadConfig.values.chunkOverlap ?? 0,
-                      onChange: event => changeUploadConfig('chunkOverlap', Number(event.target.value)),
-                    }),
-                  ),
-                  h('label', { className: 'cwkb-field' },
-                    h('span', { className: 'cwkb-field-label' }, t('docs.uploadQuestionCount')),
-                    h('input', {
-                      className: 'cwkb-input cwkb-upload-count',
-                      type: 'number',
-                      min: '1',
-                      max: '10',
-                      value: uploadConfig.values.questionCount ?? 3,
-                      onChange: event => changeUploadConfig('questionCount', Number(event.target.value)),
-                    }),
-                  ),
-                ),
-              )
-              : null,
             h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigHint')),
           ),
           h('section', { className: 'cwkb-upload-section' },

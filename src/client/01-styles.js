@@ -1002,18 +1002,6 @@ const PANEL_CSS = `
 .cwkb-upload-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--cwkb-s-3); }
 .cwkb-upload-check { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); cursor: pointer; }
 .cwkb-upload-count { width: 72px; }
-/* The advanced chunking block of the upload dialog: a quiet panel under the
-   checkboxes, opened by the "advanced" checkbox, so the numbers never sit in
-   the common path. */
-.cwkb-upload-advanced {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cwkb-s-2);
-  padding: var(--cwkb-s-3);
-  border: 1px solid var(--cwkb-hairline);
-  border-radius: var(--cwkb-r-card);
-  background: var(--cwkb-inset);
-}
 
 /* The cards that follow a running task float over the panel. One stack holds
    them, so a second card sits below the first one instead of on top of it. */
