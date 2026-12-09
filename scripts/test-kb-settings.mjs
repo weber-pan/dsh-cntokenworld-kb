@@ -159,27 +159,6 @@ check('the vector store is never written', () => {
     assert.deepEqual(body, {})
 })
 
-check('the storage backend is written under its own name', () => {
-    const body = buildKbSettingsPatch({ ...untouched, storageBackendId: 'backend-2' }, untouched)
-    assert.deepEqual(body, { storage_backend_id: 'backend-2' })
-})
-
-check('a knowledge base with nothing bound reads as unbound', () => {
-    const bare = { ...base, storage_backend_id: undefined, vector_store_id: undefined }
-    const draft = readKbSettingsDraft(bare)
-    assert.equal(draft.storageBackendId, '')
-    assert.equal(draft.vectorStoreId, '')
-    assert.deepEqual(buildKbSettingsPatch(draft, draft), {})
-})
-
-check('the first binding of a storage backend is written', () => {
-    const bare = readKbSettingsDraft({ ...base, storage_backend_id: undefined })
-    const body = buildKbSettingsPatch({ ...bare, storageBackendId: 'backend-1' }, bare)
-    assert.deepEqual(body, { storage_backend_id: 'backend-1' })
-    assert.deepEqual(changedKbSettingKeys({ ...bare, storageBackendId: 'backend-1' }, bare),
-        ['storageBackendId'])
-})
-
 check('an unbound vector store stays unbound in the body', () => {
     const bare = readKbSettingsDraft({ ...base, vector_store_id: undefined })
     assert.deepEqual(buildKbSettingsPatch({ ...bare, vectorStoreId: 'store-1' }, bare), {})

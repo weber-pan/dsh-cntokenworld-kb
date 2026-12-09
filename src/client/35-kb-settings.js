@@ -75,10 +75,6 @@ const KB_SETTINGS_CSS = `
   flex-direction: column;
   padding: 0 var(--cwkb-s-4);
 }
-/* The facts of a binding span the whole body: they have no label of their
-   own, so the label column would only narrow them. */
-.cwkb-kbset-group-body-wide { padding-bottom: var(--cwkb-s-3); }
-
 /* A form row: the label is a fixed column so a form of eight rows reads as
    one table rather than as eight differently indented pairs. */
 .cwkb-kbset-row {
@@ -214,43 +210,6 @@ const KB_SETTINGS_CSS = `
   cursor: pointer;
 }
 .cwkb-kbset-check input { accent-color: var(--cwkb-accent); }
-
-/* The facts of a binding: what it is, not what it will be. */
-.cwkb-kbset-subhead {
-  margin: var(--cwkb-s-3) 0 0;
-  color: var(--cwkb-text-3);
-  font-size: var(--cwkb-fs-tag);
-  font-weight: var(--cwkb-fw-semibold);
-  letter-spacing: .06em;
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-.cwkb-kbset-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--cwkb-s-3) var(--cwkb-s-5);
-  margin: 0;
-  padding: var(--cwkb-s-3) 0;
-}
-.cwkb-kbset-facts dt { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
-.cwkb-kbset-facts dd { margin: 2px 0 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); line-height: var(--cwkb-lh-ui); overflow-wrap: anywhere; }
-
-/* A value that cannot be changed any more. The badge says so, and the line
-   under it says why, so nobody goes looking for a switch that is not there. */
-.cwkb-kbset-locked {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.cwkb-kbset-locked-head {
-  display: flex;
-  align-items: center;
-  gap: var(--cwkb-s-2);
-  flex-wrap: wrap;
-}
-.cwkb-kbset-locked-value { color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
-.cwkb-kbset-locked-note { margin: 0; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
 
 .cwkb-kbset-foot {
   display: flex;
@@ -431,9 +390,6 @@ function KnowledgeBaseSettingsDialog(props) {
     const [facts, setFacts] = useState(null)
     const [models, setModels] = useState([])
     const [modelsError, setModelsError] = useState('')
-    const [vectorStores, setVectorStores] = useState([])
-    const [storageBackends, setStorageBackends] = useState([])
-    const [storesError, setStoresError] = useState('')
     const [busy, setBusy] = useState(false)
 
     installKbSettingsStyles()
@@ -471,24 +427,6 @@ function KnowledgeBaseSettingsDialog(props) {
                 if (alive)
                     setModelsError(failure?.message ?? String(failure))
             })
-        bridgeRead('vector-stores', {})
-            .then(value => {
-                if (alive)
-                    setVectorStores(Array.isArray(value?.vectorStores) ? value.vectorStores : [])
-            })
-            .catch(failure => {
-                if (alive)
-                    setStoresError(failure?.message ?? String(failure))
-            })
-        bridgeRead('storage-backends', {})
-            .then(value => {
-                if (alive)
-                    setStorageBackends(Array.isArray(value?.storageBackends) ? value.storageBackends : [])
-            })
-            .catch(failure => {
-                if (alive)
-                    setStoresError(failure?.message ?? String(failure))
-            })
         return () => {
             alive = false
         }
@@ -514,27 +452,6 @@ function KnowledgeBaseSettingsDialog(props) {
     /** How many fields the user changed. */
     const changedCount = KB_SETTING_UI_SCHEMA.fields
         .filter(field => kbSettingChanged(field, draft, baseline)).length
-
-    /** The value of the bound storage backend, as a name. */
-    const storageBackendName = () => {
-        const id = facts?.storageBackend?.id ?? ''
-        if (id === '')
-            return ''
-        const found = storageBackends.find(backend => backend.id === id)
-        return found?.name ?? id
-    }
-
-    /** The value of the bound vector store, as a name. */
-    const vectorStoreName = () => {
-        const name = facts?.vectorStore?.name ?? ''
-        if (name !== '')
-            return name
-        const id = facts?.vectorStore?.id ?? ''
-        if (id === '')
-            return t('kbSettings.advanced.defaultVectorStore')
-        const found = vectorStores.find(store => store.id === id)
-        return found?.name ?? id
-    }
 
     /**
      * Save the draft.
@@ -764,107 +681,7 @@ function KnowledgeBaseSettingsDialog(props) {
                 ),
             )
         }
-        if (field.type === 'storageBackend') {
-            const bound = (facts?.storageBackend?.id ?? '') !== ''
-            const name = storageBackendName()
-            return h('div', { key: field.key, className: 'cwkb-kbset-row' },
-                label,
-                h('div', { className: 'cwkb-kbset-control' },
-                    bound
-                        ? h('div', { className: 'cwkb-kbset-locked' },
-                            h('div', { className: 'cwkb-kbset-locked-head' },
-                                h('span', { className: 'cwkb-kbset-locked-value' }, name),
-                                h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, t('kbSettings.readonly')),
-                            ),
-                            h('p', { className: 'cwkb-kbset-locked-note' }, t('kbSettings.readonlyReason')),
-                        )
-                        : h('select', {
-                            className: 'cwkb-select',
-                            value: String(value ?? ''),
-                            'aria-label': t(field.labelKey),
-                            onChange: event => update(field.key, event.target.value),
-                        },
-                        h('option', { value: '' }, t('kbSettings.advanced.unbound')),
-                        storageBackends.map(backend => h('option', { key: backend.id, value: backend.id },
-                            backend.provider === '' ? backend.name : `${backend.name}（${backend.provider}）`)),
-                        ),
-                ),
-            )
-        }
-        if (field.type === 'vectorStore') {
-            // A knowledge base with no vector store of its own reads the one the
-            // workspace provides, so the note has to say which of the two it is.
-            const bound = (facts?.vectorStore?.id ?? '') !== '' || (facts?.vectorStore?.name ?? '') !== ''
-            return h('div', { key: field.key, className: 'cwkb-kbset-row' },
-                label,
-                h('div', { className: 'cwkb-kbset-control' },
-                    h('div', { className: 'cwkb-kbset-locked' },
-                        h('div', { className: 'cwkb-kbset-locked-head' },
-                            h('span', { className: 'cwkb-kbset-locked-value' }, vectorStoreName()),
-                            h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, t('kbSettings.readonly')),
-                        ),
-                        h('p', { className: 'cwkb-kbset-locked-note' },
-                            bound ? t('kbSettings.readonlyReason') : t('kbSettings.vectorStoreDefaultReason')),
-                    ),
-                ),
-            )
-        }
         return null
-    }
-
-    /**
-     * The read-only facts of the two bindings.
-     * @returns {object} the rendered facts.
-     */
-    const renderAdvanced = () => {
-        const store = facts?.vectorStore ?? {}
-        const backendId = facts?.storageBackend?.id ?? ''
-        const backend = storageBackends.find(candidate => candidate.id === backendId)
-        const sourceLabel = value => {
-            if (value === 'env')
-                return t('kbSettings.advanced.envStore')
-            if (value === 'user')
-                return t('kbSettings.advanced.userStore')
-            if (value === 'shared')
-                return t('kbSettings.advanced.sharedStore')
-            return value === '' ? '—' : value
-        }
-        return h(React.Fragment, null,
-            h('p', { className: 'cwkb-kbset-subhead' }, t('kbSettings.advanced.vectorStore')),
-            h('dl', { className: 'cwkb-kbset-facts' },
-                h('div', null,
-                    h('dt', null, t('kbSettings.advanced.identifier')),
-                    h('dd', null, store.id === '' ? t('kbSettings.advanced.defaultVectorStore') : store.id),
-                ),
-                h('div', null,
-                    h('dt', null, t('kbSettings.advanced.engine')),
-                    h('dd', null, store.engineType === '' ? '—' : store.engineType),
-                ),
-                h('div', null,
-                    h('dt', null, t('kbSettings.advanced.source')),
-                    h('dd', null, sourceLabel(store.source)),
-                ),
-                h('div', null,
-                    h('dt', null, t('kbSettings.advanced.status')),
-                    h('dd', null, store.status === '' ? '—' : store.status),
-                ),
-            ),
-            h('p', { className: 'cwkb-kbset-subhead' }, t('kbSettings.advanced.storageBackend')),
-            h('dl', { className: 'cwkb-kbset-facts' },
-                h('div', null,
-                    h('dt', null, t('kbSettings.advanced.identifier')),
-                    h('dd', null, backendId === '' ? t('kbSettings.advanced.unbound') : backendId),
-                ),
-                h('div', null,
-                    h('dt', null, t('kbSettings.advanced.engine')),
-                    h('dd', null, backend?.provider ?? '—'),
-                ),
-                h('div', null,
-                    h('dt', null, t('kbSettings.advanced.status')),
-                    h('dd', null, backend?.status ?? '—'),
-                ),
-            ),
-        )
     }
 
     const body = loading
@@ -879,20 +696,8 @@ function KnowledgeBaseSettingsDialog(props) {
                 modelsError !== ''
                     ? h(Notice, { kind: 'warning' }, t('kbSettings.modelsUnavailable'))
                     : null,
-                storesError !== ''
-                    ? h(Notice, { kind: 'warning' }, t('kbSettings.storesUnavailable'))
-                    : null,
-                KB_SETTING_UI_SCHEMA.groups.map(group => group.key === 'advanced'
-                    ? h('section', { key: group.key, className: 'cwkb-kbset-group' },
-                        h('div', { className: 'cwkb-kbset-group-head' },
-                            h('h4', { className: 'cwkb-kbset-group-title' }, t(group.titleKey)),
-                            h('p', { className: 'cwkb-kbset-group-desc' }, t(group.descKey)),
-                        ),
-                        h('div', { className: 'cwkb-kbset-group-body cwkb-kbset-group-body-wide' },
-                            renderAdvanced(),
-                        ),
-                    )
-                    : h('section', { key: group.key, className: 'cwkb-kbset-group' },
+                KB_SETTING_UI_SCHEMA.groups.map(group =>
+                    h('section', { key: group.key, className: 'cwkb-kbset-group' },
                         h('div', { className: 'cwkb-kbset-group-head' },
                             h('h4', { className: 'cwkb-kbset-group-title' }, t(group.titleKey)),
                             h('p', { className: 'cwkb-kbset-group-desc' }, t(group.descKey)),

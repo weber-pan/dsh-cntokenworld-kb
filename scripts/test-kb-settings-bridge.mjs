@@ -125,9 +125,6 @@ await check('the settings arrive in the plugin\'s own names', async () => {
     assert.equal(value.base.draft.wikiEnabled, false)
     assert.equal(value.base.draft.autoGenerate, true)
     assert.equal(value.base.draft.embeddingModelId, 'bge-m3')
-    assert.equal(value.base.vectorStore.name, '生产向量库')
-    assert.equal(value.base.vectorStore.engineType, 'postgres')
-    assert.equal(value.base.storageBackend.id, 'backend-1')
 })
 
 await check('the service names never reach the browser', async () => {

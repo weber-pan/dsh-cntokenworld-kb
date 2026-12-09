@@ -31,8 +31,6 @@ export const KB_SETTING_GROUPS = [
     { key: 'parsing', titleKey: 'kbSettings.group.parsing', descKey: 'kbSettings.group.parsingDesc' },
     { key: 'models', titleKey: 'kbSettings.group.models', descKey: 'kbSettings.group.modelsDesc' },
     { key: 'indexing', titleKey: 'kbSettings.group.indexing', descKey: 'kbSettings.group.indexingDesc' },
-    { key: 'storage', titleKey: 'kbSettings.group.storage', descKey: 'kbSettings.group.storageDesc' },
-    { key: 'advanced', titleKey: 'kbSettings.group.advanced', descKey: 'kbSettings.group.advancedDesc' },
 ];
 
 /**
@@ -277,38 +275,6 @@ export const KB_SETTING_SECTIONS = [
             },
         ],
     },
-    {
-        key: 'storage',
-        serverKey: null,
-        fields: [
-            {
-                key: 'storageBackendId',
-                group: 'storage',
-                type: 'storageBackend',
-                serverPath: 'storage_backend_id',
-                labelKey: 'kbSettings.field.storageBackendId',
-                hintKey: 'kbSettings.field.storageBackendIdHint',
-            },
-        ],
-    },
-    {
-        key: 'vectorStore',
-        serverKey: null,
-        fields: [
-            {
-                // The service fixes the vector store when the knowledge base is
-                // created and does not accept the field on an update, so the
-                // panel shows the binding and never offers to write it.
-                key: 'vectorStoreId',
-                group: 'storage',
-                type: 'vectorStore',
-                readOnly: true,
-                serverPath: 'vector_store_id',
-                labelKey: 'kbSettings.field.vectorStoreId',
-                hintKey: 'kbSettings.field.vectorStoreIdHint',
-            },
-        ],
-    },
 ];
 
 /**
@@ -441,8 +407,6 @@ export function readKbSettingsDraft(base) {
         profileModelId: asText(profile.model_id),
         embeddingModelId: asText(base?.embedding_model_id),
         summaryModelId: asText(base?.summary_model_id),
-        storageBackendId: asText(base?.storage_backend_id),
-        vectorStoreId: asText(base?.vector_store_id),
     };
 }
 

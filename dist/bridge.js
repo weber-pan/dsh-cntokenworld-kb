@@ -211,16 +211,6 @@ function toKbSettingsView(base) {
         name: String(base?.name ?? ''),
         type: String(base?.type ?? 'document'),
         draft: readKbSettingsDraft(base),
-        vectorStore: {
-            id: String(base?.vector_store_id ?? ''),
-            name: String(base?.vector_store_name ?? ''),
-            source: String(base?.vector_store_source ?? ''),
-            engineType: String(base?.vector_store_engine_type ?? ''),
-            status: String(base?.vector_store_status ?? ''),
-        },
-        storageBackend: {
-            id: String(base?.storage_backend_id ?? ''),
-        },
         capabilities: {
             wiki: base?.capabilities?.wiki === true,
             graph: base?.capabilities?.graph === true,

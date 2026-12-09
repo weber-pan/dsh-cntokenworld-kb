@@ -282,7 +282,7 @@ window.__ModuleLoader__.load({
     }
     
     /* ---- kb-settings-schema (generated from dist/kb-settings.js) ---- */
-    const KB_SETTING_UI_SCHEMA = {"groups":[{"key":"parsing","titleKey":"kbSettings.group.parsing","descKey":"kbSettings.group.parsingDesc"},{"key":"models","titleKey":"kbSettings.group.models","descKey":"kbSettings.group.modelsDesc"},{"key":"indexing","titleKey":"kbSettings.group.indexing","descKey":"kbSettings.group.indexingDesc"},{"key":"storage","titleKey":"kbSettings.group.storage","descKey":"kbSettings.group.storageDesc"},{"key":"advanced","titleKey":"kbSettings.group.advanced","descKey":"kbSettings.group.advancedDesc"}],"fields":[{"key":"strategy","group":"parsing","type":"enum","values":["auto","heading","heuristic","recursive","legacy"],"valuePrefix":"kbSettings.value.strategy","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.strategy","hintKey":"kbSettings.field.strategyHint"},{"key":"chunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":100,"max":10000,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.chunkSize","hintKey":"kbSettings.field.chunkSizeHint"},{"key":"chunkOverlap","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":0,"max":5000,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.chunkOverlap","hintKey":"kbSettings.field.chunkOverlapHint"},{"key":"separators","group":"parsing","type":"strings","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.separators","hintKey":"kbSettings.field.separatorsHint"},{"key":"enableParentChild","group":"parsing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.enableParentChild","hintKey":"kbSettings.field.enableParentChildHint"},{"key":"parentChunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":1,"max":20000,"dependsOn":"enableParentChild","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.parentChunkSize","hintKey":"kbSettings.field.parentChunkSizeHint"},{"key":"childChunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":1,"max":10000,"dependsOn":"enableParentChild","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.childChunkSize","hintKey":"kbSettings.field.childChunkSizeHint"},{"key":"parserEngineRules","group":"parsing","type":"parserRules","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.parserEngineRules","hintKey":"kbSettings.field.parserEngineRulesHint"},{"key":"vectorEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.vectorEnabled","hintKey":"kbSettings.field.vectorEnabledHint"},{"key":"keywordEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.keywordEnabled","hintKey":"kbSettings.field.keywordEnabledHint"},{"key":"wikiEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.wikiEnabled","hintKey":"kbSettings.field.wikiEnabledHint"},{"key":"graphEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.graphEnabled","hintKey":"kbSettings.field.graphEnabledHint"},{"key":"autoGenerate","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.autoGenerate","hintKey":"kbSettings.field.autoGenerateHint"},{"key":"extractionGranularity","group":"indexing","type":"enum","values":["focused","standard","exhaustive"],"valuePrefix":"kbSettings.value.granularity","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.extractionGranularity","hintKey":"kbSettings.field.extractionGranularityHint"},{"key":"wikiSynthesisModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.wikiSynthesisModelId","hintKey":"kbSettings.field.wikiSynthesisModelIdHint"},{"key":"questionModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.questionModelId","hintKey":"kbSettings.field.questionModelIdHint"},{"key":"autoTagModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.autoTagModelId","hintKey":"kbSettings.field.autoTagModelIdHint"},{"key":"profileModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.profileModelId","hintKey":"kbSettings.field.profileModelIdHint"},{"key":"embeddingModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"embedding","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.embeddingModelId","hintKey":"kbSettings.field.embeddingModelIdHint"},{"key":"summaryModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.summaryModelId","hintKey":"kbSettings.field.summaryModelIdHint"},{"key":"storageBackendId","group":"storage","type":"storageBackend","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.storageBackendId","hintKey":"kbSettings.field.storageBackendIdHint"},{"key":"vectorStoreId","group":"storage","type":"vectorStore","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":true,"advanced":false,"labelKey":"kbSettings.field.vectorStoreId","hintKey":"kbSettings.field.vectorStoreIdHint"}]}
+    const KB_SETTING_UI_SCHEMA = {"groups":[{"key":"parsing","titleKey":"kbSettings.group.parsing","descKey":"kbSettings.group.parsingDesc"},{"key":"models","titleKey":"kbSettings.group.models","descKey":"kbSettings.group.modelsDesc"},{"key":"indexing","titleKey":"kbSettings.group.indexing","descKey":"kbSettings.group.indexingDesc"}],"fields":[{"key":"strategy","group":"parsing","type":"enum","values":["auto","heading","heuristic","recursive","legacy"],"valuePrefix":"kbSettings.value.strategy","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.strategy","hintKey":"kbSettings.field.strategyHint"},{"key":"chunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":100,"max":10000,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.chunkSize","hintKey":"kbSettings.field.chunkSizeHint"},{"key":"chunkOverlap","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":0,"max":5000,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.chunkOverlap","hintKey":"kbSettings.field.chunkOverlapHint"},{"key":"separators","group":"parsing","type":"strings","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.separators","hintKey":"kbSettings.field.separatorsHint"},{"key":"enableParentChild","group":"parsing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.enableParentChild","hintKey":"kbSettings.field.enableParentChildHint"},{"key":"parentChunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":1,"max":20000,"dependsOn":"enableParentChild","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.parentChunkSize","hintKey":"kbSettings.field.parentChunkSizeHint"},{"key":"childChunkSize","group":"parsing","type":"number","values":[],"valuePrefix":"","role":"","min":1,"max":10000,"dependsOn":"enableParentChild","readOnly":false,"advanced":true,"labelKey":"kbSettings.field.childChunkSize","hintKey":"kbSettings.field.childChunkSizeHint"},{"key":"parserEngineRules","group":"parsing","type":"parserRules","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.parserEngineRules","hintKey":"kbSettings.field.parserEngineRulesHint"},{"key":"vectorEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.vectorEnabled","hintKey":"kbSettings.field.vectorEnabledHint"},{"key":"keywordEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.keywordEnabled","hintKey":"kbSettings.field.keywordEnabledHint"},{"key":"wikiEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.wikiEnabled","hintKey":"kbSettings.field.wikiEnabledHint"},{"key":"graphEnabled","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.graphEnabled","hintKey":"kbSettings.field.graphEnabledHint"},{"key":"autoGenerate","group":"indexing","type":"bool","values":[],"valuePrefix":"","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.autoGenerate","hintKey":"kbSettings.field.autoGenerateHint"},{"key":"extractionGranularity","group":"indexing","type":"enum","values":["focused","standard","exhaustive"],"valuePrefix":"kbSettings.value.granularity","role":"","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.extractionGranularity","hintKey":"kbSettings.field.extractionGranularityHint"},{"key":"wikiSynthesisModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.wikiSynthesisModelId","hintKey":"kbSettings.field.wikiSynthesisModelIdHint"},{"key":"questionModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.questionModelId","hintKey":"kbSettings.field.questionModelIdHint"},{"key":"autoTagModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.autoTagModelId","hintKey":"kbSettings.field.autoTagModelIdHint"},{"key":"profileModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.profileModelId","hintKey":"kbSettings.field.profileModelIdHint"},{"key":"embeddingModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"embedding","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.embeddingModelId","hintKey":"kbSettings.field.embeddingModelIdHint"},{"key":"summaryModelId","group":"models","type":"model","values":[],"valuePrefix":"","role":"chat","min":0,"max":0,"dependsOn":"","readOnly":false,"advanced":false,"labelKey":"kbSettings.field.summaryModelId","hintKey":"kbSettings.field.summaryModelIdHint"}]}
     
     /* ---- 00-shared.js ---- */
     /**
@@ -383,10 +383,6 @@ window.__ModuleLoader__.load({
         'kbSettings.group.modelsDesc': '每条流水线用哪个模型',
         'kbSettings.group.indexing': '索引与流水线',
         'kbSettings.group.indexingDesc': '开了哪几条索引流水线',
-        'kbSettings.group.storage': '存储与向量库',
-        'kbSettings.group.storageDesc': '文件和向量存在哪里',
-        'kbSettings.group.advanced': '高级项',
-        'kbSettings.group.advancedDesc': '创建时定下、之后改不了的绑定',
         'kbSettings.field.strategy': '分块策略',
         'kbSettings.field.strategyHint': '决定文档在哪里被切开',
         'kbSettings.field.chunkSize': '分块大小',
@@ -427,10 +423,6 @@ window.__ModuleLoader__.load({
         'kbSettings.field.embeddingModelIdHint': '没有嵌入模型，文档无法解析',
         'kbSettings.field.summaryModelId': '摘要模型',
         'kbSettings.field.summaryModelIdHint': '写文档摘要与画像',
-        'kbSettings.field.storageBackendId': '存储后端',
-        'kbSettings.field.storageBackendIdHint': '文件原始内容存在哪里',
-        'kbSettings.field.vectorStoreId': '向量库',
-        'kbSettings.field.vectorStoreIdHint': '向量索引存在哪里',
         'kbSettings.value.strategy.auto': '自动',
         'kbSettings.value.strategy.heading': '标题层级',
         'kbSettings.value.strategy.heuristic': '版面启发式',
@@ -462,27 +454,10 @@ window.__ModuleLoader__.load({
         'kbSettings.reset': '放弃改动',
         'kbSettings.loadError': '读取设置失败',
         'kbSettings.saveFailed': '保存失败：{reason}',
-        'kbSettings.readonly': '只读',
-        'kbSettings.readonlyReason': '创建知识库时确定，之后不可更改',
-        'kbSettings.vectorStoreDefaultReason': '没有单独绑定，使用空间默认的向量库',
-        'kbSettings.storageBound': '已绑定',
-        'kbSettings.storageUnbound': '未绑定',
-        'kbSettings.advanced.vectorStore': '向量库',
-        'kbSettings.advanced.storageBackend': '存储后端',
-        'kbSettings.advanced.engine': '引擎',
-        'kbSettings.advanced.source': '来源',
-        'kbSettings.advanced.status': '状态',
-        'kbSettings.advanced.identifier': '标识',
-        'kbSettings.advanced.defaultVectorStore': '空间默认向量库',
-        'kbSettings.advanced.unbound': '未绑定',
         'kbSettings.advanced.knobs': '高级分块参数',
         'kbSettings.advanced.knobsHint': '分块大小、重叠与父子分块已使用调优过的默认值，一般无需调整；仅在检索效果不理想时改动。',
-        'kbSettings.advanced.envStore': '环境提供',
-        'kbSettings.advanced.userStore': '本空间创建',
-        'kbSettings.advanced.sharedStore': '共享知识库',
         'kbSettings.changed': '已改动 {count} 项',
         'kbSettings.modelsUnavailable': '读取模型列表失败，请检查服务地址与密钥',
-        'kbSettings.storesUnavailable': '读取向量库与存储后端失败',
         'kb.type': '知识库类型',
         'kb.type.document': '文档型',
         'kb.type.documentHint': '存放文件，按文档解析与检索',
@@ -1167,10 +1142,6 @@ window.__ModuleLoader__.load({
         'kbSettings.group.modelsDesc': 'The model each pipeline uses',
         'kbSettings.group.indexing': 'Indexing and pipelines',
         'kbSettings.group.indexingDesc': 'Which pipelines are on',
-        'kbSettings.group.storage': 'Storage and vector store',
-        'kbSettings.group.storageDesc': 'Where the files and the vectors live',
-        'kbSettings.group.advanced': 'Advanced',
-        'kbSettings.group.advancedDesc': 'The bindings that are fixed at creation',
         'kbSettings.field.strategy': 'Chunking strategy',
         'kbSettings.field.strategyHint': 'Where a document is cut',
         'kbSettings.field.chunkSize': 'Chunk size',
@@ -1211,10 +1182,6 @@ window.__ModuleLoader__.load({
         'kbSettings.field.embeddingModelIdHint': 'Without one the documents cannot be parsed',
         'kbSettings.field.summaryModelId': 'Summary model',
         'kbSettings.field.summaryModelIdHint': 'Writes the document summaries and the profile',
-        'kbSettings.field.storageBackendId': 'Storage backend',
-        'kbSettings.field.storageBackendIdHint': 'Where the original files live',
-        'kbSettings.field.vectorStoreId': 'Vector store',
-        'kbSettings.field.vectorStoreIdHint': 'Where the vector index lives',
         'kbSettings.value.strategy.auto': 'Auto',
         'kbSettings.value.strategy.heading': 'Headings',
         'kbSettings.value.strategy.heuristic': 'Layout',
@@ -1246,27 +1213,10 @@ window.__ModuleLoader__.load({
         'kbSettings.reset': 'Discard the changes',
         'kbSettings.loadError': 'The settings could not be read',
         'kbSettings.saveFailed': 'Saving failed: {reason}',
-        'kbSettings.readonly': 'Read-only',
-        'kbSettings.readonlyReason': 'Fixed when the knowledge base was created, and it cannot be changed afterwards',
-        'kbSettings.vectorStoreDefaultReason': 'Not bound on its own: it uses the default store of the workspace',
-        'kbSettings.storageBound': 'Bound',
-        'kbSettings.storageUnbound': 'Not bound',
-        'kbSettings.advanced.vectorStore': 'Vector store',
-        'kbSettings.advanced.storageBackend': 'Storage backend',
-        'kbSettings.advanced.engine': 'Engine',
-        'kbSettings.advanced.source': 'Source',
-        'kbSettings.advanced.status': 'Status',
-        'kbSettings.advanced.identifier': 'Identifier',
-        'kbSettings.advanced.defaultVectorStore': 'The default store of the workspace',
-        'kbSettings.advanced.unbound': 'Not bound',
         'kbSettings.advanced.knobs': 'Advanced chunking',
         'kbSettings.advanced.knobsHint': 'The chunk size, overlap and parent-child split already use tuned defaults; change them only when retrieval quality falls short.',
-        'kbSettings.advanced.envStore': 'Provided by the environment',
-        'kbSettings.advanced.userStore': 'Created in this workspace',
-        'kbSettings.advanced.sharedStore': 'Shared knowledge base',
         'kbSettings.changed': '{count} change(s)',
         'kbSettings.modelsUnavailable': 'The model list cannot be read; check the service address and the key',
-        'kbSettings.storesUnavailable': 'The vector stores and the storage backends cannot be read',
         'kb.type': 'Knowledge base type',
         'kb.type.document': 'Document',
         'kb.type.documentHint': 'Holds files, parsed and retrieved as documents',
@@ -13672,10 +13622,6 @@ window.__ModuleLoader__.load({
       flex-direction: column;
       padding: 0 var(--cwkb-s-4);
     }
-    /* The facts of a binding span the whole body: they have no label of their
-       own, so the label column would only narrow them. */
-    .cwkb-kbset-group-body-wide { padding-bottom: var(--cwkb-s-3); }
-    
     /* A form row: the label is a fixed column so a form of eight rows reads as
        one table rather than as eight differently indented pairs. */
     .cwkb-kbset-row {
@@ -13811,43 +13757,6 @@ window.__ModuleLoader__.load({
       cursor: pointer;
     }
     .cwkb-kbset-check input { accent-color: var(--cwkb-accent); }
-    
-    /* The facts of a binding: what it is, not what it will be. */
-    .cwkb-kbset-subhead {
-      margin: var(--cwkb-s-3) 0 0;
-      color: var(--cwkb-text-3);
-      font-size: var(--cwkb-fs-tag);
-      font-weight: var(--cwkb-fw-semibold);
-      letter-spacing: .06em;
-      line-height: 1.3;
-      text-transform: uppercase;
-    }
-    .cwkb-kbset-facts {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: var(--cwkb-s-3) var(--cwkb-s-5);
-      margin: 0;
-      padding: var(--cwkb-s-3) 0;
-    }
-    .cwkb-kbset-facts dt { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
-    .cwkb-kbset-facts dd { margin: 2px 0 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); line-height: var(--cwkb-lh-ui); overflow-wrap: anywhere; }
-    
-    /* A value that cannot be changed any more. The badge says so, and the line
-       under it says why, so nobody goes looking for a switch that is not there. */
-    .cwkb-kbset-locked {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-    }
-    .cwkb-kbset-locked-head {
-      display: flex;
-      align-items: center;
-      gap: var(--cwkb-s-2);
-      flex-wrap: wrap;
-    }
-    .cwkb-kbset-locked-value { color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
-    .cwkb-kbset-locked-note { margin: 0; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
     
     .cwkb-kbset-foot {
       display: flex;
@@ -14028,9 +13937,6 @@ window.__ModuleLoader__.load({
         const [facts, setFacts] = useState(null)
         const [models, setModels] = useState([])
         const [modelsError, setModelsError] = useState('')
-        const [vectorStores, setVectorStores] = useState([])
-        const [storageBackends, setStorageBackends] = useState([])
-        const [storesError, setStoresError] = useState('')
         const [busy, setBusy] = useState(false)
     
         installKbSettingsStyles()
@@ -14068,24 +13974,6 @@ window.__ModuleLoader__.load({
                     if (alive)
                         setModelsError(failure?.message ?? String(failure))
                 })
-            bridgeRead('vector-stores', {})
-                .then(value => {
-                    if (alive)
-                        setVectorStores(Array.isArray(value?.vectorStores) ? value.vectorStores : [])
-                })
-                .catch(failure => {
-                    if (alive)
-                        setStoresError(failure?.message ?? String(failure))
-                })
-            bridgeRead('storage-backends', {})
-                .then(value => {
-                    if (alive)
-                        setStorageBackends(Array.isArray(value?.storageBackends) ? value.storageBackends : [])
-                })
-                .catch(failure => {
-                    if (alive)
-                        setStoresError(failure?.message ?? String(failure))
-                })
             return () => {
                 alive = false
             }
@@ -14111,27 +13999,6 @@ window.__ModuleLoader__.load({
         /** How many fields the user changed. */
         const changedCount = KB_SETTING_UI_SCHEMA.fields
             .filter(field => kbSettingChanged(field, draft, baseline)).length
-    
-        /** The value of the bound storage backend, as a name. */
-        const storageBackendName = () => {
-            const id = facts?.storageBackend?.id ?? ''
-            if (id === '')
-                return ''
-            const found = storageBackends.find(backend => backend.id === id)
-            return found?.name ?? id
-        }
-    
-        /** The value of the bound vector store, as a name. */
-        const vectorStoreName = () => {
-            const name = facts?.vectorStore?.name ?? ''
-            if (name !== '')
-                return name
-            const id = facts?.vectorStore?.id ?? ''
-            if (id === '')
-                return t('kbSettings.advanced.defaultVectorStore')
-            const found = vectorStores.find(store => store.id === id)
-            return found?.name ?? id
-        }
     
         /**
          * Save the draft.
@@ -14361,107 +14228,7 @@ window.__ModuleLoader__.load({
                     ),
                 )
             }
-            if (field.type === 'storageBackend') {
-                const bound = (facts?.storageBackend?.id ?? '') !== ''
-                const name = storageBackendName()
-                return h('div', { key: field.key, className: 'cwkb-kbset-row' },
-                    label,
-                    h('div', { className: 'cwkb-kbset-control' },
-                        bound
-                            ? h('div', { className: 'cwkb-kbset-locked' },
-                                h('div', { className: 'cwkb-kbset-locked-head' },
-                                    h('span', { className: 'cwkb-kbset-locked-value' }, name),
-                                    h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, t('kbSettings.readonly')),
-                                ),
-                                h('p', { className: 'cwkb-kbset-locked-note' }, t('kbSettings.readonlyReason')),
-                            )
-                            : h('select', {
-                                className: 'cwkb-select',
-                                value: String(value ?? ''),
-                                'aria-label': t(field.labelKey),
-                                onChange: event => update(field.key, event.target.value),
-                            },
-                            h('option', { value: '' }, t('kbSettings.advanced.unbound')),
-                            storageBackends.map(backend => h('option', { key: backend.id, value: backend.id },
-                                backend.provider === '' ? backend.name : `${backend.name}（${backend.provider}）`)),
-                            ),
-                    ),
-                )
-            }
-            if (field.type === 'vectorStore') {
-                // A knowledge base with no vector store of its own reads the one the
-                // workspace provides, so the note has to say which of the two it is.
-                const bound = (facts?.vectorStore?.id ?? '') !== '' || (facts?.vectorStore?.name ?? '') !== ''
-                return h('div', { key: field.key, className: 'cwkb-kbset-row' },
-                    label,
-                    h('div', { className: 'cwkb-kbset-control' },
-                        h('div', { className: 'cwkb-kbset-locked' },
-                            h('div', { className: 'cwkb-kbset-locked-head' },
-                                h('span', { className: 'cwkb-kbset-locked-value' }, vectorStoreName()),
-                                h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, t('kbSettings.readonly')),
-                            ),
-                            h('p', { className: 'cwkb-kbset-locked-note' },
-                                bound ? t('kbSettings.readonlyReason') : t('kbSettings.vectorStoreDefaultReason')),
-                        ),
-                    ),
-                )
-            }
             return null
-        }
-    
-        /**
-         * The read-only facts of the two bindings.
-         * @returns {object} the rendered facts.
-         */
-        const renderAdvanced = () => {
-            const store = facts?.vectorStore ?? {}
-            const backendId = facts?.storageBackend?.id ?? ''
-            const backend = storageBackends.find(candidate => candidate.id === backendId)
-            const sourceLabel = value => {
-                if (value === 'env')
-                    return t('kbSettings.advanced.envStore')
-                if (value === 'user')
-                    return t('kbSettings.advanced.userStore')
-                if (value === 'shared')
-                    return t('kbSettings.advanced.sharedStore')
-                return value === '' ? '—' : value
-            }
-            return h(React.Fragment, null,
-                h('p', { className: 'cwkb-kbset-subhead' }, t('kbSettings.advanced.vectorStore')),
-                h('dl', { className: 'cwkb-kbset-facts' },
-                    h('div', null,
-                        h('dt', null, t('kbSettings.advanced.identifier')),
-                        h('dd', null, store.id === '' ? t('kbSettings.advanced.defaultVectorStore') : store.id),
-                    ),
-                    h('div', null,
-                        h('dt', null, t('kbSettings.advanced.engine')),
-                        h('dd', null, store.engineType === '' ? '—' : store.engineType),
-                    ),
-                    h('div', null,
-                        h('dt', null, t('kbSettings.advanced.source')),
-                        h('dd', null, sourceLabel(store.source)),
-                    ),
-                    h('div', null,
-                        h('dt', null, t('kbSettings.advanced.status')),
-                        h('dd', null, store.status === '' ? '—' : store.status),
-                    ),
-                ),
-                h('p', { className: 'cwkb-kbset-subhead' }, t('kbSettings.advanced.storageBackend')),
-                h('dl', { className: 'cwkb-kbset-facts' },
-                    h('div', null,
-                        h('dt', null, t('kbSettings.advanced.identifier')),
-                        h('dd', null, backendId === '' ? t('kbSettings.advanced.unbound') : backendId),
-                    ),
-                    h('div', null,
-                        h('dt', null, t('kbSettings.advanced.engine')),
-                        h('dd', null, backend?.provider ?? '—'),
-                    ),
-                    h('div', null,
-                        h('dt', null, t('kbSettings.advanced.status')),
-                        h('dd', null, backend?.status ?? '—'),
-                    ),
-                ),
-            )
         }
     
         const body = loading
@@ -14476,20 +14243,8 @@ window.__ModuleLoader__.load({
                     modelsError !== ''
                         ? h(Notice, { kind: 'warning' }, t('kbSettings.modelsUnavailable'))
                         : null,
-                    storesError !== ''
-                        ? h(Notice, { kind: 'warning' }, t('kbSettings.storesUnavailable'))
-                        : null,
-                    KB_SETTING_UI_SCHEMA.groups.map(group => group.key === 'advanced'
-                        ? h('section', { key: group.key, className: 'cwkb-kbset-group' },
-                            h('div', { className: 'cwkb-kbset-group-head' },
-                                h('h4', { className: 'cwkb-kbset-group-title' }, t(group.titleKey)),
-                                h('p', { className: 'cwkb-kbset-group-desc' }, t(group.descKey)),
-                            ),
-                            h('div', { className: 'cwkb-kbset-group-body cwkb-kbset-group-body-wide' },
-                                renderAdvanced(),
-                            ),
-                        )
-                        : h('section', { key: group.key, className: 'cwkb-kbset-group' },
+                    KB_SETTING_UI_SCHEMA.groups.map(group =>
+                        h('section', { key: group.key, className: 'cwkb-kbset-group' },
                             h('div', { className: 'cwkb-kbset-group-head' },
                                 h('h4', { className: 'cwkb-kbset-group-title' }, t(group.titleKey)),
                                 h('p', { className: 'cwkb-kbset-group-desc' }, t(group.descKey)),
