@@ -67,6 +67,7 @@ function ModelFields(props) {
         summaryModels.map(model => h('option', { key: model.id, value: model.id },
           model.display_name || model.name)),
         ),
+        h('span', { className: 'cwkb-hint' }, t('kb.summaryModelHint')),
       ),
   )
 }
@@ -281,6 +282,7 @@ function KnowledgeBaseDialog(props) {
         className: 'cwkb-input',
         type: 'text',
         value: name,
+        placeholder: t('kb.namePlaceholder'),
         onChange: event => setName(event.target.value),
       }),
     ),
@@ -290,6 +292,7 @@ function KnowledgeBaseDialog(props) {
         className: 'cwkb-textarea',
         rows: 4,
         value: description,
+        placeholder: t('kb.descriptionPlaceholder'),
         onChange: event => setDescription(event.target.value),
       }),
     ),
