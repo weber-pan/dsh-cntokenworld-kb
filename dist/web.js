@@ -3275,6 +3275,12 @@ window.__ModuleLoader__.load({
     .cwkb-progress-state { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
     .cwkb-progress-state[data-state="done"] { color: var(--cwkb-success); }
     .cwkb-progress-state[data-state="failed"] { color: var(--cwkb-error); }
+    .cwkb-progress-state[data-state="completed"] { color: var(--cwkb-success); }
+    .cwkb-progress-state[data-state="parsing"],
+    .cwkb-progress-state[data-state="processing"],
+    .cwkb-progress-state[data-state="finalizing"] { color: var(--cwkb-accent); }
+    .cwkb-progress-state[data-pulse="true"] { animation: cwkb-pulse 1.4s ease-in-out infinite; }
+    @keyframes cwkb-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
     
     /* The card of an asynchronous task: the share of the work, the items that
        failed and the reason the service gave for them. */
@@ -4876,7 +4882,12 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cwkb-progress-rows' },
           rows.map(row => h('div', { key: row.key, className: 'cwkb-progress-row' },
             h('span', { className: 'cwkb-progress-name' }, row.name),
-            h('span', { className: 'cwkb-progress-state', 'data-state': row.state }, progressStateLabel(row.state, t)),
+            h('span', {
+              className: 'cwkb-progress-state',
+              'data-state': row.state,
+              ...(progress.phase === 'parse' && row.state === 'pending'
+                ? { 'data-pulse': 'true' } : {}),
+            }, progressStateLabel(row.state, t)),
           ))),
       )
     }

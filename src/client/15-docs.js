@@ -103,7 +103,12 @@ function UploadProgressCard(props) {
     h('div', { className: 'cwkb-progress-rows' },
       rows.map(row => h('div', { key: row.key, className: 'cwkb-progress-row' },
         h('span', { className: 'cwkb-progress-name' }, row.name),
-        h('span', { className: 'cwkb-progress-state', 'data-state': row.state }, progressStateLabel(row.state, t)),
+        h('span', {
+          className: 'cwkb-progress-state',
+          'data-state': row.state,
+          ...(progress.phase === 'parse' && row.state === 'pending'
+            ? { 'data-pulse': 'true' } : {}),
+        }, progressStateLabel(row.state, t)),
       ))),
   )
 }
