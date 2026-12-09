@@ -5744,7 +5744,11 @@ window.__ModuleLoader__.load({
        * @param {object} document_ - the document row that was clicked.
        */
       const loadPreview = (document_) => {
-        const path = document_.filePath
+        // The list hands the row over as `filePath`; a freshly parsed row can
+        // still arrive with the service's own `file_path` spelling, so both are
+        // read. Without a path there is nothing to fetch and the preview stays
+        // empty instead of failing loudly.
+        const path = document_.filePath ?? document_.file_path ?? ''
         const kind = fileKind(document_.fileType)
         const extension = fileExtension(document_.fileType)
         const renderable = kind === 'image' || kind === 'pdf' || kind === 'text' || extension === 'docx'
@@ -5859,7 +5863,7 @@ window.__ModuleLoader__.load({
       }, [props.focusId, documents])
     
       /** Save the original file of the selected document. */  const download = () => {
-        const path = detail?.document?.filePath
+        const path = detail?.document?.filePath ?? detail?.document?.file_path ?? ''
         if (!path)
           return
         bridgeBlob(path)
