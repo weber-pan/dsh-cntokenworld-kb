@@ -969,7 +969,7 @@ function drawGraph(canvas, state, view, hover, showArrows) {
 
 /** The graph canvas: the wiki's link graph, drawn and explorable. */
 function GraphCanvas(props) {
-  const { nodes, edges, onSelect, apiRef, showArrows } = props
+  const { nodes, edges, onSelect, apiRef, showArrows, overlay } = props
   const canvasRef = useRef(null)
   const viewRef = useRef({ scale: 1, x: 0, y: 0 })
   const dragRef = useRef(null)
