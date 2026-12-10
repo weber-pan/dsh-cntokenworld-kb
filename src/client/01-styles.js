@@ -288,6 +288,16 @@ const PANEL_CSS = `
 .cwkb-wiki-article-title h2 { margin: 0 0 var(--cwkb-s-1); color: var(--cwkb-text); font-size: var(--cwkb-fs-article); font-weight: var(--cwkb-fw-semibold); letter-spacing: -0.015em; line-height: 1.3; }
 .cwkb-wiki-article-subtitle { margin: 0; color: var(--cwkb-text-3); }
 .cwkb-wiki-article-meta { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-2); align-items: center; margin-top: var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+.cwkb-wiki-article-path {
+  min-width: 0;
+  overflow: hidden;
+  max-width: 40ch;
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cwkb-wiki-article-updated { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
 .cwkb-wiki-type-badge {
   padding: 2px 8px;
   border-radius: var(--cwkb-r-tag);
@@ -755,7 +765,11 @@ const PANEL_CSS = `
   font-size: var(--cwkb-fs-meta);
   font-variant-numeric: tabular-nums;
 }
-.cwkb-doc-grid { display: flex; flex-direction: column; gap: 2px; }
+.cwkb-doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--cwkb-s-3);
+}
 
 /* A file input has to stay in the render tree: Chromium will not open the
    system picker for an input that is display:none. */

@@ -751,16 +751,30 @@ body {
 .cwkb-card:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
 .cwkb-card-head { display: flex; align-items: flex-start; gap: var(--cwkb-s-2); min-width: 0; }
 .cwkb-card-title {
+  /* The title is a <button> so the whole title opens the document; every
+     native button trait is dropped, because a title boxed like a control
+     reads as an input, not as something to click. */
+  display: block;
+  width: 100%;
   min-width: 0;
   margin: 0;
+  padding: 0;
   overflow: hidden;
+  border: 0;
+  background: none;
   color: var(--cwkb-text);
+  font: inherit;
   font-size: var(--cwkb-fs-title);
   font-weight: var(--cwkb-fw-medium);
   line-height: var(--cwkb-lh-title);
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--cwkb-dur) var(--cwkb-ease);
 }
+.cwkb-card-title:hover { color: var(--cwkb-accent); }
+.cwkb-card-title:focus-visible { outline: 2px solid var(--cwkb-accent); outline-offset: 1px; border-radius: 4px; }
 .cwkb-card-meta {
   color: var(--cwkb-text-3);
   font-size: var(--cwkb-fs-meta);

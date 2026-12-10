@@ -102,6 +102,8 @@ const MEETING_CSS = `
 
 /* Title + knowledge base row. */
 .cwkb-mic-row { display: flex; align-items: center; gap: var(--cwkb-s-2); width: 100%; min-width: 0; }
+/* The period-report toolbar: a labelled select row above the report body. */
+.cwkb-mic-period { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cwkb-s-2); padding-bottom: var(--cwkb-s-2); border-bottom: 1px solid var(--cwkb-hairline); }
 .cwkb-mic-input,
 .cwkb-mic-select {
   box-sizing: border-box;
