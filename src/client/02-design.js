@@ -906,6 +906,90 @@ body {
 }
 .cwkb-modal-actions { display: flex; align-items: center; gap: var(--cwkb-s-2); margin-left: auto; }
 
+/* Selection cards — the pickers inside dialogs (knowledge-base type,
+ * indexing strategy). A ticket-stub card: dashed frame, a hard shadow
+ * when chosen, a stamp in the corner. The input itself is hidden; the
+ * label carries the whole interaction. */
+.cwkb-type-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--cwkb-s-2);
+}
+.cwkb-type-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--cwkb-s-3);
+  border: 1px dashed var(--cwkb-line);
+  border-radius: var(--cwkb-radius, 4px);
+  background: var(--cwkb-surface);
+  cursor: pointer;
+  transition: border-color .12s ease, background .12s ease,
+    box-shadow .12s ease, transform .12s ease;
+}
+.cwkb-type-card input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.cwkb-type-card:hover {
+  border-color: var(--cwkb-accent);
+  background: var(--cwkb-accent-soft);
+}
+.cwkb-type-card.is-active {
+  border-style: solid;
+  border-color: var(--cwkb-accent);
+  background: var(--cwkb-accent-soft);
+  box-shadow: var(--cwkb-shadow-card-hover);
+  transform: translate(-1px, -1px);
+}
+.cwkb-type-card.is-active::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cwkb-accent);
+}
+.cwkb-type-card:focus-within {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+  outline-offset: 2px;
+}
+.cwkb-type-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--cwkb-text);
+}
+.cwkb-type-card.is-active .cwkb-type-card-head { color: var(--cwkb-accent); }
+.cwkb-type-card-name { font-size: var(--cwkb-fs-ui); }
+.cwkb-type-card-badge {
+  padding: 1px 6px;
+  border: 1px dashed var(--cwkb-accent);
+  border-radius: 2px;
+  font-size: var(--cwkb-fs-meta);
+  font-family: var(--cwkb-font-mono);
+  letter-spacing: .04em;
+  color: var(--cwkb-accent);
+  text-transform: uppercase;
+}
+.cwkb-type-card-hint {
+  font-size: var(--cwkb-fs-meta);
+  line-height: var(--cwkb-lh-ui);
+  color: var(--cwkb-muted);
+}
+.cwkb-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--cwkb-s-3);
+}
+
 /* Notices. A notice is a sentence with a tone, not a banner. */
 .cwkb-notice,
 .cwkb-alert {
