@@ -799,7 +799,7 @@ function WikiTab(props) {
                         h('div', { className: 'cwkb-wiki-article-meta' },
                           h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, selected.type || (selected.slug || '').split('/')[0])),
                           h('span', { className: 'cwkb-wiki-article-path' }, selected.path),
-                          h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(selected.updated_at) })),
+                          h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(selected.updatedAt ?? selected.updated_at) })),
                           // The service keeps the index page off the graph
                           // canvas (it is a directory, not a subject), so
                           // the view-in-graph button only shows on pages
@@ -999,7 +999,7 @@ function graphComponents(nodes, links) {
   return components
 }
 
-function drawGraph(canvas, state, view, hover, showArrows) {
+function drawGraph(canvas, state, view, hover, showArrows, highlight) {
   if (!canvas || !state)
     return
   const context = canvas.getContext('2d')
@@ -1067,7 +1067,9 @@ function drawGraph(canvas, state, view, hover, showArrows) {
       continue
     const sourceSlug = source.slug ?? source
     const targetSlug = target.slug ?? target
-    const lit = hover !== null && (sourceSlug === hover.slug || targetSlug === hover.slug)
+    const lit = (hover !== null && (sourceSlug === hover.slug || targetSlug === hover.slug))
+      || (highlight !== null
+        && (highlight.edges.has(`${sourceSlug}\u0019${targetSlug}`) || highlight.edges.has(`${targetSlug}\u0019${sourceSlug}`)))
     context.strokeStyle = lit ? edgeActiveColor : edgeColor
     context.beginPath()
     context.moveTo(source.x, source.y)
@@ -1098,15 +1100,27 @@ function drawGraph(canvas, state, view, hover, showArrows) {
   for (const node of simNodes) {
     if (node.x === undefined || node.y === undefined)
       continue
-    const lit = hover !== null && neighbours.has(node.slug)
-    const radius = nodeRadius(node) * (lit ? 1.35 : 1)
+    const lit = (hover !== null && neighbours.has(node.slug)) || (highlight !== null && highlight.nodes.has(node.slug))
+    const isCenter = highlight !== null && node.slug === highlight.center
+    const radius = nodeRadius(node) * (lit ? 1.35 : 1) + (isCenter ? 2 : 0)
     context.beginPath()
     context.fillStyle = typeColorResolved(canvas, node.page_type)
-    context.globalAlpha = hover === null || lit ? 1 : 0.35
+    // A lit picture dims the rest of the graph; hover alone only dims the
+    // unlit neighbours a little. Both effects never stack.
+    const dimmed = hover !== null ? !neighbours.has(node.slug) : (highlight !== null && !highlight.nodes.has(node.slug))
+    context.globalAlpha = dimmed ? 0.16 : 1
     context.arc(node.x, node.y, radius, 0, Math.PI * 2)
     context.fill()
     context.globalAlpha = 1
-    if (node.fx !== null && node.fx !== undefined) {
+    if (isCenter) {
+      // The focused page gets the amber ring, so the eye lands on it first.
+      context.strokeStyle = resolveCssColor(canvas, '--cwkb-accent', '#D97A1F')
+      context.lineWidth = 2 / view.scale
+      context.beginPath()
+      context.arc(node.x, node.y, radius + 4 / view.scale, 0, Math.PI * 2)
+      context.stroke()
+    }
+    else if (node.fx !== null && node.fx !== undefined) {
       context.strokeStyle = accentColor
       context.lineWidth = 1.5 / view.scale
       context.beginPath()
@@ -1123,8 +1137,11 @@ function drawGraph(canvas, state, view, hover, showArrows) {
     // The official wiki labels every node, so we do too: the degree only
     // dims the label of a peripheral node, it never hides it.
     const ratio = Number(node.link_count ?? 0) / Math.max(1, maxLinks)
+    const dimmedLabel = hover !== null
+      ? !neighbours.has(node.slug)
+      : (highlight !== null && !highlight.nodes.has(node.slug))
     context.fillStyle = labelColor
-    context.globalAlpha = ratio < 0.45 ? 0.72 : 1
+    context.globalAlpha = dimmedLabel ? 0.16 : (ratio < 0.45 ? 0.72 : 1)
     context.fillText(node.title ?? node.slug, node.x, node.y + nodeRadius(node) + 12 / view.scale)
     context.globalAlpha = 1
   }
@@ -1134,6 +1151,9 @@ function drawGraph(canvas, state, view, hover, showArrows) {
 /** The graph canvas: the wiki's link graph, drawn and explorable. */
 function GraphCanvas(props) {
   const { nodes, edges, onSelect, apiRef, showArrows, overlay, t } = props
+  /** The lit neighbourhood, kept in a ref so every repaint sees the newest. */
+  const highlightRef = useRef(null)
+  highlightRef.current = props.highlight ?? null
   const canvasRef = useRef(null)
   const viewRef = useRef({ scale: 1, x: 0, y: 0 })
   const dragRef = useRef(null)
@@ -1166,7 +1186,7 @@ function GraphCanvas(props) {
       return undefined
     const state = createSimulation(nodes, edges, size.width, size.height)
     stateRef.current = state
-    const paint = () => drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
+    const paint = () => drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
     state.simulation.on('tick', paint)
     state.simulation.alpha(1).restart()
     paint()
@@ -1204,7 +1224,7 @@ function GraphCanvas(props) {
           view.scale = scale
           view.x = size.width / 2 - ((left + right) / 2) * scale
           view.y = size.height / 2 - ((top + bottom) / 2) * scale
-          drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
+          drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
         },
       }
     return () => {
@@ -1245,7 +1265,7 @@ function GraphCanvas(props) {
     if (typeof MutationObserver === 'undefined' || typeof document === 'undefined')
       return undefined
     const observer = new MutationObserver(() => {
-      drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
+      drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
     })
     observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] })
     return () => observer.disconnect()
@@ -1289,7 +1309,7 @@ function GraphCanvas(props) {
   }
 
   const refresh = () => {
-    drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
+    drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
   }
 
   return h('div', { className: 'cwkb-graph-wrap' },
@@ -1410,21 +1430,24 @@ function GraphTab(props) {
   const [notFound, setNotFound] = useState(false)
   /** The page types the legend still shows: clicking a legend row hides that type. */
   const [legend, setLegend] = useState(() => new Set(WIKI_TYPES))
-  /** overview = whole graph; ego = BFS neighbourhood of one page. */
-  const [mode, setMode] = useState('overview')
-  const [center, setCenter] = useState('')
-  const [depth, setDepth] = useState(1)
+  /**
+   * Highlight focus, the official wiki's way of "seeing a page in the graph":
+   * the whole graph stays on the canvas, the focused page's neighbourhood
+   * lights up and everything else dims. depth is how many hops stay lit:
+   * 0 = the page alone (概览), 1, 2, or Infinity = the whole graph.
+   */
+  const [focusNode, setFocusNode] = useState('')
+  const [focusDepth, setFocusDepth] = useState(1)
   /** The running simulation, so the toolbar can reheat it. */
   const simApi = useRef(null)
 
-  // A wiki page asked to be seen in the graph: focus its neighbourhood. The
+  // A wiki page asked to be seen in the graph: light up its neighbourhood. The
   // index page never sits on the canvas, so a focus on it stays an overview.
   useEffect(() => {
     const slug = String(props.focus?.slug ?? '').trim()
     if (slug === '' || slug === 'index')
       return
-    setMode('ego')
-    setCenter(slug)
+    setFocusNode(slug)
   }, [props.focus?.n])
 
   const typesParam = useMemo(() => {
@@ -1436,16 +1459,10 @@ function GraphTab(props) {
   useEffect(() => {
     if (!base?.id)
       return undefined
-    // The service needs a centre page before it can expand a neighbourhood;
-    // asking without one is a guaranteed 400, so the tab waits for the user
-    // to pick one (the hint above the canvas says so).
-    if (mode === 'ego' && !center)
-      return undefined
     let cancelled = false
     setLoading(true)
     bridgeRead('wiki-graph', {
       knowledgeBaseId: base.id,
-      ...mode === 'ego' ? { mode: 'ego', center, depth } : {},
       ...typesParam ? { types: typesParam } : {},
     })
       .then(value => {
@@ -1465,7 +1482,7 @@ function GraphTab(props) {
           setLoading(false)
       })
     return () => { cancelled = true }
-  }, [base?.id, mode, center, depth, typesParam])
+  }, [base?.id, typesParam])
 
   const searchEntity = () => {
     if (query.trim() === '')
@@ -1473,8 +1490,7 @@ function GraphTab(props) {
     const needle = query.trim().toLowerCase()
     const hit = (graph?.nodes ?? []).find(node => String(node.title ?? '').toLowerCase().includes(needle) || String(node.slug ?? '').toLowerCase().includes(needle))
     if (hit && hit.slug !== 'index') {
-      setMode('ego')
-      setCenter(hit.slug)
+      setFocusNode(hit.slug)
       setQuery('')
       setNotFound(false)
     }
@@ -1496,6 +1512,45 @@ function GraphTab(props) {
     const slugs = new Set(shown.map(node => node.slug))
     return edges.filter(edge => slugs.has(edge.source) && slugs.has(edge.target))
   }, [edges, shown])
+  /**
+   * The lit neighbourhood, computed on the client so the whole graph stays
+   * mounted: a breadth-first walk from the focused page, collecting the nodes
+   * and the edges that survive the depth cut.
+   */
+  const highlight = useMemo(() => {
+    if (focusNode === '')
+      return null
+    const adjacency = new Map()
+    for (const edge of edges) {
+      const source = String(edge.source ?? '')
+      const target = String(edge.target ?? '')
+      if (!adjacency.has(source))
+        adjacency.set(source, [])
+      if (!adjacency.has(target))
+        adjacency.set(target, [])
+      adjacency.get(source).push({ edge, other: target })
+      adjacency.get(target).push({ edge, other: source })
+    }
+    const litNodes = new Set([focusNode])
+    const litEdges = new Set()
+    let frontier = [focusNode]
+    const hops = focusDepth === Infinity ? Number.MAX_SAFE_INTEGER : focusDepth
+    for (let depth = 0; depth < hops && frontier.length > 0; depth += 1) {
+      const next = []
+      for (const slug of frontier) {
+        for (const { edge, other } of adjacency.get(slug) ?? []) {
+          litEdges.add(`${String(edge.source)}\u0019${String(edge.target)}`)
+          if (!litNodes.has(other)) {
+            litNodes.add(other)
+            next.push(other)
+          }
+        }
+      }
+      frontier = next
+    }
+    return { center: focusNode, nodes: litNodes, edges: litEdges }
+  }, [edges, focusNode, focusDepth])
+
   // Without wiki pages there is no graph to lay out, and a red banner plus an
   // empty canvas would read as two different problems. One explanation only.
   if (featureDisabled(error))
@@ -1520,12 +1575,28 @@ function GraphTab(props) {
             searchEntity()
         },
       }),
-      mode === 'ego'
+      focusNode !== ''
         ? h('button', {
             type: 'button',
             className: 'cwkb-panel-button',
-            onClick: () => { setMode('overview'); setCenter('') },
+            onClick: () => setFocusNode(''),
           }, t('graph.backToOverview'))
+        : null,
+      focusNode !== ''
+        ? h('div', { className: 'cwkb-seg', role: 'group', 'aria-label': t('graph.scope') },
+          [
+            [0, 'graph.scope.overview'],
+            [1, 'graph.scope.d1'],
+            [2, 'graph.scope.d2'],
+            [Infinity, 'graph.scope.all'],
+          ].map(([value, key]) => h('button', {
+            key,
+            type: 'button',
+            className: 'cwkb-seg-item',
+            'aria-pressed': focusDepth === value,
+            onClick: () => setFocusDepth(value),
+          }, t(key))),
+        )
         : null,
       h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
         `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
@@ -1566,11 +1637,12 @@ function GraphTab(props) {
             )),
             h('span', { className: 'cwkb-row-meta cwkb-graph-hint' }, t('graph.hint')),
           ),
+          highlight,
           onSelect: (slug) => {
-            // In ego mode a click re-centres the picture on that page, so
-            // the neighbourhood can be explored without leaving the canvas.
-            if (mode === 'ego')
-              setCenter(slug)
+            // While a neighbourhood is lit, clicking a node moves the light
+            // there instead of leaving the canvas — exploring stays exploring.
+            if (focusNode !== '')
+              setFocusNode(slug)
             props.onSelectNode?.(slug)
           },
         }),
