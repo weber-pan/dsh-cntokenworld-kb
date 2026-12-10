@@ -8862,7 +8862,11 @@ window.__ModuleLoader__.load({
                               h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, selected.type || (selected.slug || '').split('/')[0])),
                               h('span', { className: 'cwkb-wiki-article-path' }, selected.path),
                               h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(selected.updated_at) })),
-                              selected.slug
+                              // The service keeps the index page off the graph
+                              // canvas (it is a directory, not a subject), so
+                              // the view-in-graph button only shows on pages
+                              // the graph actually carries.
+                              selected.slug && selected.slug !== 'index'
                                 ? h('button', {
                                     type: 'button',
                                     className: 'cwkb-panel-button',
@@ -9475,10 +9479,11 @@ window.__ModuleLoader__.load({
       /** The running simulation, so the toolbar can reheat it. */
       const simApi = useRef(null)
     
-      // A wiki page asked to be seen in the graph: focus its neighbourhood.
+      // A wiki page asked to be seen in the graph: focus its neighbourhood. The
+      // index page never sits on the canvas, so a focus on it stays an overview.
       useEffect(() => {
         const slug = String(props.focus?.slug ?? '').trim()
-        if (slug === '')
+        if (slug === '' || slug === 'index')
           return
         setMode('ego')
         setCenter(slug)
@@ -9529,7 +9534,7 @@ window.__ModuleLoader__.load({
           return
         const needle = query.trim().toLowerCase()
         const hit = (graph?.nodes ?? []).find(node => String(node.title ?? '').toLowerCase().includes(needle) || String(node.slug ?? '').toLowerCase().includes(needle))
-        if (hit) {
+        if (hit && hit.slug !== 'index') {
           setMode('ego')
           setCenter(hit.slug)
           setQuery('')
