@@ -1601,7 +1601,9 @@ function GraphTab(props) {
             // Picking a depth without a focus lights the busiest page, so
             // the segmented control always answers with a visible change.
             if (value > 0 && focusNode === '') {
-              const hub = [...nodes].sort((x, y) => degreeOf(y) - degreeOf(x))[0]
+              const hub = [...shown]
+                .map(node => node.slug)
+                .sort((x, y) => degreeOf(y) - degreeOf(x))[0]
               if (hub)
                 setFocusNode(hub)
             }
