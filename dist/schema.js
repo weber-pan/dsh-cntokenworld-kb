@@ -56,6 +56,8 @@ export const Config = z.object({
     asrToken: z.string().required(false).role('secret').volatile(),
     /** Recognition mode: `2pass` streams and corrects, `online` streams only, `offline` answers at the end. */
     asrMode: z.union([z.const('2pass'), z.const('online'), z.const('offline')]).default('2pass').volatile(),
+    /** Realtime model name the gateway routes to (`funasr-asr` for a new-api deployment); empty keeps the native FunASR protocol. */
+    asrModel: z.string().default('').volatile(),
     /** Hot words, one per line, with an optional weight: `通义千问 30`. */
     asrHotwords: z.string().default('').volatile(),
     /** Language hint sent with the stream. */
@@ -76,6 +78,8 @@ export const Config = z.object({
     asrMeetingUrl: z.string().default('').volatile(),
     /** Token of the gateway in front of the speaker-separation service. */
     asrMeetingToken: z.string().required(false).role('secret').volatile(),
+    /** Realtime model name for the meeting service gateway; empty keeps the native FunASR protocol. */
+    asrMeetingModel: z.string().default('').volatile(),
     /** Hot words for the meeting service, one per line, with an optional weight. */
     asrMeetingHotwords: z.string().default('').volatile(),
     /** Language hint sent to the meeting service. */

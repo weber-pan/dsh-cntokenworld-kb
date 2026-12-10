@@ -150,7 +150,7 @@ const MEETING_CSS = `
   right: 8px;
   bottom: -1px;
   height: 2px;
-  border-radius: 2px 2px 0 0;
+  border-radius: var(--cwkb-r-tag) var(--cwkb-r-tag) 0 0;
   background: var(--cwkb-accent);
 }
 .cwkb-mic-tab-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--cwkb-error); }
@@ -269,7 +269,7 @@ const MEETING_CSS = `
   overflow: auto;
   color: var(--cwkb-text-3);
   font-family: var(--cwkb-font-mono);
-  font-size: 10px;
+  font-size: var(--cwkb-fs-tag);
   line-height: 14px;
   white-space: pre-wrap;
   word-break: break-all;
@@ -282,7 +282,7 @@ const MEETING_CSS = `
 .cwkb-md-h { margin: var(--cwkb-s-4) 0 6px; font-weight: var(--cwkb-fw-semibold); line-height: var(--cwkb-lh-title); }
 .cwkb-md-h:nth-child(1) { margin-top: 0; font-size: var(--cwkb-fs-display); }
 .cwkb-md h1 { font-size: var(--cwkb-fs-display); }
-.cwkb-md h2 { font-size: 15px; }
+.cwkb-md h2 { font-size: var(--cwkb-fs-section); }
 .cwkb-md h3 { font-size: var(--cwkb-fs-section); }
 .cwkb-md h4, .cwkb-md h5, .cwkb-md h6 { font-size: var(--cwkb-fs-ui); }
 .cwkb-md-p { margin: 0 0 var(--cwkb-s-2); }

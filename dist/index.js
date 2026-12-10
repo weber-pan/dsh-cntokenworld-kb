@@ -23,7 +23,7 @@ export { Config };
 export { ConfigError, normalizeBaseUrl, resolveConfig, resolveAsrConfig } from "./config.js";
 export { CntokenWorldApiError, CntokenWorldClient } from "./client.js";
 export { createTools } from "./tools.js";
-export { FunAsrSession, checkAsrUrl, normalizeAsrUrl, parseHotwords } from "./asr.js";
+export { FunAsrSession, RealtimeAsrSession, createAsrSession, checkAsrUrl, normalizeAsrUrl, normalizeRealtimeUrl, isRealtimeUrl, parseHotwords } from "./asr.js";
 export { MeetingHub, MeetingSession } from "./meeting.js";
 export { makeMeetingRoutes } from "./meeting-routes.js";
 /** The settings namespace of this plugin row: the `id` of the patch entry. */

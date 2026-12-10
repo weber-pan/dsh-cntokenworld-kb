@@ -812,6 +812,9 @@ window.__ModuleLoader__.load({
         'wiki.selectHint': '在左侧选择一个页面查看内容',
         'wiki.notIndexed': '这个知识库还没有生成 Wiki 索引',
         'wiki.pageEmpty': '这个页面还没有内容',
+        'wiki.updatedAt': '更新于 {time}',
+        'wiki.viewInGraph': '在图谱中查看',
+        'common.error': '出错了',
         'wiki.pageEmptyHint': '页面存在，但正文为空。',
         'wiki.status': '状态',
         'wiki.published': '已发布',
@@ -828,8 +831,9 @@ window.__ModuleLoader__.load({
         'wiki.comparison': '对比',
         'graph.hint': '拖动空白处平移，滚轮缩放，拖动节点会带动邻居，点击节点打开页面',
         'graph.relayout': '重新布局',
-        'graph.search': '搜索实体名称',
-        'graph.entityGraph': '加载实体图谱',
+        'graph.search': '搜索页面名称',
+        'graph.notFound': '没有匹配的页面',
+        'graph.backToOverview': '返回全库总览',
         'graph.disabled': '该知识库没有开启知识图谱',
         'graph.empty': '这个知识库里没有可展示的图谱数据',
         'graph.disabledHint': '图谱来自 Wiki 页面之间的链接。请先在知识库设置里打开 Wiki 生成，再重新解析文档。',
@@ -844,6 +848,9 @@ window.__ModuleLoader__.load({
         'graph.fitView': '适应屏幕',
         'graph.showArrows': '显示箭头',
         'graph.hideArrows': '隐藏箭头',
+        'graph.hideUnlinked': '隐藏无关联页面',
+        'graph.showUnlinked': '显示无关联页面',
+        'graph.canvasLabel': '知识图谱：{nodes} 个节点、{edges} 条关系。点击节点打开对应页面',
         'graph.modeOverview': '全库总览',
         'graph.modeEgo': '聚焦展开',
         'graph.expandDepth': '展开范围',
@@ -1002,7 +1009,7 @@ window.__ModuleLoader__.load({
         'settings.option.asrMode2pass': '2pass（实时 + 纠错）',
         'settings.option.asrModeOnline': 'online（仅实时）',
         'settings.option.asrModeOffline': 'offline（整段）',
-        'settings.err.asrUrlInvalid': '识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址',
+        'settings.err.asrUrlInvalid': '识别服务地址必须是以 ws://、wss://、http:// 或 https:// 开头的绝对地址（http 会自动按 ws 处理）',
         'settings.asrSelftest': '自检识别服务',
         'settings.asrTesting': '正在自检…',
         'settings.asrHost': '识别服务',
@@ -1034,7 +1041,7 @@ window.__ModuleLoader__.load({
         'settings.field.asrMeetingHotwordsHint': '每行一个热词，可跟权重，例如「通义千问 20」。',
         'settings.field.asrMeetingLanguage': '识别语种',
         'settings.field.asrMeetingLanguageHint': '按服务支持的语种填写，例如 zh 或 en。',
-        'settings.err.asrMeetingUrlInvalid': '会议识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址',
+        'settings.err.asrMeetingUrlInvalid': '会议识别服务地址必须是以 ws://、wss://、http:// 或 https:// 开头的绝对地址（http 会自动按 ws 处理）',
         'settings.err.asrMeetingUrlEmpty': '启用会议识别时必须填写会议识别服务地址',
         'settings.asrMeetingSelftest': '自检会议识别',
         'settings.asrMeetingTesting': '正在自检…',
@@ -1554,6 +1561,9 @@ window.__ModuleLoader__.load({
         'wiki.selectHint': 'Select a page on the left to read it',
         'wiki.notIndexed': 'This knowledge base has no wiki index yet',
         'wiki.pageEmpty': 'This page has no content yet',
+        'wiki.updatedAt': 'Updated {time}',
+        'wiki.viewInGraph': 'View in graph',
+        'common.error': 'Something went wrong',
         'wiki.pageEmptyHint': 'The page exists but its body is empty.',
         'wiki.status': 'Status',
         'wiki.published': 'Published',
@@ -1581,6 +1591,11 @@ window.__ModuleLoader__.load({
         'graph.legend.summary': 'Summary',
         'graph.legend.entity': 'Entity',
         'graph.legend.concept': 'Concept',
+        'graph.fitView': 'Fit view',
+        'graph.showArrows': 'Show arrows',
+        'graph.hideArrows': 'Hide arrows',
+        'graph.hideUnlinked': 'Hide unlinked pages',
+        'graph.showUnlinked': 'Show unlinked pages',
         'gallery.hint': 'Image assets of the knowledge base',
         'gallery.empty': 'This knowledge base has no images yet',
         'gallery.ocr': 'OCR text',
@@ -2422,7 +2437,7 @@ window.__ModuleLoader__.load({
       padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
     }
     .cwkb-wiki-tab {
-      padding: 3px 9px;
+      padding: var(--cwkb-s-1) var(--cwkb-s-3);
       border: 1px solid var(--cwkb-hairline);
       border-radius: var(--cwkb-r-pill);
       background: none;
@@ -2441,12 +2456,61 @@ window.__ModuleLoader__.load({
        browser, so a knowledge base is walked layer by layer. */
     .cwkb-wiki-group { border-bottom: 1px solid var(--cwkb-hairline); }
     .cwkb-wiki-group:last-child { border-bottom: none; }
+    /* The official-style directory: an index entry, then 知识/摘要 mode tabs. */
+    .cwkb-wiki-index-entry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: calc(100% - var(--cwkb-s-3) * 2);
+      margin: var(--cwkb-s-2) var(--cwkb-s-3) 0;
+      padding: var(--cwkb-s-2) var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-control);
+      background: none;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-ui);
+      text-align: left;
+      cursor: pointer;
+    }
+    .cwkb-wiki-index-entry:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+    .cwkb-wiki-index-entry.active {
+      border-color: var(--cwkb-accent);
+      background: var(--cwkb-accent-soft);
+      color: var(--cwkb-accent);
+      font-weight: var(--cwkb-fw-medium);
+    }
+    .cwkb-wiki-index-icon { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-wiki-index-entry.active .cwkb-wiki-index-icon { color: var(--cwkb-accent); }
+    .cwkb-wiki-mode-tabs {
+      display: flex;
+      gap: 4px;
+      margin: var(--cwkb-s-2) var(--cwkb-s-3) 0;
+    }
+    .cwkb-wiki-mode-tab {
+      flex: 1;
+      padding: var(--cwkb-s-1) var(--cwkb-s-2);
+      border: none;
+      border-radius: var(--cwkb-r-control);
+      background: none;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-ui);
+      text-align: center;
+      cursor: pointer;
+    }
+    .cwkb-wiki-mode-tab:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+    .cwkb-wiki-mode-tab.active {
+      background: var(--cwkb-accent-soft);
+      color: var(--cwkb-accent);
+      font-weight: var(--cwkb-fw-medium);
+    }
     .cwkb-wiki-group-head {
       display: flex;
       align-items: center;
       gap: 6px;
       width: 100%;
       padding: 9px var(--cwkb-s-3);
+      font-weight: var(--cwkb-fw-semibold);
+      letter-spacing: .01em;
       border: none;
       background: none;
       color: var(--cwkb-text);
@@ -2459,9 +2523,9 @@ window.__ModuleLoader__.load({
       flex: none;
       width: 12px;
       color: var(--cwkb-text-3);
-      font-size: 10px;
+      font-size: var(--cwkb-fs-tag);
     }
-    .cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; }
+    .cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; font-variant-numeric: tabular-nums; }
     .cwkb-wiki-group-item { padding-left: 30px; }
     /* The wiki tab's extras over the shared list/detail panes: the search box
        under the type tabs, the group chips of the unselected detail, and the
@@ -2472,7 +2536,7 @@ window.__ModuleLoader__.load({
       box-sizing: border-box;
       padding: 6px 10px;
       border: 1px solid var(--cwkb-hairline);
-      border-radius: 6px;
+      border-radius: var(--cwkb-r-control);
       background: var(--cwkb-well);
       color: var(--cwkb-text);
       font-size: var(--cwkb-fs-ui);
@@ -2481,7 +2545,7 @@ window.__ModuleLoader__.load({
     .cwkb-wiki-empty-detail { padding: var(--cwkb-s-5) var(--cwkb-s-6); overflow: auto; }
     .cwkb-wiki-empty-detail > p:first-child { margin-top: 0; color: var(--cwkb-text-3); }
     .cwkb-wiki-groups { display: flex; flex-direction: column; gap: var(--cwkb-s-4); margin-top: var(--cwkb-s-3); }
-    .cwkb-wiki-group-section { border: 1px solid var(--cwkb-hairline); border-radius: 8px; padding: var(--cwkb-s-3); background: var(--cwkb-well); }
+    .cwkb-wiki-group-section { border: 1px solid var(--cwkb-hairline); border-radius: var(--cwkb-r-card); padding: var(--cwkb-s-3); background: var(--cwkb-well); }
     .cwkb-wiki-group-title { margin: 0 0 var(--cwkb-s-2); font-size: var(--cwkb-fs-ui); font-weight: 600; color: var(--cwkb-text); }
     .cwkb-wiki-group-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .cwkb-wiki-group-list .cwkb-wiki-group-item {
@@ -2495,17 +2559,33 @@ window.__ModuleLoader__.load({
     }
     .cwkb-wiki-group-list .cwkb-wiki-group-item:hover { border-color: var(--cwkb-accent); color: var(--cwkb-accent); }
     .cwkb-wiki-detail-loading { display: flex; align-items: center; justify-content: center; flex: 1; }
-    .cwkb-wiki-article { max-width: 82ch; }
+    /* The wiki mounts its detail directly under .cwkb-detail-pane, which has no
+     * padding of its own: give the article its own padded, scrollable well so the
+     * text does not hug the pane edge. */
+    .cwkb-detail-pane > .cwkb-wiki-article,
+    .cwkb-detail-pane > .cwkb-wiki-empty-detail,
+    .cwkb-detail-pane > .cwkb-wiki-detail-loading,
+    .cwkb-detail-pane > .cwkb-empty {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: var(--cwkb-s-5) var(--cwkb-s-6) var(--cwkb-s-8);
+    }
+    .cwkb-detail-pane > .cwkb-wiki-detail-loading { display: flex; align-items: center; justify-content: center; }
+    .cwkb-detail-pane > .cwkb-empty { min-height: 100%; }
+    .cwkb-wiki-article { max-width: 72ch; }
     .cwkb-wiki-article-head { margin-bottom: var(--cwkb-s-4); border-bottom: 1px solid var(--cwkb-hairline); padding-bottom: var(--cwkb-s-3); }
-    .cwkb-wiki-article-title h2 { margin: 0 0 var(--cwkb-s-1); font-size: 1.25rem; color: var(--cwkb-text); }
+    .cwkb-wiki-article-title h2 { margin: 0 0 var(--cwkb-s-1); color: var(--cwkb-text); font-size: var(--cwkb-fs-article); font-weight: var(--cwkb-fw-semibold); letter-spacing: -0.015em; line-height: 1.3; }
     .cwkb-wiki-article-subtitle { margin: 0; color: var(--cwkb-text-3); }
     .cwkb-wiki-article-meta { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-2); align-items: center; margin-top: var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
     .cwkb-wiki-type-badge {
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--cwkb-r-tag);
       background: var(--cwkb-accent-soft);
       color: var(--cwkb-accent);
-      font-size: var(--cwkb-fs-meta);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-semibold);
+      letter-spacing: .06em;
     }
     /* The tools row: the filter toggle on the left, the arrangement controls on the
        right. It is its own row so the primary action never shares a line with six
@@ -2555,7 +2635,7 @@ window.__ModuleLoader__.load({
     .cwkb-detail-scroll::-webkit-scrollbar-thumb,
     .cwkb-modal-body::-webkit-scrollbar-thumb {
       border: 2px solid transparent;
-      border-radius: 8px;
+      border-radius: var(--cwkb-r-card);
       background: var(--dsw-alias-scrollbar-bg-l1, transparent);
       background-clip: padding-box;
     }
@@ -3047,16 +3127,28 @@ window.__ModuleLoader__.load({
     .cwkb-preview-docx-styles { display: none; }
     
     .cwkb-wiki-heading {
-      margin: var(--cwkb-s-5) 0 var(--cwkb-s-2);
+      margin: var(--cwkb-s-6) 0 var(--cwkb-s-2);
       color: var(--cwkb-text);
       font-size: var(--cwkb-fs-section);
       font-weight: var(--cwkb-fw-semibold);
       line-height: var(--cwkb-lh-title);
     }
     .cwkb-wiki-heading:first-child { margin-top: 0; }
+    /* Swiss: one accent, spent only on the selected; sections stay quiet. */
     .cwkb-wiki-list { max-width: 78ch; margin: 0 0 var(--cwkb-s-3); padding-left: 20px; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
-    .cwkb-wiki-link { color: var(--dsw-alias-link, var(--cwkb-accent)); text-decoration: none; }
-    .cwkb-wiki-link:hover { text-decoration: underline; }
+    .cwkb-wiki-link {
+      display: inline;
+      padding: 0;
+      border: none;
+      border-bottom: 1px dashed var(--cwkb-accent);
+      border-radius: 0;
+      background: none;
+      color: var(--cwkb-accent);
+      text-decoration: none;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .cwkb-wiki-link:hover { border-bottom-style: solid; text-decoration: none; }
     
     /* The chunk surfaces: the list of a document's chunks, the workspace that
        edits one of them and the questions it carries. The list is a column of
@@ -3426,8 +3518,8 @@ window.__ModuleLoader__.load({
     .cwkb-progress-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); }
     .cwkb-progress-title { color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-medium); }
     .cwkb-progress-ratio { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
-    .cwkb-progress-bar { height: 4px; border-radius: 4px; background: var(--cwkb-inset); overflow: hidden; }
-    .cwkb-progress-fill { height: 100%; border-radius: 4px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
+    .cwkb-progress-bar { height: 4px; border-radius: var(--cwkb-r-tag); background: var(--cwkb-inset); overflow: hidden; }
+    .cwkb-progress-fill { height: 100%; border-radius: var(--cwkb-r-tag); background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
     .cwkb-progress-rows { display: flex; flex-direction: column; gap: 2px; max-height: 132px; overflow-y: auto; }
     .cwkb-progress-row { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-height: 22px; }
     .cwkb-progress-name { overflow: hidden; color: var(--cwkb-text-2); font-size: var(--cwkb-fs-meta); text-overflow: ellipsis; white-space: nowrap; }
@@ -3471,8 +3563,8 @@ window.__ModuleLoader__.load({
     /* A quota bar that is 0.8 % full has to be visible anyway: the track is what
        says "this is a meter", and the fill is capped to a minimum so a nearly
        empty workspace does not read as a broken bar. */
-    .cwkb-foot-meter { flex: 0 1 240px; height: 6px; border-radius: 6px; background: var(--cwkb-inset); overflow: hidden; }
-    .cwkb-foot-meter-fill { display: block; height: 100%; min-width: 6px; border-radius: 6px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
+    .cwkb-foot-meter { flex: 0 1 240px; height: 6px; border-radius: var(--cwkb-r-control); background: var(--cwkb-inset); overflow: hidden; }
+    .cwkb-foot-meter-fill { display: block; height: 100%; min-width: 6px; border-radius: var(--cwkb-r-control); background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
     .cwkb-foot-value { flex: none; font-variant-numeric: tabular-nums; color: var(--cwkb-text-2); }
     .cwkb-foot-percent { flex: none; font-variant-numeric: tabular-nums; color: var(--cwkb-text-3); }
     
@@ -3656,6 +3748,7 @@ window.__ModuleLoader__.load({
       --cwkb-fs-meta:    12px;  /* timestamps, counts, helper text */
       --cwkb-fs-tag:     11px;  /* badges and eyebrows */
       --cwkb-fs-figure:  22px;  /* the numbers of the overview strip */
+      --cwkb-fs-article: 20px;  /* the title of a wiki article */
     
       --cwkb-lh-display: 1.35;
       --cwkb-lh-title:   1.45;
@@ -3740,6 +3833,7 @@ window.__ModuleLoader__.load({
       --cwkb-graph-edge:        var(--dsw-alias-border-l3);
       --cwkb-graph-edge-active: var(--dsw-alias-state-business-primary);
       --cwkb-graph-label:       var(--dsw-alias-label-secondary);
+      --cwkb-graph-hull:        color-mix(in srgb, var(--dsw-alias-border-l2) 45%, transparent);
     
       --cwkb-type-index:   #8b5cf6;
       --cwkb-type-summary: #2f6fed;
@@ -5276,7 +5370,7 @@ window.__ModuleLoader__.load({
        * @param {object} file - one picked file.
        * @returns {string} the extension or an empty string.
        */
-      const fileExtension = file => {
+      const pickedFileExtension = file => {
         const name = String(file?.name ?? '')
         const dot = name.lastIndexOf('.')
         return dot === -1 ? '' : name.slice(dot + 1).toLowerCase()
@@ -5293,8 +5387,8 @@ window.__ModuleLoader__.load({
       const defaultUploadConfig = files => {
         const question = base?.questionGenerationConfig ?? {}
         const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
-        const hasOcrFile = (files ?? []).some(file => OCR_FILE_TYPES.includes(fileExtension(file)))
-        const hasAsrFile = (files ?? []).some(file => ASR_FILE_TYPES.includes(fileExtension(file)))
+        const hasOcrFile = (files ?? []).some(file => OCR_FILE_TYPES.includes(pickedFileExtension(file)))
+        const hasAsrFile = (files ?? []).some(file => ASR_FILE_TYPES.includes(pickedFileExtension(file)))
         return {
           extract: base?.extractConfig?.enabled === true,
           question: question.enabled === true,
@@ -8513,10 +8607,12 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState('')
       /** Bumped after a write, so the page list reloads. */
       const [reload, setReload] = useState(0)
-      /** The official wiki browser browses by page type: 知识 / 摘要 / 实体 … */
-      const [typeFilter, setTypeFilter] = useState('all')
-      /** Expanded index groups in the tree view, like the official wiki browser. */
+      /** The official wiki browser splits the tree into 知识 / 摘要. */
+      const [viewMode, setViewMode] = useState('knowledge')
+      /** Expanded category groups in the tree view, like the official wiki browser. */
       const [expanded, setExpanded] = useState(() => new Set())
+      /** The index page shows first, like the official browser does. */
+      const [indexOpened, setIndexOpened] = useState(false)
     
       useEffect(() => {
         if (!base?.id)
@@ -8562,6 +8658,13 @@ window.__ModuleLoader__.load({
           .then(value => {
             if (!cancelled)
               setIndex(value ?? null)
+            // The official browser opens on the index page; so do we, once.
+            if (!cancelled && !indexOpened && base?.id) {
+              setIndexOpened(true)
+              bridgeRead('wiki-page', { knowledgeBaseId: base.id, slug: 'index' })
+                .then(loaded => setSelected(loaded.page ?? null))
+                .catch(() => {})
+            }
           })
           .catch(() => {
             if (!cancelled)
@@ -8588,28 +8691,51 @@ window.__ModuleLoader__.load({
       }, [props.openSlug, base?.id])
     
       const list = pages ?? []
-      const counters = stats?.pages_by_type ?? {}
-      /** The pager counts pages, not the page list (which is a 50-item window). */
-      const pageCount = Math.max(1, Math.ceil(total / 50))
-      /** The official browser's sections: 全部 / 知识 / 摘要 / 实体 / 概念 / 综述 / 对比,
-       * each with the count the stats call already reported. */
-      const tabs = [
-        { id: 'all', label: t('wiki.filter.all'), count: total },
-        { id: 'index', label: t('wiki.filter.knowledge'), count: counters.index ?? 0 },
-        { id: 'summary', label: t('wiki.type.summary'), count: counters.summary ?? 0 },
-        { id: 'entity', label: t('wiki.type.entity'), count: counters.entity ?? 0 },
-        { id: 'concept', label: t('wiki.type.concept'), count: counters.concept ?? 0 },
-        { id: 'synthesis', label: t('wiki.type.synthesis'), count: counters.synthesis ?? 0 },
-        { id: 'comparison', label: t('wiki.type.comparison'), count: counters.comparison ?? 0 },
-      ]
-      const filtered = typeFilter === 'all' ? list : list.filter(item => item.pageType === typeFilter)
-      /** Selecting a section also resets pagination, like the official browser. */
-      const selectFilter = (id) => {
-        setTypeFilter(id)
-        setPage(1)
-      }
-      /** The index groups the tree view walks; empty until the index call lands. */
+      /** The index groups the tree walks; empty until the index call lands. */
       const groups = Array.isArray(index?.groups) ? index.groups : []
+      /** Official-style tree: 知识 = every non-summary page bucketed by its
+       * category_path; 摘要 = the summary pages flat. */
+      const knowledgeItems = []
+      const summaryItems = []
+      for (const group of groups) {
+        for (const item of group.items ?? []) {
+          if (group.type === 'summary')
+            summaryItems.push(item)
+          else
+            knowledgeItems.push({
+              ...item,
+              category: (Array.isArray(item.category_path) && item.category_path[0]) || wikiTypeLabel(t, group.type) || t('wiki.type.other'),
+            })
+        }
+      }
+      /** Category buckets keep first-seen order, like the official directory. */
+      const categoryOrder = []
+      const categoryMap = new Map()
+      for (const item of knowledgeItems) {
+        if (!categoryMap.has(item.category)) {
+          categoryMap.set(item.category, [])
+          categoryOrder.push(item.category)
+        }
+        categoryMap.get(item.category).push(item)
+      }
+      const searching = keyword !== ''
+      /** One shared row renderer for flat lists (search results, summaries). */
+      const wikiRow = (item) => h('button', {
+        key: item.slug,
+        type: 'button',
+        className: 'cwkb-row',
+        'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
+        onClick: () => openPage(item.slug),
+      },
+        h('span', {
+          className: 'cwkb-graph-dot',
+          style: { background: typeColor(item.pageType || (item.slug || '').split('/')[0]), width: '9px', height: '9px' },
+        }),
+        h('span', { className: 'cwkb-row-main' },
+          h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
+          h('span', { className: 'cwkb-row-meta' }, item.summary ?? ''),
+        ),
+      )
       // An unconfigured feature is not a failure to report in red: the service says
       // so in plain words, and the tab says what would turn it on.
       if (featureDisabled(error))
@@ -8624,49 +8750,25 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'cwkb-panel-body' },
         h('div', { className: 'cwkb-list-pane' },
           h('div', { className: 'cwkb-list-scroll', 'aria-label': t('wiki.list') },
-            h('div', { className: 'cwkb-wiki-tabs' },
+            h('button', {
+              type: 'button',
+              className: 'cwkb-wiki-index-entry' + (selected?.slug === 'index' ? ' active' : ''),
+              onClick: () => openPage('index'),
+            },
+              h('span', { className: 'cwkb-wiki-index-icon', 'aria-hidden': true }, '\u2630'),
+              t('wiki.type.index'),
+            ),
+            h('div', { className: 'cwkb-wiki-mode-tabs' },
               h('button', {
-                key: 'all',
                 type: 'button',
-                className: 'cwkb-wiki-tab' + (typeFilter === 'all' ? ' active' : ''),
-                onClick: () => selectFilter('all'),
-              }, t('wiki.filter.all')),
+                className: 'cwkb-wiki-mode-tab' + (viewMode === 'knowledge' ? ' active' : ''),
+                onClick: () => setViewMode('knowledge'),
+              }, `${t('wiki.filter.knowledge')} ${knowledgeItems.length}`),
               h('button', {
-                key: 'index',
                 type: 'button',
-                className: 'cwkb-wiki-tab' + (typeFilter === 'index' ? ' active' : ''),
-                onClick: () => selectFilter('index'),
-              }, t('wiki.filter.knowledge')),
-              h('button', {
-                key: 'summary',
-                type: 'button',
-                className: 'cwkb-wiki-tab' + (typeFilter === 'summary' ? ' active' : ''),
-                onClick: () => selectFilter('summary'),
-              }, t('wiki.type.summary') + ' (' + (counters.summary ?? 0) + ')'),
-              h('button', {
-                key: 'entity',
-                type: 'button',
-                className: 'cwkb-wiki-tab' + (typeFilter === 'entity' ? ' active' : ''),
-                onClick: () => selectFilter('entity'),
-              }, t('wiki.type.entity') + ' (' + (counters.entity ?? 0) + ')'),
-              h('button', {
-                key: 'concept',
-                type: 'button',
-                className: 'cwkb-wiki-tab' + (typeFilter === 'concept' ? ' active' : ''),
-                onClick: () => selectFilter('concept'),
-              }, t('wiki.type.concept') + ' (' + (counters.concept ?? 0) + ')'),
-              h('button', {
-                key: 'synthesis',
-                type: 'button',
-                className: 'cwkb-wiki-tab' + (typeFilter === 'synthesis' ? ' active' : ''),
-                onClick: () => selectFilter('synthesis'),
-              }, t('wiki.type.synthesis') + ' (' + (counters.synthesis ?? 0) + ')'),
-              h('button', {
-                key: 'comparison',
-                type: 'button',
-                className: 'cwkb-wiki-tab' + (typeFilter === 'comparison' ? ' active' : ''),
-                onClick: () => selectFilter('comparison'),
-              }, t('wiki.type.comparison') + ' (' + (counters.comparison ?? 0) + ')'),
+                className: 'cwkb-wiki-mode-tab' + (viewMode === 'summary' ? ' active' : ''),
+                onClick: () => setViewMode('summary'),
+              }, `${t('wiki.type.summary')} ${summaryItems.length}`),
             ),
             h('div', { className: 'cwkb-wiki-search' },
               h('input', {
@@ -8676,83 +8778,68 @@ window.__ModuleLoader__.load({
                 'aria-label': t('wiki.searchPlaceholder'),
                 onChange: event => setKeyword(event.target.value),
               })),
-            keyword === '' && typeFilter === 'all' && Array.isArray(index?.groups) && index.groups.length > 0
-                ? index.groups.map(group => {
-                    const key = String(group.type ?? group.title ?? 'group')
-                    const open = expanded.has(key)
-                    const items = group.items ?? []
-                    return h('div', { key, className: 'cwkb-wiki-group' },
+            searching
+              ? (
+                (() => {
+                  const pageCount = Math.max(1, Math.ceil(total / 50))
+                  return [
+                    !error && !loading && list.length === 0
+                      ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+                      : null,
+                    ...list.map(wikiRow),
+                    h('nav', { className: 'cwkb-pager', 'aria-label': t('wiki.pager'), key: 'pager' },
                       h('button', {
                         type: 'button',
-                        className: 'cwkb-wiki-group-head',
-                        'aria-expanded': open,
-                        onClick: () => setExpanded(current => {
-                          const next = new Set(current)
-                          if (next.has(key))
-                            next.delete(key)
-                          else
-                            next.add(key)
-                          return next
-                        }),
-                      },
-                      h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
-                      h('span', { className: 'cwkb-row-title' }, group.title || wikiTypeLabel(t, group.type) || t('wiki.type.other')),
-                      h('span', { className: 'cwkb-row-meta' }, `${group.total ?? items.length}`),
-                      open
-                        ? items.map(item => h('button', {
-                            key: item.slug,
-                            type: 'button',
-                            className: 'cwkb-row cwkb-wiki-group-item',
-                            'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
-                            onClick: () => openPage(item.slug),
-                          },
-                          h('span', { className: 'cwkb-row-main' },
-                            h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
-                            h('span', { className: 'cwkb-row-meta' }, item.summary ?? ''),
-                          ),
-                        ))
-                        : null,
-                    ))
-              })
-                : null,
-            keyword !== '' || typeFilter !== 'all' || !(Array.isArray(index?.groups) && index.groups.length > 0)
-                  ? (!error && !loading && filtered.length === 0
-                    ? h(EmptyState, { kind: 'document', title: typeFilter === 'all' ? t('wiki.empty') : t('wiki.filterEmpty') })
-                    : null,
-                    filtered.map(item => h('button', {
-                      key: item.slug,
-                      type: 'button',
-                      className: 'cwkb-row',
-                      'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
-                      onClick: () => openPage(item.slug),
-                    },
-                    h('span', {
-                      className: 'cwkb-graph-dot',
-                      style: { background: typeColor(item.pageType), width: '9px', height: '9px' },
-                    }),
-                    h('span', { className: 'cwkb-row-main' },
-                      h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
-                      h('span', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, item.pageType)),
+                        className: 'cwkb-panel-button',
+                        disabled: page === 1 || loading,
+                        onClick: () => setPage(current => current - 1),
+                      }, t('common.previous')),
+                      h('span', null, `${page} / ${pageCount}`),
+                      h('button', {
+                        type: 'button',
+                        className: 'cwkb-panel-button',
+                        disabled: page === pageCount || loading,
+                        onClick: () => setPage(current => current + 1),
+                      }, t('common.next')),
                     ),
-                  )))
-                  : null,
-            h('nav', { className: 'cwkb-pager', 'aria-label': t('wiki.pager') },
-              h('button', {
-                type: 'button',
-                className: 'cwkb-panel-button',
-                disabled: page === 1 || loading,
-                onClick: () => setPage(current => current - 1),
-              }, t('common.previous')),
-              h('span', null, `${page} / ${pageCount}`),
-              h('button', {
-                type: 'button',
-                className: 'cwkb-panel-button',
-                disabled: page === pageCount || loading,
-                onClick: () => setPage(current => current + 1),
-              }, t('common.next')),
-            ),
+                  ]
+                })()
+              )
+              : viewMode === 'knowledge'
+                ? (categoryOrder.length === 0 && !loading
+                    ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+                    : categoryOrder.map(category => {
+                        const open = expanded.has(category)
+                        const items = categoryMap.get(category)
+                        return h('div', { key: category, className: 'cwkb-wiki-group' },
+                          h('button', {
+                            type: 'button',
+                            className: 'cwkb-wiki-group-head',
+                            'aria-expanded': open,
+                            onClick: () => setExpanded(current => {
+                              const next = new Set(current)
+                              if (next.has(category))
+                                next.delete(category)
+                              else
+                                next.add(category)
+                              return next
+                            }),
+                          },
+                            h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
+                            h('span', { className: 'cwkb-row-title' }, category),
+                            h('span', { className: 'cwkb-row-meta' }, String(items.length)),
+                          ),
+                          open
+                            ? items.map(wikiRow)
+                            : null,
+                        )
+                      }))
+                : (summaryItems.length === 0 && !loading
+                    ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+                    : summaryItems.map(wikiRow)),
           ),
-          h('div', { className: 'cwkb-detail-pane', 'aria-label': t('wiki.detail') },
+        ),
+        h('div', { className: 'cwkb-detail-pane', 'aria-label': t('wiki.detail') },
             error
               ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h(Button, { onClick: () => refresh() }, t('common.retry')) })
               : !index
@@ -8760,49 +8847,34 @@ window.__ModuleLoader__.load({
                 : !selected
                   ? h('div', { className: 'cwkb-wiki-empty-detail' },
                       h('p', t('wiki.selectHint')),
-                      groups.length > 0
-                        ? h('div', { className: 'cwkb-wiki-groups' },
-                            groups.map(group =>
-                              h('div', { key: group.type, className: 'cwkb-wiki-group-section' },
-                                h('h3', { className: 'cwkb-wiki-group-title' },
-                                  `${group.title || wikiTypeLabel(t, group.type) || t('wiki.type.other')} (${group.total ?? (group.items ?? []).length})`),
-                                h('div', { className: 'cwkb-wiki-group-list' },
-                                  (group.items ?? []).map(item =>
-                                    h('button', {
-                                      key: item.slug,
-                                      type: 'button',
-                                      className: 'cwkb-wiki-group-item',
-                                      onClick: () => openPage(item.slug),
-                                    },
-                                      item.title || item.slug,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )
-                        : null,
                     )
                   : loading
                     ? h('div', { className: 'cwkb-wiki-detail-loading' }, h(Spinner, { label: t('common.loading') }))
-                    : !page
+                    : !selected
                       ? h(EmptyState, { kind: 'empty', title: t('wiki.pageEmpty'), text: t('wiki.pageEmptyHint') })
                       : h('article', { className: 'cwkb-wiki-article' },
                           h('header', { className: 'cwkb-wiki-article-head' },
                             h('div', { className: 'cwkb-wiki-article-title' },
-                              h('h2', null, page.title),
-                              page.subtitle ? h('p', { className: 'cwkb-wiki-article-subtitle' }, page.subtitle) : null,
+                              h('h2', null, selected.title),
+                              selected.subtitle ? h('p', { className: 'cwkb-wiki-article-subtitle' }, selected.subtitle) : null,
                             ),
                             h('div', { className: 'cwkb-wiki-article-meta' },
-                              h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, page.type)),
-                              h('span', { className: 'cwkb-wiki-article-path' }, page.path),
-                              h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(page.updated_at) })),
+                              h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, selected.type || (selected.slug || '').split('/')[0])),
+                              h('span', { className: 'cwkb-wiki-article-path' }, selected.path),
+                              h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(selected.updated_at) })),
+                              selected.slug
+                                ? h('button', {
+                                    type: 'button',
+                                    className: 'cwkb-panel-button',
+                                    title: t('wiki.viewInGraph'),
+                                    onClick: () => props.onViewGraph?.(selected.slug),
+                                  }, t('wiki.viewInGraph'))
+                                : null,
                             ),
                           ),
-                          h(Markdown, { source: page.content || '' }),
+                          ...renderWikiText(selected.content, (slug) => openPage(slug)),
                         ),
           ),
-        ),
         dialog === 'editor'
           ? h(WikiEditorDialog, {
             base,
@@ -8899,7 +8971,7 @@ window.__ModuleLoader__.load({
           .id(node => node.slug)
           .distance(link => 24 + Math.min(70, Math.sqrt((link.source?.link_count ?? 0) + (link.target?.link_count ?? 0)) * 7))
           .strength(0.35))
-        .force('charge', D3_FORCE.forceManyBody().strength(-90).distanceMax(420))
+        .force('charge', D3_FORCE.forceManyBody().strength(-230).distanceMax(600))
         .force('collide', D3_FORCE.forceCollide().radius(node => nodeRadius(node) + 3).strength(0.85))
         .force('center', D3_FORCE.forceCenter(width / 2, height / 2))
         .force('x', D3_FORCE.forceX(width / 2).strength(0.035))
@@ -8916,6 +8988,75 @@ window.__ModuleLoader__.load({
      * @param {object} view - the pan and zoom of the view.
      * @param {object} hover - the hovered node, if any.
      */
+    /**
+     * Andrew's monotone chain convex hull, used for the soft cluster backgrounds.
+     * @param {Array<{x:number,y:number}>} points - the points to bound.
+     * @returns {Array<{x:number,y:number}>} the hull, in winding order.
+     */
+    function convexHull(points) {
+      const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+      if (sorted.length < 3)
+        return sorted
+      const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+      const lower = []
+      for (const p of sorted) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0)
+          lower.pop()
+        lower.push(p)
+      }
+      const upper = []
+      for (let i = sorted.length - 1; i >= 0; i -= 1) {
+        const p = sorted[i]
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0)
+          upper.pop()
+        upper.push(p)
+      }
+      lower.pop()
+      upper.pop()
+      return lower.concat(upper)
+    }
+    
+    /**
+     * Group the linked nodes into connected components, so each cluster paints
+     * its own hull. Isolated nodes never join one.
+     * @param {Array} nodes - the simulated nodes.
+     * @param {Array} links - the simulated links.
+     * @returns {Array<Array>} the components.
+     */
+    function graphComponents(nodes, links) {
+      const adjacency = new Map(nodes.map(node => [node.slug, []]))
+      for (const link of links) {
+        const a = link.source?.slug ?? link.source
+        const b = link.target?.slug ?? link.target
+        adjacency.get(a)?.push(b)
+        adjacency.get(b)?.push(a)
+      }
+      const seen = new Set()
+      const components = []
+      for (const node of nodes) {
+        if (seen.has(node.slug))
+          continue
+        const component = []
+        const queue = [node.slug]
+        seen.add(node.slug)
+        while (queue.length > 0) {
+          const slug = queue.pop()
+          const member = nodes.find(candidate => candidate.slug === slug)
+          if (member)
+            component.push(member)
+          for (const next of adjacency.get(slug) ?? []) {
+            if (!seen.has(next)) {
+              seen.add(next)
+              queue.push(next)
+            }
+          }
+        }
+        if (component.length >= 3)
+          components.push(component)
+      }
+      return components
+    }
+    
     function drawGraph(canvas, state, view, hover, showArrows) {
       if (!canvas || !state)
         return
@@ -8948,6 +9089,35 @@ window.__ModuleLoader__.load({
       const edgeActiveColor = resolveCssColor(canvas, '--cwkb-graph-edge-active', 'rgba(47, 111, 237, .75)')
       const accentColor = resolveCssColor(canvas, '--cwkb-graph-accent', 'rgba(47, 111, 237, .9)')
       const labelColor = resolveCssColor(canvas, '--cwkb-graph-label', 'rgba(60, 68, 84, .85)')
+      // The official wiki paints a soft hull behind each cluster; we follow it.
+      const hullColor = resolveCssColor(canvas, '--cwkb-graph-hull', 'rgba(160, 170, 190, .13)')
+      for (const component of graphComponents(simNodes, simLinks)) {
+        const points = component
+          .filter(node => node.x !== undefined && node.y !== undefined)
+          .map(node => ({ x: node.x, y: node.y }))
+        const hull = convexHull(points)
+        if (hull.length < 3)
+          continue
+        const pad = 30
+        const centroid = points.reduce((sum, p) => ({ x: sum.x + p.x / points.length, y: sum.y + p.y / points.length }), { x: 0, y: 0 })
+        context.fillStyle = hullColor
+        context.beginPath()
+        hull.forEach((point, i) => {
+          // Inflate each hull vertex away from the centroid, so the blob clears
+          // the node circles and labels instead of hugging them.
+          const dx = point.x - centroid.x
+          const dy = point.y - centroid.y
+          const length = Math.hypot(dx, dy) || 1
+          const x = point.x + (dx / length) * pad
+          const y = point.y + (dy / length) * pad
+          if (i === 0)
+            context.moveTo(x, y)
+          else
+            context.lineTo(x, y)
+        })
+        context.closePath()
+        context.fill()
+      }
       for (const link of simLinks) {
         const source = link.source
         const target = link.target
@@ -9003,22 +9173,25 @@ window.__ModuleLoader__.load({
         }
       }
       const maxLinks = simNodes.reduce((max, node) => Math.max(max, Number(node.link_count ?? 0)), 1)
-      context.fillStyle = labelColor
       context.font = `${11 / view.scale}px system-ui, -apple-system, sans-serif`
       context.textAlign = 'center'
       for (const node of simNodes) {
         if (node.x === undefined || node.y === undefined)
           continue
-        if (Number(node.link_count ?? 0) < maxLinks * 0.45)
-          continue
-        context.fillText(node.title ?? node.slug, node.x, node.y + 14 / view.scale)
+        // The official wiki labels every node, so we do too: the degree only
+        // dims the label of a peripheral node, it never hides it.
+        const ratio = Number(node.link_count ?? 0) / Math.max(1, maxLinks)
+        context.fillStyle = labelColor
+        context.globalAlpha = ratio < 0.45 ? 0.72 : 1
+        context.fillText(node.title ?? node.slug, node.x, node.y + nodeRadius(node) + 12 / view.scale)
+        context.globalAlpha = 1
       }
       context.restore()
     }
     
     /** The graph canvas: the wiki's link graph, drawn and explorable. */
     function GraphCanvas(props) {
-      const { nodes, edges, onSelect, apiRef, showArrows, overlay } = props
+      const { nodes, edges, onSelect, apiRef, showArrows, overlay, t } = props
       const canvasRef = useRef(null)
       const viewRef = useRef({ scale: 1, x: 0, y: 0 })
       const dragRef = useRef(null)
@@ -9181,6 +9354,10 @@ window.__ModuleLoader__.load({
         h('canvas', {
           ref: canvasRef,
           className: 'cwkb-graph-canvas',
+          // The canvas is invisible to a screen reader: give the region a name
+          // and a text summary of what it currently shows.
+          role: 'img',
+          'aria-label': t('graph.canvasLabel', { nodes: nodes.length, edges: edges.length }),
           onWheel: (event) => {
             event.preventDefault()
             const view = viewRef.current
@@ -9288,17 +9465,24 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState('')
       const [loading, setLoading] = useState(false)
       const [query, setQuery] = useState('')
-      const [entity, setEntity] = useState(null)
-      const [entityError, setEntityError] = useState('')
+      const [notFound, setNotFound] = useState(false)
       /** The page types the legend still shows: clicking a legend row hides that type. */
       const [legend, setLegend] = useState(() => new Set(WIKI_TYPES))
-      const [arrows, setArrows] = useState(true)
       /** overview = whole graph; ego = BFS neighbourhood of one page. */
       const [mode, setMode] = useState('overview')
       const [center, setCenter] = useState('')
       const [depth, setDepth] = useState(1)
       /** The running simulation, so the toolbar can reheat it. */
       const simApi = useRef(null)
+    
+      // A wiki page asked to be seen in the graph: focus its neighbourhood.
+      useEffect(() => {
+        const slug = String(props.focus?.slug ?? '').trim()
+        if (slug === '')
+          return
+        setMode('ego')
+        setCenter(slug)
+      }, [props.focus?.n])
     
       const typesParam = useMemo(() => {
         const selected = legend instanceof Set ? legend : new Set(WIKI_TYPES)
@@ -9308,6 +9492,11 @@ window.__ModuleLoader__.load({
     
       useEffect(() => {
         if (!base?.id)
+          return undefined
+        // The service needs a centre page before it can expand a neighbourhood;
+        // asking without one is a guaranteed 400, so the tab waits for the user
+        // to pick one (the hint above the canvas says so).
+        if (mode === 'ego' && !center)
           return undefined
         let cancelled = false
         setLoading(true)
@@ -9336,12 +9525,18 @@ window.__ModuleLoader__.load({
       }, [base?.id, mode, center, depth, typesParam])
     
       const searchEntity = () => {
-        if (!base?.id || query.trim() === '')
+        if (query.trim() === '')
           return
-        setEntityError('')
-        bridgeRead('graph-search', { knowledgeBaseId: base.id, query: query.trim() })
-          .then(value => setEntity(value))
-          .catch(failure => setEntityError(failure?.message ?? String(failure)))
+        const needle = query.trim().toLowerCase()
+        const hit = (graph?.nodes ?? []).find(node => String(node.title ?? '').toLowerCase().includes(needle) || String(node.slug ?? '').toLowerCase().includes(needle))
+        if (hit) {
+          setMode('ego')
+          setCenter(hit.slug)
+          setQuery('')
+          setNotFound(false)
+        }
+        else
+          setNotFound(true)
       }
     
       const nodes = graph?.nodes ?? []
@@ -9349,9 +9544,11 @@ window.__ModuleLoader__.load({
       const filter = String(props.search ?? '').trim().toLowerCase()
       // The filtered graph is memoised: the simulation is rebuilt whenever these
       // arrays change, so they must keep their identity between renders.
-      const shown = useMemo(() => (filter === ''
-        ? nodes
-        : nodes.filter(node => String(node.title ?? '').toLowerCase().includes(filter) || String(node.slug ?? '').toLowerCase().includes(filter))), [nodes, filter])
+      const shown = useMemo(() => (
+        filter === ''
+          ? nodes
+          : nodes.filter(node => String(node.title ?? '').toLowerCase().includes(filter) || String(node.slug ?? '').toLowerCase().includes(filter))
+      ), [nodes, filter])
       const shownEdges = useMemo(() => {
         const slugs = new Set(shown.map(node => node.slug))
         return edges.filter(edge => slugs.has(edge.source) && slugs.has(edge.target))
@@ -9374,68 +9571,27 @@ window.__ModuleLoader__.load({
             value: query,
             placeholder: t('graph.search'),
             'aria-label': t('graph.search'),
-            onChange: event => setQuery(event.target.value),
+            onChange: event => { setQuery(event.target.value); setNotFound(false) },
             onKeyDown: (event) => {
               if (event.key === 'Enter')
                 searchEntity()
             },
           }),
-          h('button', { type: 'button', className: 'cwkb-panel-button', onClick: searchEntity }, t('graph.entityGraph')),
-          h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button',
-            onClick: () => simApi.current?.reheat?.(),
-          }, t('graph.relayout')),
-          h('select', {
-            className: 'cwkb-input cwkb-graph-mode',
-            'aria-label': t('graph.modeOverview'),
-            value: mode,
-            onChange: event => {
-              const next = event.target.value
-              setMode(next)
-              if (next === 'overview')
-                setCenter('')
-            },
-          },
-          h('option', { value: 'overview' }, t('graph.modeOverview')),
-          h('option', { value: 'ego' }, t('graph.modeEgo')),
-          ),
           mode === 'ego'
-            ? h('select', {
-                className: 'cwkb-input cwkb-graph-mode',
-                'aria-label': t('graph.expandDepth'),
-                value: String(depth),
-                onChange: event => setDepth(Number(event.target.value)),
-              },
-              [1, 2, 3].map(value => h('option', { key: value, value: String(value) }, `${t('graph.expandDepth')} ${value}`)),
-            )
+            ? h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button',
+                onClick: () => { setMode('overview'); setCenter('') },
+              }, t('graph.backToOverview'))
             : null,
-          h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button',
-            title: t('graph.fitView'),
-            onClick: () => simApi.current?.fitToView?.(),
-          }, t('graph.fitView')),
-          h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button',
-            'aria-pressed': arrows,
-            onClick: () => setArrows(current => !current),
-          }, arrows ? t('graph.hideArrows') : t('graph.showArrows')),
           h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
             `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
         ),
         error
           ? h(Notice, { kind: 'error' }, error)
           : null,
-        entityError
-          ? h(Notice, { kind: 'error' }, entityError)
-          : null,
-        entity
-          ? h('div', { className: 'cwkb-list-scroll', style: { maxHeight: '180px', borderBottom: '.5px solid var(--dsw-alias-border-l2)' } },
-            h('div', { className: 'cwkb-section-title' }, t('graph.nodes', { count: (entity.entities ?? []).length })),
-            (entity.entities ?? []).map(item => h('div', { key: item.id, className: 'cwkb-row-meta' }, item.name)),
-          )
+        notFound
+          ? h(Notice, { kind: 'error' }, t('graph.notFound'))
           : null,
         loading
           ? h('div', { className: 'cwkb-center' }, t('common.loading'))
@@ -9444,8 +9600,9 @@ window.__ModuleLoader__.load({
             : h(GraphCanvas, {
               nodes: shown,
               edges: shownEdges,
+              t,
               apiRef: simApi,
-              showArrows: arrows,
+              showArrows: true,
               overlay: h('div', { className: 'cwkb-graph-legend' },
                 WIKI_TYPES.map(type => h('button', {
                   key: type,
@@ -9803,6 +9960,8 @@ window.__ModuleLoader__.load({
       const [revision, setRevision] = useState(0)
       /** The wiki page another tab asked for, for instance by clicking a node. */
       const [wikiSlug, setWikiSlug] = useState('')
+      /** The wiki page the reader asked to see in the graph: slug plus a nonce. */
+      const [graphFocus, setGraphFocus] = useState({ slug: '', n: 0 })
       /** The knowledge base operation the user opened. */
       const [kbAction, setKbAction] = useState('')
       const [kbTarget, setKbTarget] = useState(null)
@@ -10011,11 +10170,21 @@ window.__ModuleLoader__.load({
                 : tab === 'faqSearch'
                   ? h(FaqSearchTab, { base, t })
                   : tab === 'wiki'
-                    ? h(WikiTab, { base, search, openSlug: wikiSlug, t })
+                    ? h(WikiTab, {
+                      base,
+                      search,
+                      openSlug: wikiSlug,
+                      t,
+                      onViewGraph: (slug) => {
+                        setGraphFocus({ slug, n: Date.now() })
+                        setTab('graph')
+                      },
+                    })
                     : tab === 'graph'
                       ? h(GraphTab, {
                         base,
                         t,
+                        focus: graphFocus,
                         onSelectNode: (slug) => {
                           setWikiSlug(slug)
                           setTab('wiki')
@@ -10728,9 +10897,9 @@ window.__ModuleLoader__.load({
     .cwkb-type-card-badge {
       padding: 1px 5px;
       border-radius: 999px;
-      background: var(--cwkb-accent-soft, rgba(34, 197, 94, .12));
+      background: var(--cwkb-accent-soft);
       color: var(--cwkb-primary, var(--cwkb-text-2));
-      font-size: 10px;
+      font-size: var(--cwkb-fs-tag);
       font-weight: 600;
       letter-spacing: .3px;
     }
@@ -12763,15 +12932,15 @@ window.__ModuleLoader__.load({
           const asrUrl = String(draft?.asrUrl ?? '').trim()
           if (asrUrl === '')
             errors.push(tx('settings.err.asrUrlEmpty', '启用语音识别时必须填写识别服务地址'))
-          else if (!/^wss?:\/\/.+/i.test(asrUrl))
-            errors.push(tx('settings.err.asrUrlInvalid', '识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址'))
+          else if (!/^(wss?|https?):\/\/.+/i.test(asrUrl))
+            errors.push(tx('settings.err.asrUrlInvalid', '识别服务地址必须是以 ws://、wss://、http:// 或 https:// 开头的绝对地址（http 会自动按 ws 处理）'))
         }
         if (draft?.asrMeetingEnabled === true) {
           const asrMeetingUrl = String(draft?.asrMeetingUrl ?? '').trim()
           if (asrMeetingUrl === '')
             errors.push(tx('settings.err.asrMeetingUrlEmpty', '启用会议识别时必须填写会议识别服务地址'))
-          else if (!/^wss?:\/\/.+/i.test(asrMeetingUrl))
-            errors.push(tx('settings.err.asrMeetingUrlInvalid', '会议识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址'))
+          else if (!/^(wss?|https?):\/\/.+/i.test(asrMeetingUrl))
+            errors.push(tx('settings.err.asrMeetingUrlInvalid', '会议识别服务地址必须是以 ws://、wss://、http:// 或 https:// 开头的绝对地址（http 会自动按 ws 处理）'))
         }
         return errors
       }
@@ -15047,7 +15216,7 @@ window.__ModuleLoader__.load({
       right: 8px;
       bottom: -1px;
       height: 2px;
-      border-radius: 2px 2px 0 0;
+      border-radius: var(--cwkb-r-tag) var(--cwkb-r-tag) 0 0;
       background: var(--cwkb-accent);
     }
     .cwkb-mic-tab-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--cwkb-error); }
@@ -15166,7 +15335,7 @@ window.__ModuleLoader__.load({
       overflow: auto;
       color: var(--cwkb-text-3);
       font-family: var(--cwkb-font-mono);
-      font-size: 10px;
+      font-size: var(--cwkb-fs-tag);
       line-height: 14px;
       white-space: pre-wrap;
       word-break: break-all;
@@ -15179,7 +15348,7 @@ window.__ModuleLoader__.load({
     .cwkb-md-h { margin: var(--cwkb-s-4) 0 6px; font-weight: var(--cwkb-fw-semibold); line-height: var(--cwkb-lh-title); }
     .cwkb-md-h:nth-child(1) { margin-top: 0; font-size: var(--cwkb-fs-display); }
     .cwkb-md h1 { font-size: var(--cwkb-fs-display); }
-    .cwkb-md h2 { font-size: 15px; }
+    .cwkb-md h2 { font-size: var(--cwkb-fs-section); }
     .cwkb-md h3 { font-size: var(--cwkb-fs-section); }
     .cwkb-md h4, .cwkb-md h5, .cwkb-md h6 { font-size: var(--cwkb-fs-ui); }
     .cwkb-md-p { margin: 0 0 var(--cwkb-s-2); }

@@ -106,9 +106,9 @@ const FAQ_CSS = `
 .cwkb-type-card-badge {
   padding: 1px 5px;
   border-radius: 999px;
-  background: var(--cwkb-accent-soft, rgba(34, 197, 94, .12));
+  background: var(--cwkb-accent-soft);
   color: var(--cwkb-primary, var(--cwkb-text-2));
-  font-size: 10px;
+  font-size: var(--cwkb-fs-tag);
   font-weight: 600;
   letter-spacing: .3px;
 }

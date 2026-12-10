@@ -545,10 +545,12 @@ function WikiTab(props) {
   const [notice, setNotice] = useState('')
   /** Bumped after a write, so the page list reloads. */
   const [reload, setReload] = useState(0)
-  /** The official wiki browser browses by page type: 知识 / 摘要 / 实体 … */
-  const [typeFilter, setTypeFilter] = useState('all')
-  /** Expanded index groups in the tree view, like the official wiki browser. */
+  /** The official wiki browser splits the tree into 知识 / 摘要. */
+  const [viewMode, setViewMode] = useState('knowledge')
+  /** Expanded category groups in the tree view, like the official wiki browser. */
   const [expanded, setExpanded] = useState(() => new Set())
+  /** The index page shows first, like the official browser does. */
+  const [indexOpened, setIndexOpened] = useState(false)
 
   useEffect(() => {
     if (!base?.id)
@@ -594,6 +596,13 @@ function WikiTab(props) {
       .then(value => {
         if (!cancelled)
           setIndex(value ?? null)
+        // The official browser opens on the index page; so do we, once.
+        if (!cancelled && !indexOpened && base?.id) {
+          setIndexOpened(true)
+          bridgeRead('wiki-page', { knowledgeBaseId: base.id, slug: 'index' })
+            .then(loaded => setSelected(loaded.page ?? null))
+            .catch(() => {})
+        }
       })
       .catch(() => {
         if (!cancelled)
@@ -620,28 +629,51 @@ function WikiTab(props) {
   }, [props.openSlug, base?.id])
 
   const list = pages ?? []
-  const counters = stats?.pages_by_type ?? {}
-  /** The pager counts pages, not the page list (which is a 50-item window). */
-  const pageCount = Math.max(1, Math.ceil(total / 50))
-  /** The official browser's sections: 全部 / 知识 / 摘要 / 实体 / 概念 / 综述 / 对比,
-   * each with the count the stats call already reported. */
-  const tabs = [
-    { id: 'all', label: t('wiki.filter.all'), count: total },
-    { id: 'index', label: t('wiki.filter.knowledge'), count: counters.index ?? 0 },
-    { id: 'summary', label: t('wiki.type.summary'), count: counters.summary ?? 0 },
-    { id: 'entity', label: t('wiki.type.entity'), count: counters.entity ?? 0 },
-    { id: 'concept', label: t('wiki.type.concept'), count: counters.concept ?? 0 },
-    { id: 'synthesis', label: t('wiki.type.synthesis'), count: counters.synthesis ?? 0 },
-    { id: 'comparison', label: t('wiki.type.comparison'), count: counters.comparison ?? 0 },
-  ]
-  const filtered = typeFilter === 'all' ? list : list.filter(item => item.pageType === typeFilter)
-  /** Selecting a section also resets pagination, like the official browser. */
-  const selectFilter = (id) => {
-    setTypeFilter(id)
-    setPage(1)
-  }
-  /** The index groups the tree view walks; empty until the index call lands. */
+  /** The index groups the tree walks; empty until the index call lands. */
   const groups = Array.isArray(index?.groups) ? index.groups : []
+  /** Official-style tree: 知识 = every non-summary page bucketed by its
+   * category_path; 摘要 = the summary pages flat. */
+  const knowledgeItems = []
+  const summaryItems = []
+  for (const group of groups) {
+    for (const item of group.items ?? []) {
+      if (group.type === 'summary')
+        summaryItems.push(item)
+      else
+        knowledgeItems.push({
+          ...item,
+          category: (Array.isArray(item.category_path) && item.category_path[0]) || wikiTypeLabel(t, group.type) || t('wiki.type.other'),
+        })
+    }
+  }
+  /** Category buckets keep first-seen order, like the official directory. */
+  const categoryOrder = []
+  const categoryMap = new Map()
+  for (const item of knowledgeItems) {
+    if (!categoryMap.has(item.category)) {
+      categoryMap.set(item.category, [])
+      categoryOrder.push(item.category)
+    }
+    categoryMap.get(item.category).push(item)
+  }
+  const searching = keyword !== ''
+  /** One shared row renderer for flat lists (search results, summaries). */
+  const wikiRow = (item) => h('button', {
+    key: item.slug,
+    type: 'button',
+    className: 'cwkb-row',
+    'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
+    onClick: () => openPage(item.slug),
+  },
+    h('span', {
+      className: 'cwkb-graph-dot',
+      style: { background: typeColor(item.pageType || (item.slug || '').split('/')[0]), width: '9px', height: '9px' },
+    }),
+    h('span', { className: 'cwkb-row-main' },
+      h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
+      h('span', { className: 'cwkb-row-meta' }, item.summary ?? ''),
+    ),
+  )
   // An unconfigured feature is not a failure to report in red: the service says
   // so in plain words, and the tab says what would turn it on.
   if (featureDisabled(error))
@@ -656,49 +688,25 @@ function WikiTab(props) {
   return h('div', { className: 'cwkb-panel-body' },
     h('div', { className: 'cwkb-list-pane' },
       h('div', { className: 'cwkb-list-scroll', 'aria-label': t('wiki.list') },
-        h('div', { className: 'cwkb-wiki-tabs' },
+        h('button', {
+          type: 'button',
+          className: 'cwkb-wiki-index-entry' + (selected?.slug === 'index' ? ' active' : ''),
+          onClick: () => openPage('index'),
+        },
+          h('span', { className: 'cwkb-wiki-index-icon', 'aria-hidden': true }, '\u2630'),
+          t('wiki.type.index'),
+        ),
+        h('div', { className: 'cwkb-wiki-mode-tabs' },
           h('button', {
-            key: 'all',
             type: 'button',
-            className: 'cwkb-wiki-tab' + (typeFilter === 'all' ? ' active' : ''),
-            onClick: () => selectFilter('all'),
-          }, t('wiki.filter.all')),
+            className: 'cwkb-wiki-mode-tab' + (viewMode === 'knowledge' ? ' active' : ''),
+            onClick: () => setViewMode('knowledge'),
+          }, `${t('wiki.filter.knowledge')} ${knowledgeItems.length}`),
           h('button', {
-            key: 'index',
             type: 'button',
-            className: 'cwkb-wiki-tab' + (typeFilter === 'index' ? ' active' : ''),
-            onClick: () => selectFilter('index'),
-          }, t('wiki.filter.knowledge')),
-          h('button', {
-            key: 'summary',
-            type: 'button',
-            className: 'cwkb-wiki-tab' + (typeFilter === 'summary' ? ' active' : ''),
-            onClick: () => selectFilter('summary'),
-          }, t('wiki.type.summary') + ' (' + (counters.summary ?? 0) + ')'),
-          h('button', {
-            key: 'entity',
-            type: 'button',
-            className: 'cwkb-wiki-tab' + (typeFilter === 'entity' ? ' active' : ''),
-            onClick: () => selectFilter('entity'),
-          }, t('wiki.type.entity') + ' (' + (counters.entity ?? 0) + ')'),
-          h('button', {
-            key: 'concept',
-            type: 'button',
-            className: 'cwkb-wiki-tab' + (typeFilter === 'concept' ? ' active' : ''),
-            onClick: () => selectFilter('concept'),
-          }, t('wiki.type.concept') + ' (' + (counters.concept ?? 0) + ')'),
-          h('button', {
-            key: 'synthesis',
-            type: 'button',
-            className: 'cwkb-wiki-tab' + (typeFilter === 'synthesis' ? ' active' : ''),
-            onClick: () => selectFilter('synthesis'),
-          }, t('wiki.type.synthesis') + ' (' + (counters.synthesis ?? 0) + ')'),
-          h('button', {
-            key: 'comparison',
-            type: 'button',
-            className: 'cwkb-wiki-tab' + (typeFilter === 'comparison' ? ' active' : ''),
-            onClick: () => selectFilter('comparison'),
-          }, t('wiki.type.comparison') + ' (' + (counters.comparison ?? 0) + ')'),
+            className: 'cwkb-wiki-mode-tab' + (viewMode === 'summary' ? ' active' : ''),
+            onClick: () => setViewMode('summary'),
+          }, `${t('wiki.type.summary')} ${summaryItems.length}`),
         ),
         h('div', { className: 'cwkb-wiki-search' },
           h('input', {
@@ -708,83 +716,68 @@ function WikiTab(props) {
             'aria-label': t('wiki.searchPlaceholder'),
             onChange: event => setKeyword(event.target.value),
           })),
-        keyword === '' && typeFilter === 'all' && Array.isArray(index?.groups) && index.groups.length > 0
-            ? index.groups.map(group => {
-                const key = String(group.type ?? group.title ?? 'group')
-                const open = expanded.has(key)
-                const items = group.items ?? []
-                return h('div', { key, className: 'cwkb-wiki-group' },
+        searching
+          ? (
+            (() => {
+              const pageCount = Math.max(1, Math.ceil(total / 50))
+              return [
+                !error && !loading && list.length === 0
+                  ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+                  : null,
+                ...list.map(wikiRow),
+                h('nav', { className: 'cwkb-pager', 'aria-label': t('wiki.pager'), key: 'pager' },
                   h('button', {
                     type: 'button',
-                    className: 'cwkb-wiki-group-head',
-                    'aria-expanded': open,
-                    onClick: () => setExpanded(current => {
-                      const next = new Set(current)
-                      if (next.has(key))
-                        next.delete(key)
-                      else
-                        next.add(key)
-                      return next
-                    }),
-                  },
-                  h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
-                  h('span', { className: 'cwkb-row-title' }, group.title || wikiTypeLabel(t, group.type) || t('wiki.type.other')),
-                  h('span', { className: 'cwkb-row-meta' }, `${group.total ?? items.length}`),
-                  open
-                    ? items.map(item => h('button', {
-                        key: item.slug,
-                        type: 'button',
-                        className: 'cwkb-row cwkb-wiki-group-item',
-                        'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
-                        onClick: () => openPage(item.slug),
-                      },
-                      h('span', { className: 'cwkb-row-main' },
-                        h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
-                        h('span', { className: 'cwkb-row-meta' }, item.summary ?? ''),
-                      ),
-                    ))
-                    : null,
-                ))
-          })
-            : null,
-        keyword !== '' || typeFilter !== 'all' || !(Array.isArray(index?.groups) && index.groups.length > 0)
-              ? (!error && !loading && filtered.length === 0
-                ? h(EmptyState, { kind: 'document', title: typeFilter === 'all' ? t('wiki.empty') : t('wiki.filterEmpty') })
-                : null,
-                filtered.map(item => h('button', {
-                  key: item.slug,
-                  type: 'button',
-                  className: 'cwkb-row',
-                  'aria-selected': selected?.slug === item.slug ? 'true' : 'false',
-                  onClick: () => openPage(item.slug),
-                },
-                h('span', {
-                  className: 'cwkb-graph-dot',
-                  style: { background: typeColor(item.pageType), width: '9px', height: '9px' },
-                }),
-                h('span', { className: 'cwkb-row-main' },
-                  h('span', { className: 'cwkb-row-title' }, item.title || item.slug),
-                  h('span', { className: 'cwkb-row-meta' }, wikiTypeLabel(t, item.pageType)),
+                    className: 'cwkb-panel-button',
+                    disabled: page === 1 || loading,
+                    onClick: () => setPage(current => current - 1),
+                  }, t('common.previous')),
+                  h('span', null, `${page} / ${pageCount}`),
+                  h('button', {
+                    type: 'button',
+                    className: 'cwkb-panel-button',
+                    disabled: page === pageCount || loading,
+                    onClick: () => setPage(current => current + 1),
+                  }, t('common.next')),
                 ),
-              )))
-              : null,
-        h('nav', { className: 'cwkb-pager', 'aria-label': t('wiki.pager') },
-          h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button',
-            disabled: page === 1 || loading,
-            onClick: () => setPage(current => current - 1),
-          }, t('common.previous')),
-          h('span', null, `${page} / ${pageCount}`),
-          h('button', {
-            type: 'button',
-            className: 'cwkb-panel-button',
-            disabled: page === pageCount || loading,
-            onClick: () => setPage(current => current + 1),
-          }, t('common.next')),
-        ),
+              ]
+            })()
+          )
+          : viewMode === 'knowledge'
+            ? (categoryOrder.length === 0 && !loading
+                ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+                : categoryOrder.map(category => {
+                    const open = expanded.has(category)
+                    const items = categoryMap.get(category)
+                    return h('div', { key: category, className: 'cwkb-wiki-group' },
+                      h('button', {
+                        type: 'button',
+                        className: 'cwkb-wiki-group-head',
+                        'aria-expanded': open,
+                        onClick: () => setExpanded(current => {
+                          const next = new Set(current)
+                          if (next.has(category))
+                            next.delete(category)
+                          else
+                            next.add(category)
+                          return next
+                        }),
+                      },
+                        h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
+                        h('span', { className: 'cwkb-row-title' }, category),
+                        h('span', { className: 'cwkb-row-meta' }, String(items.length)),
+                      ),
+                      open
+                        ? items.map(wikiRow)
+                        : null,
+                    )
+                  }))
+            : (summaryItems.length === 0 && !loading
+                ? h(EmptyState, { kind: 'document', title: t('wiki.empty') })
+                : summaryItems.map(wikiRow)),
       ),
-      h('div', { className: 'cwkb-detail-pane', 'aria-label': t('wiki.detail') },
+    ),
+    h('div', { className: 'cwkb-detail-pane', 'aria-label': t('wiki.detail') },
         error
           ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h(Button, { onClick: () => refresh() }, t('common.retry')) })
           : !index
@@ -792,49 +785,34 @@ function WikiTab(props) {
             : !selected
               ? h('div', { className: 'cwkb-wiki-empty-detail' },
                   h('p', t('wiki.selectHint')),
-                  groups.length > 0
-                    ? h('div', { className: 'cwkb-wiki-groups' },
-                        groups.map(group =>
-                          h('div', { key: group.type, className: 'cwkb-wiki-group-section' },
-                            h('h3', { className: 'cwkb-wiki-group-title' },
-                              `${group.title || wikiTypeLabel(t, group.type) || t('wiki.type.other')} (${group.total ?? (group.items ?? []).length})`),
-                            h('div', { className: 'cwkb-wiki-group-list' },
-                              (group.items ?? []).map(item =>
-                                h('button', {
-                                  key: item.slug,
-                                  type: 'button',
-                                  className: 'cwkb-wiki-group-item',
-                                  onClick: () => openPage(item.slug),
-                                },
-                                  item.title || item.slug,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      )
-                    : null,
                 )
               : loading
                 ? h('div', { className: 'cwkb-wiki-detail-loading' }, h(Spinner, { label: t('common.loading') }))
-                : !page
+                : !selected
                   ? h(EmptyState, { kind: 'empty', title: t('wiki.pageEmpty'), text: t('wiki.pageEmptyHint') })
                   : h('article', { className: 'cwkb-wiki-article' },
                       h('header', { className: 'cwkb-wiki-article-head' },
                         h('div', { className: 'cwkb-wiki-article-title' },
-                          h('h2', null, page.title),
-                          page.subtitle ? h('p', { className: 'cwkb-wiki-article-subtitle' }, page.subtitle) : null,
+                          h('h2', null, selected.title),
+                          selected.subtitle ? h('p', { className: 'cwkb-wiki-article-subtitle' }, selected.subtitle) : null,
                         ),
                         h('div', { className: 'cwkb-wiki-article-meta' },
-                          h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, page.type)),
-                          h('span', { className: 'cwkb-wiki-article-path' }, page.path),
-                          h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(page.updated_at) })),
+                          h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, selected.type || (selected.slug || '').split('/')[0])),
+                          h('span', { className: 'cwkb-wiki-article-path' }, selected.path),
+                          h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(selected.updated_at) })),
+                          selected.slug
+                            ? h('button', {
+                                type: 'button',
+                                className: 'cwkb-panel-button',
+                                title: t('wiki.viewInGraph'),
+                                onClick: () => props.onViewGraph?.(selected.slug),
+                              }, t('wiki.viewInGraph'))
+                            : null,
                         ),
                       ),
-                      h(Markdown, { source: page.content || '' }),
+                      ...renderWikiText(selected.content, (slug) => openPage(slug)),
                     ),
       ),
-    ),
     dialog === 'editor'
       ? h(WikiEditorDialog, {
         base,
@@ -931,7 +909,7 @@ function createSimulation(nodes, edges, width, height) {
       .id(node => node.slug)
       .distance(link => 24 + Math.min(70, Math.sqrt((link.source?.link_count ?? 0) + (link.target?.link_count ?? 0)) * 7))
       .strength(0.35))
-    .force('charge', D3_FORCE.forceManyBody().strength(-90).distanceMax(420))
+    .force('charge', D3_FORCE.forceManyBody().strength(-230).distanceMax(600))
     .force('collide', D3_FORCE.forceCollide().radius(node => nodeRadius(node) + 3).strength(0.85))
     .force('center', D3_FORCE.forceCenter(width / 2, height / 2))
     .force('x', D3_FORCE.forceX(width / 2).strength(0.035))
@@ -948,6 +926,75 @@ function createSimulation(nodes, edges, width, height) {
  * @param {object} view - the pan and zoom of the view.
  * @param {object} hover - the hovered node, if any.
  */
+/**
+ * Andrew's monotone chain convex hull, used for the soft cluster backgrounds.
+ * @param {Array<{x:number,y:number}>} points - the points to bound.
+ * @returns {Array<{x:number,y:number}>} the hull, in winding order.
+ */
+function convexHull(points) {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  if (sorted.length < 3)
+    return sorted
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const lower = []
+  for (const p of sorted) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0)
+      lower.pop()
+    lower.push(p)
+  }
+  const upper = []
+  for (let i = sorted.length - 1; i >= 0; i -= 1) {
+    const p = sorted[i]
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0)
+      upper.pop()
+    upper.push(p)
+  }
+  lower.pop()
+  upper.pop()
+  return lower.concat(upper)
+}
+
+/**
+ * Group the linked nodes into connected components, so each cluster paints
+ * its own hull. Isolated nodes never join one.
+ * @param {Array} nodes - the simulated nodes.
+ * @param {Array} links - the simulated links.
+ * @returns {Array<Array>} the components.
+ */
+function graphComponents(nodes, links) {
+  const adjacency = new Map(nodes.map(node => [node.slug, []]))
+  for (const link of links) {
+    const a = link.source?.slug ?? link.source
+    const b = link.target?.slug ?? link.target
+    adjacency.get(a)?.push(b)
+    adjacency.get(b)?.push(a)
+  }
+  const seen = new Set()
+  const components = []
+  for (const node of nodes) {
+    if (seen.has(node.slug))
+      continue
+    const component = []
+    const queue = [node.slug]
+    seen.add(node.slug)
+    while (queue.length > 0) {
+      const slug = queue.pop()
+      const member = nodes.find(candidate => candidate.slug === slug)
+      if (member)
+        component.push(member)
+      for (const next of adjacency.get(slug) ?? []) {
+        if (!seen.has(next)) {
+          seen.add(next)
+          queue.push(next)
+        }
+      }
+    }
+    if (component.length >= 3)
+      components.push(component)
+  }
+  return components
+}
+
 function drawGraph(canvas, state, view, hover, showArrows) {
   if (!canvas || !state)
     return
@@ -980,6 +1027,35 @@ function drawGraph(canvas, state, view, hover, showArrows) {
   const edgeActiveColor = resolveCssColor(canvas, '--cwkb-graph-edge-active', 'rgba(47, 111, 237, .75)')
   const accentColor = resolveCssColor(canvas, '--cwkb-graph-accent', 'rgba(47, 111, 237, .9)')
   const labelColor = resolveCssColor(canvas, '--cwkb-graph-label', 'rgba(60, 68, 84, .85)')
+  // The official wiki paints a soft hull behind each cluster; we follow it.
+  const hullColor = resolveCssColor(canvas, '--cwkb-graph-hull', 'rgba(160, 170, 190, .13)')
+  for (const component of graphComponents(simNodes, simLinks)) {
+    const points = component
+      .filter(node => node.x !== undefined && node.y !== undefined)
+      .map(node => ({ x: node.x, y: node.y }))
+    const hull = convexHull(points)
+    if (hull.length < 3)
+      continue
+    const pad = 30
+    const centroid = points.reduce((sum, p) => ({ x: sum.x + p.x / points.length, y: sum.y + p.y / points.length }), { x: 0, y: 0 })
+    context.fillStyle = hullColor
+    context.beginPath()
+    hull.forEach((point, i) => {
+      // Inflate each hull vertex away from the centroid, so the blob clears
+      // the node circles and labels instead of hugging them.
+      const dx = point.x - centroid.x
+      const dy = point.y - centroid.y
+      const length = Math.hypot(dx, dy) || 1
+      const x = point.x + (dx / length) * pad
+      const y = point.y + (dy / length) * pad
+      if (i === 0)
+        context.moveTo(x, y)
+      else
+        context.lineTo(x, y)
+    })
+    context.closePath()
+    context.fill()
+  }
   for (const link of simLinks) {
     const source = link.source
     const target = link.target
@@ -1035,22 +1111,25 @@ function drawGraph(canvas, state, view, hover, showArrows) {
     }
   }
   const maxLinks = simNodes.reduce((max, node) => Math.max(max, Number(node.link_count ?? 0)), 1)
-  context.fillStyle = labelColor
   context.font = `${11 / view.scale}px system-ui, -apple-system, sans-serif`
   context.textAlign = 'center'
   for (const node of simNodes) {
     if (node.x === undefined || node.y === undefined)
       continue
-    if (Number(node.link_count ?? 0) < maxLinks * 0.45)
-      continue
-    context.fillText(node.title ?? node.slug, node.x, node.y + 14 / view.scale)
+    // The official wiki labels every node, so we do too: the degree only
+    // dims the label of a peripheral node, it never hides it.
+    const ratio = Number(node.link_count ?? 0) / Math.max(1, maxLinks)
+    context.fillStyle = labelColor
+    context.globalAlpha = ratio < 0.45 ? 0.72 : 1
+    context.fillText(node.title ?? node.slug, node.x, node.y + nodeRadius(node) + 12 / view.scale)
+    context.globalAlpha = 1
   }
   context.restore()
 }
 
 /** The graph canvas: the wiki's link graph, drawn and explorable. */
 function GraphCanvas(props) {
-  const { nodes, edges, onSelect, apiRef, showArrows, overlay } = props
+  const { nodes, edges, onSelect, apiRef, showArrows, overlay, t } = props
   const canvasRef = useRef(null)
   const viewRef = useRef({ scale: 1, x: 0, y: 0 })
   const dragRef = useRef(null)
@@ -1213,6 +1292,10 @@ function GraphCanvas(props) {
     h('canvas', {
       ref: canvasRef,
       className: 'cwkb-graph-canvas',
+      // The canvas is invisible to a screen reader: give the region a name
+      // and a text summary of what it currently shows.
+      role: 'img',
+      'aria-label': t('graph.canvasLabel', { nodes: nodes.length, edges: edges.length }),
       onWheel: (event) => {
         event.preventDefault()
         const view = viewRef.current
@@ -1320,17 +1403,24 @@ function GraphTab(props) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [query, setQuery] = useState('')
-  const [entity, setEntity] = useState(null)
-  const [entityError, setEntityError] = useState('')
+  const [notFound, setNotFound] = useState(false)
   /** The page types the legend still shows: clicking a legend row hides that type. */
   const [legend, setLegend] = useState(() => new Set(WIKI_TYPES))
-  const [arrows, setArrows] = useState(true)
   /** overview = whole graph; ego = BFS neighbourhood of one page. */
   const [mode, setMode] = useState('overview')
   const [center, setCenter] = useState('')
   const [depth, setDepth] = useState(1)
   /** The running simulation, so the toolbar can reheat it. */
   const simApi = useRef(null)
+
+  // A wiki page asked to be seen in the graph: focus its neighbourhood.
+  useEffect(() => {
+    const slug = String(props.focus?.slug ?? '').trim()
+    if (slug === '')
+      return
+    setMode('ego')
+    setCenter(slug)
+  }, [props.focus?.n])
 
   const typesParam = useMemo(() => {
     const selected = legend instanceof Set ? legend : new Set(WIKI_TYPES)
@@ -1340,6 +1430,11 @@ function GraphTab(props) {
 
   useEffect(() => {
     if (!base?.id)
+      return undefined
+    // The service needs a centre page before it can expand a neighbourhood;
+    // asking without one is a guaranteed 400, so the tab waits for the user
+    // to pick one (the hint above the canvas says so).
+    if (mode === 'ego' && !center)
       return undefined
     let cancelled = false
     setLoading(true)
@@ -1368,12 +1463,18 @@ function GraphTab(props) {
   }, [base?.id, mode, center, depth, typesParam])
 
   const searchEntity = () => {
-    if (!base?.id || query.trim() === '')
+    if (query.trim() === '')
       return
-    setEntityError('')
-    bridgeRead('graph-search', { knowledgeBaseId: base.id, query: query.trim() })
-      .then(value => setEntity(value))
-      .catch(failure => setEntityError(failure?.message ?? String(failure)))
+    const needle = query.trim().toLowerCase()
+    const hit = (graph?.nodes ?? []).find(node => String(node.title ?? '').toLowerCase().includes(needle) || String(node.slug ?? '').toLowerCase().includes(needle))
+    if (hit) {
+      setMode('ego')
+      setCenter(hit.slug)
+      setQuery('')
+      setNotFound(false)
+    }
+    else
+      setNotFound(true)
   }
 
   const nodes = graph?.nodes ?? []
@@ -1381,9 +1482,11 @@ function GraphTab(props) {
   const filter = String(props.search ?? '').trim().toLowerCase()
   // The filtered graph is memoised: the simulation is rebuilt whenever these
   // arrays change, so they must keep their identity between renders.
-  const shown = useMemo(() => (filter === ''
-    ? nodes
-    : nodes.filter(node => String(node.title ?? '').toLowerCase().includes(filter) || String(node.slug ?? '').toLowerCase().includes(filter))), [nodes, filter])
+  const shown = useMemo(() => (
+    filter === ''
+      ? nodes
+      : nodes.filter(node => String(node.title ?? '').toLowerCase().includes(filter) || String(node.slug ?? '').toLowerCase().includes(filter))
+  ), [nodes, filter])
   const shownEdges = useMemo(() => {
     const slugs = new Set(shown.map(node => node.slug))
     return edges.filter(edge => slugs.has(edge.source) && slugs.has(edge.target))
@@ -1406,68 +1509,27 @@ function GraphTab(props) {
         value: query,
         placeholder: t('graph.search'),
         'aria-label': t('graph.search'),
-        onChange: event => setQuery(event.target.value),
+        onChange: event => { setQuery(event.target.value); setNotFound(false) },
         onKeyDown: (event) => {
           if (event.key === 'Enter')
             searchEntity()
         },
       }),
-      h('button', { type: 'button', className: 'cwkb-panel-button', onClick: searchEntity }, t('graph.entityGraph')),
-      h('button', {
-        type: 'button',
-        className: 'cwkb-panel-button',
-        onClick: () => simApi.current?.reheat?.(),
-      }, t('graph.relayout')),
-      h('select', {
-        className: 'cwkb-input cwkb-graph-mode',
-        'aria-label': t('graph.modeOverview'),
-        value: mode,
-        onChange: event => {
-          const next = event.target.value
-          setMode(next)
-          if (next === 'overview')
-            setCenter('')
-        },
-      },
-      h('option', { value: 'overview' }, t('graph.modeOverview')),
-      h('option', { value: 'ego' }, t('graph.modeEgo')),
-      ),
       mode === 'ego'
-        ? h('select', {
-            className: 'cwkb-input cwkb-graph-mode',
-            'aria-label': t('graph.expandDepth'),
-            value: String(depth),
-            onChange: event => setDepth(Number(event.target.value)),
-          },
-          [1, 2, 3].map(value => h('option', { key: value, value: String(value) }, `${t('graph.expandDepth')} ${value}`)),
-        )
+        ? h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button',
+            onClick: () => { setMode('overview'); setCenter('') },
+          }, t('graph.backToOverview'))
         : null,
-      h('button', {
-        type: 'button',
-        className: 'cwkb-panel-button',
-        title: t('graph.fitView'),
-        onClick: () => simApi.current?.fitToView?.(),
-      }, t('graph.fitView')),
-      h('button', {
-        type: 'button',
-        className: 'cwkb-panel-button',
-        'aria-pressed': arrows,
-        onClick: () => setArrows(current => !current),
-      }, arrows ? t('graph.hideArrows') : t('graph.showArrows')),
       h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
         `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
     ),
     error
       ? h(Notice, { kind: 'error' }, error)
       : null,
-    entityError
-      ? h(Notice, { kind: 'error' }, entityError)
-      : null,
-    entity
-      ? h('div', { className: 'cwkb-list-scroll', style: { maxHeight: '180px', borderBottom: '.5px solid var(--dsw-alias-border-l2)' } },
-        h('div', { className: 'cwkb-section-title' }, t('graph.nodes', { count: (entity.entities ?? []).length })),
-        (entity.entities ?? []).map(item => h('div', { key: item.id, className: 'cwkb-row-meta' }, item.name)),
-      )
+    notFound
+      ? h(Notice, { kind: 'error' }, t('graph.notFound'))
       : null,
     loading
       ? h('div', { className: 'cwkb-center' }, t('common.loading'))
@@ -1476,8 +1538,9 @@ function GraphTab(props) {
         : h(GraphCanvas, {
           nodes: shown,
           edges: shownEdges,
+          t,
           apiRef: simApi,
-          showArrows: arrows,
+          showArrows: true,
           overlay: h('div', { className: 'cwkb-graph-legend' },
             WIKI_TYPES.map(type => h('button', {
               key: type,
@@ -1835,6 +1898,8 @@ function KnowledgePanelPage(props) {
   const [revision, setRevision] = useState(0)
   /** The wiki page another tab asked for, for instance by clicking a node. */
   const [wikiSlug, setWikiSlug] = useState('')
+  /** The wiki page the reader asked to see in the graph: slug plus a nonce. */
+  const [graphFocus, setGraphFocus] = useState({ slug: '', n: 0 })
   /** The knowledge base operation the user opened. */
   const [kbAction, setKbAction] = useState('')
   const [kbTarget, setKbTarget] = useState(null)
@@ -2043,11 +2108,21 @@ function KnowledgePanelPage(props) {
             : tab === 'faqSearch'
               ? h(FaqSearchTab, { base, t })
               : tab === 'wiki'
-                ? h(WikiTab, { base, search, openSlug: wikiSlug, t })
+                ? h(WikiTab, {
+                  base,
+                  search,
+                  openSlug: wikiSlug,
+                  t,
+                  onViewGraph: (slug) => {
+                    setGraphFocus({ slug, n: Date.now() })
+                    setTab('graph')
+                  },
+                })
                 : tab === 'graph'
                   ? h(GraphTab, {
                     base,
                     t,
+                    focus: graphFocus,
                     onSelectNode: (slug) => {
                       setWikiSlug(slug)
                       setTab('wiki')

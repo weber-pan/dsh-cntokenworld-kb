@@ -7,7 +7,7 @@
  * transcript can then be turned into a knowledge base document, which is
  * where the minutes, the tasks and the prototypes find their material.
  */
-import { FunAsrSession, checkAsrUrl, normalizeAsrUrl, parseHotwords } from './asr.js';
+import { FunAsrSession, RealtimeAsrSession, createAsrSession, checkAsrUrl, normalizeAsrUrl, parseHotwords } from './asr.js';
 
 /** How many finished meetings are kept for the panel to read. */
 const MAX_KEEP = 20;
@@ -124,9 +124,10 @@ export class MeetingHub {
      * @param {'primary'|'live'} [role] - which connection this is.
      * @returns {Promise<FunAsrSession|null>} the connected session (null when unavailable).
      */
-    async _openConnection(session, asr, language, role = 'primary') {        const connection = new FunAsrSession({
+    async _openConnection(session, asr, language, role = 'primary') {        const connection = createAsrSession({
             url: normalizeAsrUrl(asr.url),
             token: asr.token,
+            model: asr.model,
             mode: asr.mode,
             hotwords: parseHotwords(asr.hotwords),
             language: typeof language === 'string' ? language : asr.language,
@@ -325,9 +326,10 @@ export class MeetingHub {
             report.detail = report.urlProblem;
             return report;
         }
-        const probe = new FunAsrSession({
+        const probe = createAsrSession({
             url: asr.url,
             token: asr.token,
+            model: asr.model,
             mode: asr.mode,
             hotwords,
             language: asr.language,

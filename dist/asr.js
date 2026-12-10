@@ -485,3 +485,286 @@ export class FunAsrSession {
         }
     }
 }
+
+/**
+ * Encode raw bytes as base64 the way the Realtime protocol wants them.
+ *
+ * The host runs on Node, where `Buffer` does this in one call; the browser
+ * fallback (used only when `ws` is missing) walks the bytes by hand the same
+ * way the meeting panel does.
+ * @param {Uint8Array} bytes - the raw PCM bytes.
+ * @returns {string} the base64 text.
+ */
+function bytesToBase64Host(bytes) {
+    const view = bytes instanceof Uint8Array
+        ? bytes
+        : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (typeof Buffer === 'function')
+        return Buffer.from(view).toString('base64');
+    let binary = '';
+    const step = 0x8000;
+    for (let i = 0; i < view.length; i += step)
+        binary += String.fromCharCode.apply(null, view.subarray(i, i + step));
+    return typeof btoa === 'function' ? btoa(binary) : '';
+}
+
+/**
+ * Build the Realtime endpoint from whatever the user typed.
+ *
+ * A gateway such as new-api is configured with an ordinary base address
+ * (`http://host:10003`); the protocol conversion and the `/v1/realtime`
+ * path happen here, so the user never has to type the endpoint by hand.
+ * An address that already names the endpoint passes through unchanged.
+ * @param {string} url - the configured address, already scheme-normalized.
+ * @param {string} model - the model the gateway should route to.
+ * @returns {string} the full Realtime endpoint.
+ */
+export function normalizeRealtimeUrl(url, model) {
+    let value = String(url ?? '').trim().replace(/\/+$/, '');
+    if (!/\/v1\/realtime$/.test(value))
+        value = `${value}/v1/realtime`;
+    const wanted = String(model ?? '').trim();
+    if (wanted === '' || /[?&]model=/.test(value))
+        return value;
+    return `${value}?model=${encodeURIComponent(wanted)}`;
+}
+
+/**
+ * Whether the configured address names a Realtime endpoint.
+ * @param {string} url - the configured address, already scheme-normalized.
+ * @returns {boolean} true when the path already ends with `/v1/realtime`.
+ */
+export function isRealtimeUrl(url) {
+    return /\/v1\/realtime(\?|$)/.test(String(url ?? '').trim());
+}
+
+/**
+ * One OpenAI Realtime recognition connection.
+ *
+ * Speaks the Realtime protocol the gateways (new-api included) relay:
+ * `session.update` opens the stream, `input_audio_buffer.append` carries the
+ * base64 PCM, `input_audio_buffer.commit` ends the utterance, and the answers
+ * arrive as `input_audio_transcription.delta` (the running hypothesis) and
+ * `...completed` (the finalized sentence). The public surface matches
+ * {@link FunAsrSession}, so the meeting service can hold either without
+ * caring which protocol the configured service speaks.
+ */
+export class RealtimeAsrSession {
+    /**
+     * @param {object} options - the session options.
+     * @param {string} options.url - the gateway base or full endpoint.
+     * @param {string} [options.token] - the gateway token.
+     * @param {string} [options.model] - the model the gateway routes to.
+     * @param {number} [options.sampleRate] - the sample rate of the audio.
+     * @param {(event: object) => void} [options.onEvent] - the event sink.
+     * @param {(error: Error) => void} [options.onError] - the error sink.
+     * @param {(url: string, headers: Record<string, string>) => Promise<object>} [options.openSocket] - the socket factory, replaced by the tests.
+     */
+    constructor(options) {
+        this.url = normalizeAsrUrl(options?.url);
+        this.token = typeof options?.token === 'string' ? options.token.trim() : '';
+        this.model = typeof options?.model === 'string' ? options.model.trim() : '';
+        this.sampleRate = typeof options?.sampleRate === 'number' ? options.sampleRate : DEFAULT_SAMPLE_RATE;
+        this.onEvent = typeof options?.onEvent === 'function' ? options.onEvent : () => { };
+        this.onError = typeof options?.onError === 'function' ? options.onError : () => { };
+        this.openSocket = typeof options?.openSocket === 'function' ? options.openSocket : openSocket;
+        this.online = '';
+        this.segments = [];
+        this.speakers = [];
+        this.text = '';
+        this.error = null;
+        this.socket = null;
+        this.closed = false;
+        this._finalPromise = null;
+        this._finalResolve = null;
+    }
+
+    /**
+     * The state of this connection, as the browser sees it.
+     * @returns {object} the snapshot.
+     */
+    snapshot() {
+        return {
+            online: this.online,
+            segments: [...this.segments],
+            speakers: this.speakers.map(entry => ({ ...entry })),
+            text: this.text,
+            error: this.error ? String(this.error.message ?? this.error) : null,
+            closed: this.closed,
+        };
+    }
+
+    /**
+     * Open the connection and start the Realtime session.
+     * @returns {Promise<void>} resolved once the handshake and the session update are sent.
+     */
+    async connect() {
+        let problem = checkAsrUrl(this.url);
+        if (problem !== '')
+            throw new Error(problem);
+        let target = normalizeRealtimeUrl(this.url, this.model);
+        if (this.token !== '') {
+            // The fallback WebSocket cannot set headers, so the token also
+            // travels in the query string.
+            const separator = target.includes('?') ? '&' : '?';
+            target = `${target}${separator}token=${encodeURIComponent(this.token)}`;
+        }
+        const headers = {};
+        if (this.token !== '')
+            headers.Authorization = `Bearer ${this.token}`;
+        const socket = await this.openSocket(target, headers);
+        this.socket = socket;
+        await new Promise((resolve, reject) => {
+            let settled = false;
+            socket.onOpen(() => {
+                settled = true;
+                resolve();
+            });
+            socket.onError((error) => {
+                if (!settled) {
+                    settled = true;
+                    reject(describeConnectionError(this.url, error));
+                    return;
+                }
+                this._fail(describeConnectionError(this.url, error));
+            });
+            socket.onClose((code, reason) => {
+                if (!settled) {
+                    settled = true;
+                    reject(describeConnectionError(this.url, new Error(`语音识别连接被关闭（${code}${reason === '' ? '' : ` ${reason}`}）`)));
+                    return;
+                }
+                this.closed = true;
+                this.onEvent({ type: 'close', ...this.snapshot() });
+            });
+        });
+        socket.onMessage((data) => {
+            if (typeof data !== 'string')
+                return;
+            this._handleMessage(data);
+        });
+        const update = { type: 'session.update', modalities: ['text'] };
+        if (this.model !== '')
+            update.session = { model: this.model };
+        socket.send(JSON.stringify(update));
+    }
+
+    /**
+     * Send one frame of 16-bit PCM audio.
+     * @param {Uint8Array} bytes - the raw PCM bytes.
+     * @returns {void} nothing.
+     */
+    sendAudio(bytes) {
+        if (this.socket === null || this.closed)
+            return;
+        const view = bytes instanceof Uint8Array
+            ? bytes
+            : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        this.socket.send(JSON.stringify({
+            type: 'input_audio_buffer.append',
+            audio: bytesToBase64Host(view),
+        }));
+    }
+
+    /**
+     * Tell the service that the utterance ended and wait for its sentence.
+     * @param {number} [timeoutMs] - how long to wait for the final sentence.
+     * @returns {Promise<object>} the final snapshot.
+     */
+    async finish(timeoutMs = 15000) {
+        if (this.socket === null)
+            return this.snapshot();
+        if (this._finalPromise === null) {
+            this._finalPromise = new Promise((resolve) => {
+                this._finalResolve = resolve;
+            });
+        }
+        const settled = this._finalPromise;
+        this.socket.send(JSON.stringify({ type: 'input_audio_buffer.commit' }));
+        const timer = setTimeout(() => {
+            this._finalResolve?.(this.snapshot());
+            this._finalPromise = null;
+            this._finalResolve = null;
+        }, timeoutMs);
+        const snapshot = await settled;
+        clearTimeout(timer);
+        this._finalPromise = null;
+        this._finalResolve = null;
+        return snapshot;
+    }
+
+    /**
+     * Close the connection.
+     * @returns {void} nothing.
+     */
+    close() {
+        this.closed = true;
+        this.socket?.close();
+    }
+
+    /** Record an error and tell the caller about it. */
+    _fail(error) {
+        this.error = error instanceof Error ? error : new Error(String(error));
+        this.onError(this.error);
+        this.onEvent({ type: 'error', ...this.snapshot() });
+    }
+
+    /** Read one Realtime event from the service. */
+    _handleMessage(raw) {
+        let payload;
+        try {
+            payload = JSON.parse(raw);
+        }
+        catch {
+            return;
+        }
+        if (typeof payload !== 'object' || payload === null)
+            return;
+        const type = typeof payload.type === 'string' ? payload.type : '';
+        if (type === 'error') {
+            const message = payload.error?.message ?? JSON.stringify(payload.error ?? payload);
+            this._fail(new Error(`语音识别服务返回错误：${message}`));
+            return;
+        }
+        if (type === 'conversation.item.input_audio_transcription.delta') {
+            const delta = typeof payload.delta === 'string' ? payload.delta : '';
+            if (delta !== '') {
+                this.online = this.online === '' ? delta : `${this.online}${delta}`;
+                this.onEvent({ type: 'online', ...this.snapshot() });
+            }
+            return;
+        }
+        if (type === 'conversation.item.input_audio_transcription.completed') {
+            const transcript = typeof payload.transcript === 'string' ? payload.transcript.trim() : '';
+            if (transcript !== '') {
+                this.segments.push(transcript);
+                this.text = this.segments.join('');
+            }
+            this.online = '';
+            this.onEvent({ type: 'offline', ...this.snapshot(), sentences: [] });
+            if (this._finalResolve !== null) {
+                const resolve = this._finalResolve;
+                this._finalPromise = null;
+                this._finalResolve = null;
+                resolve(this.snapshot());
+            }
+        }
+    }
+}
+
+/**
+ * Create the session the configured address speaks.
+ *
+ * A configured model (or an address that already names `/v1/realtime`)
+ * selects the Realtime protocol — that is how a new-api gateway is used.
+ * Everything else keeps the native FunASR protocol.
+ * @param {object} options - the session options, shared by both protocols.
+ * @returns {FunAsrSession|RealtimeAsrSession} the matching session.
+ */
+export function createAsrSession(options) {
+    const url = normalizeAsrUrl(options?.url);
+    const model = typeof options?.model === 'string' ? options.model.trim() : '';
+    if (model !== '' || isRealtimeUrl(url))
+        return new RealtimeAsrSession(options);
+    return new FunAsrSession(options);
+}

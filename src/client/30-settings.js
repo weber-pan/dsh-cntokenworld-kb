@@ -440,15 +440,15 @@ function SettingsPage(props) {
       const asrUrl = String(draft?.asrUrl ?? '').trim()
       if (asrUrl === '')
         errors.push(tx('settings.err.asrUrlEmpty', '启用语音识别时必须填写识别服务地址'))
-      else if (!/^wss?:\/\/.+/i.test(asrUrl))
-        errors.push(tx('settings.err.asrUrlInvalid', '识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址'))
+      else if (!/^(wss?|https?):\/\/.+/i.test(asrUrl))
+        errors.push(tx('settings.err.asrUrlInvalid', '识别服务地址必须是以 ws://、wss://、http:// 或 https:// 开头的绝对地址（http 会自动按 ws 处理）'))
     }
     if (draft?.asrMeetingEnabled === true) {
       const asrMeetingUrl = String(draft?.asrMeetingUrl ?? '').trim()
       if (asrMeetingUrl === '')
         errors.push(tx('settings.err.asrMeetingUrlEmpty', '启用会议识别时必须填写会议识别服务地址'))
-      else if (!/^wss?:\/\/.+/i.test(asrMeetingUrl))
-        errors.push(tx('settings.err.asrMeetingUrlInvalid', '会议识别服务地址必须是以 ws:// 或 wss:// 开头的绝对地址'))
+      else if (!/^(wss?|https?):\/\/.+/i.test(asrMeetingUrl))
+        errors.push(tx('settings.err.asrMeetingUrlInvalid', '会议识别服务地址必须是以 ws://、wss://、http:// 或 https:// 开头的绝对地址（http 会自动按 ws 处理）'))
     }
     return errors
   }

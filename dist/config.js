@@ -19,6 +19,12 @@ const DEFAULTS = {
     asrEnabled: false,
     asrUrl: '',
     asrMode: '2pass',
+    /**
+     * The model name a Realtime gateway (new-api included) routes to. Empty
+     * keeps the native FunASR protocol; non-empty switches to the Realtime
+     * protocol and is sent both in the query string and in `session.update`.
+     */
+    asrModel: '',
     asrHotwords: '',
     asrLanguage: 'zh',
     /**
@@ -28,6 +34,7 @@ const DEFAULTS = {
      */
     asrMeetingEnabled: false,
     asrMeetingUrl: '',
+    asrMeetingModel: '',
     asrMeetingHotwords: '',
     asrMeetingLanguage: 'zh',
 };
@@ -120,11 +127,19 @@ function toggle(value, field, fallback, violations) {
  */
 export function resolveAsrConfig(raw) {
     const source = unwrapValue(raw ?? {}) ?? {};
+    const rawUrl = typeof source.asrUrl === 'string' ? source.asrUrl : DEFAULTS.asrUrl;
+    // An http(s) address can only be a gateway (the FunASR runtime itself
+    // always speaks ws), so it selects the Realtime protocol even when the
+    // model name was left empty.
+    const isGateway = /^https?:\/\//i.test(rawUrl.trim());
     return {
         enabled: source.asrEnabled === true,
         url: typeof source.asrUrl === 'string' ? normalizeAsrUrl(source.asrUrl) : DEFAULTS.asrUrl,
         token: typeof source.asrToken === 'string' ? source.asrToken.trim() : '',
         mode: ASR_MODES.includes(source.asrMode) ? source.asrMode : DEFAULTS.asrMode,
+        model: typeof source.asrModel === 'string' && source.asrModel.trim() !== ''
+            ? source.asrModel.trim()
+            : (isGateway ? 'funasr-asr' : DEFAULTS.asrModel),
         hotwords: typeof source.asrHotwords === 'string' ? source.asrHotwords : DEFAULTS.asrHotwords,
         language: typeof source.asrLanguage === 'string' ? source.asrLanguage : DEFAULTS.asrLanguage,
         sampleRate: DEFAULT_SAMPLE_RATE,
@@ -139,6 +154,9 @@ export function resolveAsrConfig(raw) {
             enabled: source.asrMeetingEnabled === true,
             url: typeof source.asrMeetingUrl === 'string' ? normalizeAsrUrl(source.asrMeetingUrl) : DEFAULTS.asrMeetingUrl,
             token: typeof source.asrMeetingToken === 'string' ? source.asrMeetingToken.trim() : '',
+            model: typeof source.asrMeetingModel === 'string' && source.asrMeetingModel.trim() !== ''
+                ? source.asrMeetingModel.trim()
+                : (/^https?:\/\//i.test(typeof source.asrMeetingUrl === 'string' ? source.asrMeetingUrl.trim() : '') ? 'funasr-asr' : DEFAULTS.asrMeetingModel),
             hotwords: typeof source.asrMeetingHotwords === 'string' ? source.asrMeetingHotwords : DEFAULTS.asrMeetingHotwords,
             language: typeof source.asrMeetingLanguage === 'string' ? source.asrMeetingLanguage : DEFAULTS.asrMeetingLanguage,
             sampleRate: DEFAULT_SAMPLE_RATE,

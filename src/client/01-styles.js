@@ -147,7 +147,7 @@ const PANEL_CSS = `
   padding: 0 var(--cwkb-s-3) var(--cwkb-s-2);
 }
 .cwkb-wiki-tab {
-  padding: 3px 9px;
+  padding: var(--cwkb-s-1) var(--cwkb-s-3);
   border: 1px solid var(--cwkb-hairline);
   border-radius: var(--cwkb-r-pill);
   background: none;
@@ -166,12 +166,61 @@ const PANEL_CSS = `
    browser, so a knowledge base is walked layer by layer. */
 .cwkb-wiki-group { border-bottom: 1px solid var(--cwkb-hairline); }
 .cwkb-wiki-group:last-child { border-bottom: none; }
+/* The official-style directory: an index entry, then 知识/摘要 mode tabs. */
+.cwkb-wiki-index-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - var(--cwkb-s-3) * 2);
+  margin: var(--cwkb-s-2) var(--cwkb-s-3) 0;
+  padding: var(--cwkb-s-2) var(--cwkb-s-3);
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-control);
+  background: none;
+  color: var(--cwkb-text);
+  font-size: var(--cwkb-fs-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.cwkb-wiki-index-entry:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+.cwkb-wiki-index-entry.active {
+  border-color: var(--cwkb-accent);
+  background: var(--cwkb-accent-soft);
+  color: var(--cwkb-accent);
+  font-weight: var(--cwkb-fw-medium);
+}
+.cwkb-wiki-index-icon { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+.cwkb-wiki-index-entry.active .cwkb-wiki-index-icon { color: var(--cwkb-accent); }
+.cwkb-wiki-mode-tabs {
+  display: flex;
+  gap: 4px;
+  margin: var(--cwkb-s-2) var(--cwkb-s-3) 0;
+}
+.cwkb-wiki-mode-tab {
+  flex: 1;
+  padding: var(--cwkb-s-1) var(--cwkb-s-2);
+  border: none;
+  border-radius: var(--cwkb-r-control);
+  background: none;
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-ui);
+  text-align: center;
+  cursor: pointer;
+}
+.cwkb-wiki-mode-tab:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+.cwkb-wiki-mode-tab.active {
+  background: var(--cwkb-accent-soft);
+  color: var(--cwkb-accent);
+  font-weight: var(--cwkb-fw-medium);
+}
 .cwkb-wiki-group-head {
   display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
   padding: 9px var(--cwkb-s-3);
+  font-weight: var(--cwkb-fw-semibold);
+  letter-spacing: .01em;
   border: none;
   background: none;
   color: var(--cwkb-text);
@@ -184,9 +233,9 @@ const PANEL_CSS = `
   flex: none;
   width: 12px;
   color: var(--cwkb-text-3);
-  font-size: 10px;
+  font-size: var(--cwkb-fs-tag);
 }
-.cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; }
+.cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; font-variant-numeric: tabular-nums; }
 .cwkb-wiki-group-item { padding-left: 30px; }
 /* The wiki tab's extras over the shared list/detail panes: the search box
    under the type tabs, the group chips of the unselected detail, and the
@@ -197,7 +246,7 @@ const PANEL_CSS = `
   box-sizing: border-box;
   padding: 6px 10px;
   border: 1px solid var(--cwkb-hairline);
-  border-radius: 6px;
+  border-radius: var(--cwkb-r-control);
   background: var(--cwkb-well);
   color: var(--cwkb-text);
   font-size: var(--cwkb-fs-ui);
@@ -206,7 +255,7 @@ const PANEL_CSS = `
 .cwkb-wiki-empty-detail { padding: var(--cwkb-s-5) var(--cwkb-s-6); overflow: auto; }
 .cwkb-wiki-empty-detail > p:first-child { margin-top: 0; color: var(--cwkb-text-3); }
 .cwkb-wiki-groups { display: flex; flex-direction: column; gap: var(--cwkb-s-4); margin-top: var(--cwkb-s-3); }
-.cwkb-wiki-group-section { border: 1px solid var(--cwkb-hairline); border-radius: 8px; padding: var(--cwkb-s-3); background: var(--cwkb-well); }
+.cwkb-wiki-group-section { border: 1px solid var(--cwkb-hairline); border-radius: var(--cwkb-r-card); padding: var(--cwkb-s-3); background: var(--cwkb-well); }
 .cwkb-wiki-group-title { margin: 0 0 var(--cwkb-s-2); font-size: var(--cwkb-fs-ui); font-weight: 600; color: var(--cwkb-text); }
 .cwkb-wiki-group-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .cwkb-wiki-group-list .cwkb-wiki-group-item {
@@ -220,17 +269,33 @@ const PANEL_CSS = `
 }
 .cwkb-wiki-group-list .cwkb-wiki-group-item:hover { border-color: var(--cwkb-accent); color: var(--cwkb-accent); }
 .cwkb-wiki-detail-loading { display: flex; align-items: center; justify-content: center; flex: 1; }
-.cwkb-wiki-article { max-width: 82ch; }
+/* The wiki mounts its detail directly under .cwkb-detail-pane, which has no
+ * padding of its own: give the article its own padded, scrollable well so the
+ * text does not hug the pane edge. */
+.cwkb-detail-pane > .cwkb-wiki-article,
+.cwkb-detail-pane > .cwkb-wiki-empty-detail,
+.cwkb-detail-pane > .cwkb-wiki-detail-loading,
+.cwkb-detail-pane > .cwkb-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--cwkb-s-5) var(--cwkb-s-6) var(--cwkb-s-8);
+}
+.cwkb-detail-pane > .cwkb-wiki-detail-loading { display: flex; align-items: center; justify-content: center; }
+.cwkb-detail-pane > .cwkb-empty { min-height: 100%; }
+.cwkb-wiki-article { max-width: 72ch; }
 .cwkb-wiki-article-head { margin-bottom: var(--cwkb-s-4); border-bottom: 1px solid var(--cwkb-hairline); padding-bottom: var(--cwkb-s-3); }
-.cwkb-wiki-article-title h2 { margin: 0 0 var(--cwkb-s-1); font-size: 1.25rem; color: var(--cwkb-text); }
+.cwkb-wiki-article-title h2 { margin: 0 0 var(--cwkb-s-1); color: var(--cwkb-text); font-size: var(--cwkb-fs-article); font-weight: var(--cwkb-fw-semibold); letter-spacing: -0.015em; line-height: 1.3; }
 .cwkb-wiki-article-subtitle { margin: 0; color: var(--cwkb-text-3); }
 .cwkb-wiki-article-meta { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-2); align-items: center; margin-top: var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
 .cwkb-wiki-type-badge {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--cwkb-r-tag);
   background: var(--cwkb-accent-soft);
   color: var(--cwkb-accent);
-  font-size: var(--cwkb-fs-meta);
+  font-size: var(--cwkb-fs-tag);
+  font-weight: var(--cwkb-fw-semibold);
+  letter-spacing: .06em;
 }
 /* The tools row: the filter toggle on the left, the arrangement controls on the
    right. It is its own row so the primary action never shares a line with six
@@ -280,7 +345,7 @@ const PANEL_CSS = `
 .cwkb-detail-scroll::-webkit-scrollbar-thumb,
 .cwkb-modal-body::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--cwkb-r-card);
   background: var(--dsw-alias-scrollbar-bg-l1, transparent);
   background-clip: padding-box;
 }
@@ -772,16 +837,28 @@ const PANEL_CSS = `
 .cwkb-preview-docx-styles { display: none; }
 
 .cwkb-wiki-heading {
-  margin: var(--cwkb-s-5) 0 var(--cwkb-s-2);
+  margin: var(--cwkb-s-6) 0 var(--cwkb-s-2);
   color: var(--cwkb-text);
   font-size: var(--cwkb-fs-section);
   font-weight: var(--cwkb-fw-semibold);
   line-height: var(--cwkb-lh-title);
 }
 .cwkb-wiki-heading:first-child { margin-top: 0; }
+/* Swiss: one accent, spent only on the selected; sections stay quiet. */
 .cwkb-wiki-list { max-width: 78ch; margin: 0 0 var(--cwkb-s-3); padding-left: 20px; color: var(--cwkb-text); font-size: var(--cwkb-fs-body); line-height: var(--cwkb-lh-body); }
-.cwkb-wiki-link { color: var(--dsw-alias-link, var(--cwkb-accent)); text-decoration: none; }
-.cwkb-wiki-link:hover { text-decoration: underline; }
+.cwkb-wiki-link {
+  display: inline;
+  padding: 0;
+  border: none;
+  border-bottom: 1px dashed var(--cwkb-accent);
+  border-radius: 0;
+  background: none;
+  color: var(--cwkb-accent);
+  text-decoration: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cwkb-wiki-link:hover { border-bottom-style: solid; text-decoration: none; }
 
 /* The chunk surfaces: the list of a document's chunks, the workspace that
    edits one of them and the questions it carries. The list is a column of
@@ -1151,8 +1228,8 @@ const PANEL_CSS = `
 .cwkb-progress-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); }
 .cwkb-progress-title { color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-medium); }
 .cwkb-progress-ratio { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
-.cwkb-progress-bar { height: 4px; border-radius: 4px; background: var(--cwkb-inset); overflow: hidden; }
-.cwkb-progress-fill { height: 100%; border-radius: 4px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
+.cwkb-progress-bar { height: 4px; border-radius: var(--cwkb-r-tag); background: var(--cwkb-inset); overflow: hidden; }
+.cwkb-progress-fill { height: 100%; border-radius: var(--cwkb-r-tag); background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
 .cwkb-progress-rows { display: flex; flex-direction: column; gap: 2px; max-height: 132px; overflow-y: auto; }
 .cwkb-progress-row { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-height: 22px; }
 .cwkb-progress-name { overflow: hidden; color: var(--cwkb-text-2); font-size: var(--cwkb-fs-meta); text-overflow: ellipsis; white-space: nowrap; }
@@ -1196,8 +1273,8 @@ const PANEL_CSS = `
 /* A quota bar that is 0.8 % full has to be visible anyway: the track is what
    says "this is a meter", and the fill is capped to a minimum so a nearly
    empty workspace does not read as a broken bar. */
-.cwkb-foot-meter { flex: 0 1 240px; height: 6px; border-radius: 6px; background: var(--cwkb-inset); overflow: hidden; }
-.cwkb-foot-meter-fill { display: block; height: 100%; min-width: 6px; border-radius: 6px; background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
+.cwkb-foot-meter { flex: 0 1 240px; height: 6px; border-radius: var(--cwkb-r-control); background: var(--cwkb-inset); overflow: hidden; }
+.cwkb-foot-meter-fill { display: block; height: 100%; min-width: 6px; border-radius: var(--cwkb-r-control); background: var(--cwkb-accent); transition: width 200ms var(--cwkb-ease); }
 .cwkb-foot-value { flex: none; font-variant-numeric: tabular-nums; color: var(--cwkb-text-2); }
 .cwkb-foot-percent { flex: none; font-variant-numeric: tabular-nums; color: var(--cwkb-text-3); }
 

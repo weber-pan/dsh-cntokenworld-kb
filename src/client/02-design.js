@@ -69,6 +69,7 @@ body {
   --cwkb-fs-meta:    12px;  /* timestamps, counts, helper text */
   --cwkb-fs-tag:     11px;  /* badges and eyebrows */
   --cwkb-fs-figure:  22px;  /* the numbers of the overview strip */
+  --cwkb-fs-article: 20px;  /* the title of a wiki article */
 
   --cwkb-lh-display: 1.35;
   --cwkb-lh-title:   1.45;
@@ -153,6 +154,7 @@ body {
   --cwkb-graph-edge:        var(--dsw-alias-border-l3);
   --cwkb-graph-edge-active: var(--dsw-alias-state-business-primary);
   --cwkb-graph-label:       var(--dsw-alias-label-secondary);
+  --cwkb-graph-hull:        color-mix(in srgb, var(--dsw-alias-border-l2) 45%, transparent);
 
   --cwkb-type-index:   #8b5cf6;
   --cwkb-type-summary: #2f6fed;
