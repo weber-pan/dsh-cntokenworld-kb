@@ -57,6 +57,9 @@ body {
      largest thing in the panel and the controls step down from it. */
   --cwkb-font: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
   --cwkb-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* Workshop-print display face: headlines, figures and the article title only.
+     Prose stays sans — a knowledge panel is still read in quantity. */
+  --cwkb-font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
 
   /* The ladder is deliberately short and the gaps deliberately wide: a panel
      that mixes 12, 13, 14, 15 and 16 px reads as noise, so prose owns the
@@ -83,12 +86,12 @@ body {
   --cwkb-track-display: -0.012em;
   --cwkb-track-tag:      0.03em;
 
-  /* Radius. Controls are 6, cards 8, dialogs 12: a consistent ladder reads as
-     one object, a set of pills reads as a set of stickers. */
-  --cwkb-r-tag:     4px;
-  --cwkb-r-control: 6px;
-  --cwkb-r-card:    8px;
-  --cwkb-r-modal:   12px;
+  /* Radius. The print ladder is deliberately square: tags 3, controls 3, cards
+     4, dialogs 6 — soft enough not to bite, square enough to read as paper. */
+  --cwkb-r-tag:     3px;
+  --cwkb-r-control: 3px;
+  --cwkb-r-card:    4px;
+  --cwkb-r-modal:   6px;
   --cwkb-r-pill:    999px;
 
   /* Spacing, on a 4 px base. */
@@ -105,10 +108,13 @@ body {
   --cwkb-control-h: 32px;
   --cwkb-row-h:     44px;
 
-  /* Colour. Every value is a host token; nothing here is a literal. */
-  --cwkb-accent:      var(--dsw-alias-state-business-primary);
-  --cwkb-accent-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent);
-  --cwkb-accent-line: color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, transparent);
+  /* Colour. Every value is a host token; nothing here is a literal — with the
+     one deliberate exception of the workshop-print accent. The amber is the
+     brand: it is legible on both the paper and the ink theme, and mixing it
+     with a theme accent would make every theme the same grey-orange. */
+  --cwkb-accent:      #D97A1F;
+  --cwkb-accent-soft: color-mix(in srgb, #D97A1F 11%, transparent);
+  --cwkb-accent-line: color-mix(in srgb, #D97A1F 34%, transparent);
   --cwkb-on-accent:   var(--dsw-alias-label-primary-foreground);
 
   --cwkb-surface:       var(--dsw-alias-card-fill);
@@ -143,16 +149,19 @@ body {
   --cwkb-warn-soft:    var(--dsw-alias-state-warn-tertiary);
   --cwkb-error-soft:   color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
 
-  /* Shadow. Only things that float get one. */
-  --cwkb-shadow-menu:  var(--dsw-shadow-lv2);
-  --cwkb-shadow-modal: var(--dsw-elevation-prominent);
+  /* Shadow. The print treatment: hard offset, no blur — a sheet of paper on a
+     sheet of paper. Mixed from the label token so dark mode darkens with it. */
+  --cwkb-shadow-menu:  3px 3px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 13%, transparent);
+  --cwkb-shadow-modal: 4px 4px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 17%, transparent);
+  --cwkb-shadow-card:  2px 2px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  --cwkb-shadow-card-hover: 3px 3px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 14%, transparent);
 
   --cwkb-ease: cubic-bezier(.2, .8, .2, 1);
   --cwkb-dur: 160ms;
 
   /* The graph's palette: a categorical set that stays legible on both themes. */
   --cwkb-graph-edge:        var(--dsw-alias-border-l3);
-  --cwkb-graph-edge-active: var(--dsw-alias-state-business-primary);
+  --cwkb-graph-edge-active: var(--cwkb-accent);
   --cwkb-graph-label:       var(--dsw-alias-label-secondary);
   --cwkb-graph-hull:        color-mix(in srgb, var(--dsw-alias-border-l2) 45%, transparent);
 
@@ -990,6 +999,118 @@ body {
   .cwkb-panel-select, .cwkb-panel-search, .cwkb-chip, .cwkb-menu-item,
   .cwkb-modal-close, .cwkb-tab, .cwkb-row, .cwkb-card, .cwkb-kb-card,
   .cwkb-seg-item, .cwkb-filter-toggle, .cwkb-crumb-root { transition: none; }
+}
+
+/* ------------------------------------------------------------------ *
+ * Workshop Print — the plugin's own atmosphere layer.
+ *
+ * Everything here is scoped under .cwkb-panel, so the host chrome and any
+ * other plugin are untouched. Three ingredients, all cheap: a paper-grain
+ * veil over the panel, serif display faces on the few big words, and print
+ * details (double rules, ticket tags, wavy link underlines, numbered cards)
+ * that carry the handmade feel without adding weight.
+ * ------------------------------------------------------------------ */
+
+/* Paper grain. One fixed pseudo-element over the panel, pointer-transparent,
+   so light it only registers as texture. */
+.cwkb-panel { position: relative; }
+.cwkb-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.cwkb-panel > * { position: relative; z-index: 1; }
+
+/* Serif display faces: the panel and detail titles, the overview figures and
+   the wiki article title are the print moments of the panel. */
+.cwkb-panel-header h1,
+.cwkb-panel-header [class*="title"]:first-child,
+.cwkb-detail-title,
+.cwkb-overview-num,
+.cwkb-stat-value,
+.cwkb-wiki-article-title h2 {
+  font-family: var(--cwkb-font-serif);
+  letter-spacing: 0.01em;
+}
+
+/* Section headings read as print headers: a serif small head with a rule. */
+.cwkb-section-head,
+.cwkb-group-head {
+  border-bottom: 3px double var(--cwkb-line-strong);
+  padding-bottom: 6px;
+}
+
+/* Ticket tags: the wiki type badge and chips read as punched tickets. */
+.cwkb-wiki-type-badge,
+.cwkb-chip {
+  font-family: var(--cwkb-font-mono);
+  letter-spacing: var(--cwkb-track-tag);
+  border-style: dashed;
+}
+
+/* Wavy ink underline on wiki links, solid on hover. */
+.cwkb-wiki-link {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: color-mix(in srgb, var(--cwkb-accent) 55%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.cwkb-wiki-link:hover {
+  text-decoration-style: solid;
+  text-decoration-color: var(--cwkb-accent);
+}
+
+/* The view-in-graph affordance: a ticket stub, not a plain grey button. */
+.cwkb-wiki-graph-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px dashed var(--cwkb-accent-line);
+  border-radius: var(--cwkb-r-tag);
+  background: var(--cwkb-accent-soft);
+  color: var(--cwkb-accent);
+  font: inherit;
+  font-size: var(--cwkb-fs-tag);
+  font-family: var(--cwkb-font-mono);
+  letter-spacing: var(--cwkb-track-tag);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--cwkb-dur) var(--cwkb-ease),
+    box-shadow var(--cwkb-dur) var(--cwkb-ease),
+    transform var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-wiki-graph-btn:hover {
+  background: color-mix(in srgb, var(--cwkb-accent) 18%, transparent);
+  box-shadow: var(--cwkb-shadow-card);
+  transform: translate(-1px, -1px);
+}
+.cwkb-wiki-graph-btn:active { transform: none; box-shadow: none; }
+.cwkb-wiki-graph-btn:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+  outline-offset: 1px;
+}
+
+/* Cards lift like paper sheets. */
+.cwkb-card, .cwkb-kb-card, .cwkb-doc-card { box-shadow: var(--cwkb-shadow-card); }
+.cwkb-card:hover, .cwkb-kb-card:hover, .cwkb-doc-card:hover {
+  box-shadow: var(--cwkb-shadow-card-hover);
+  transform: translate(-1px, -1px);
+}
+.cwkb-card:active, .cwkb-kb-card:active, .cwkb-doc-card:active {
+  transform: none;
+  box-shadow: var(--cwkb-shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cwkb-wiki-graph-btn, .cwkb-card, .cwkb-kb-card, .cwkb-doc-card { transition: none; }
+  .cwkb-card:hover, .cwkb-kb-card:hover, .cwkb-doc-card:hover { transform: none; }
 }
 `
 

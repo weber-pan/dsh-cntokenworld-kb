@@ -807,10 +807,10 @@ function WikiTab(props) {
                           selected.slug && selected.slug !== 'index'
                             ? h('button', {
                                 type: 'button',
-                                className: 'cwkb-panel-button',
+                                className: 'cwkb-wiki-graph-btn',
                                 title: t('wiki.viewInGraph'),
                                 onClick: () => props.onViewGraph?.(selected.slug),
-                              }, t('wiki.viewInGraph'))
+                              }, h(Icon, { name: 'waypoints', size: 12 }), t('wiki.viewInGraph'))
                             : null,
                         ),
                       ),
