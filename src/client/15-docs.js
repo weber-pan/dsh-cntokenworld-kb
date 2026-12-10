@@ -336,7 +336,7 @@ function DocsTab(props) {
    * @param {object} file - one picked file.
    * @returns {string} the extension or an empty string.
    */
-  const fileExtension = file => {
+  const pickedFileExtension = file => {
     const name = String(file?.name ?? '')
     const dot = name.lastIndexOf('.')
     return dot === -1 ? '' : name.slice(dot + 1).toLowerCase()
@@ -353,8 +353,8 @@ function DocsTab(props) {
   const defaultUploadConfig = files => {
     const question = base?.questionGenerationConfig ?? {}
     const ocr = base?.imageProcessingConfig?.image_actions?.ocr ?? {}
-    const hasOcrFile = (files ?? []).some(file => OCR_FILE_TYPES.includes(fileExtension(file)))
-    const hasAsrFile = (files ?? []).some(file => ASR_FILE_TYPES.includes(fileExtension(file)))
+    const hasOcrFile = (files ?? []).some(file => OCR_FILE_TYPES.includes(pickedFileExtension(file)))
+    const hasAsrFile = (files ?? []).some(file => ASR_FILE_TYPES.includes(pickedFileExtension(file)))
     return {
       extract: base?.extractConfig?.enabled === true,
       question: question.enabled === true,
