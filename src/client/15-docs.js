@@ -133,6 +133,8 @@ function DocsTab(props) {
   const [preview, setPreview] = useState(null)
   /** Which half of the detail pane is visible: the native preview, the source info or the chunks. */
   const [detailTab, setDetailTab] = useState('preview')
+  /** Preview magnification, 1 = fit width; reset whenever another document opens. */
+  const [zoom, setZoom] = useState(1)
   /** The chunk whose workspace is open, if any. */
   const [chunkOpen, setChunkOpen] = useState('')
   /** Bumped after a chunk changed, so the chunk list reads itself again. */
@@ -1003,7 +1005,15 @@ function DocsTab(props) {
     setDetailError('')
     setDetail(null)
     setPreview(null)
-    setDetailTab('preview')
+    setZoom(1)
+    const path = document_.filePath ?? document_.file_path ?? ''
+    const kind = fileKind(document_.fileType)
+    const extension = fileExtension(document_.fileType)
+    const renderable = kind === 'image' || kind === 'pdf' || kind === 'text' || extension === 'docx'
+    // Without a stored original file (uploads excepted) there is nothing to
+    // preview natively, so the parsed chunks are the useful view: open on
+    // them directly instead of showing an empty preview notice.
+    setDetailTab(path !== '' && renderable ? 'preview' : 'chunks')
     setChunkOpen('')
     bridgeRead('document', { knowledgeId: document_.id })
       .then(value => {
@@ -1105,8 +1115,8 @@ function DocsTab(props) {
       : current.concat(id))
   }
 
-  /** The preview block of the detail pane. */
-  const previewPane = preview === null
+  /** The preview block of the detail pane, optionally magnified. */
+  const previewBody = preview === null
     ? null
     : preview.kind === 'loading'
       ? h('div', { className: 'cwkb-center' }, t('common.loading'))
@@ -1125,6 +1135,40 @@ function DocsTab(props) {
               : preview.kind === 'text'
                 ? h('pre', { className: 'cwkb-preview-text' }, preview.text)
                 : h(Notice, null, t('docs.noNativePreview'))
+  const zoomable = preview !== null && ['image', 'pdf', 'docx', 'text'].includes(preview.kind)
+  const previewPane = previewBody === null
+    ? null
+    : h('div', { className: 'cwkb-preview-shell' },
+      zoomable
+        ? h('div', { className: 'cwkb-preview-toolbar' },
+          h('button', {
+            type: 'button',
+            className: 'cwkb-btn cwkb-btn-ghost',
+            'aria-label': t('docs.zoomOut'),
+            title: t('docs.zoomOut'),
+            onClick: () => setZoom(value => Math.max(0.5, Number(value.toFixed(2)) - 0.25)),
+          }, h(Icon, { name: 'zoomOut', size: 15 })),
+          h('span', { className: 'cwkb-preview-zoom-label' }, `${Math.round(zoom * 100)}%`),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-btn cwkb-btn-ghost',
+            'aria-label': t('docs.zoomIn'),
+            title: t('docs.zoomIn'),
+            onClick: () => setZoom(value => Math.min(4, Number(value.toFixed(2)) + 0.25)),
+          }, h(Icon, { name: 'zoomIn', size: 15 })),
+          h('button', {
+            type: 'button',
+            className: 'cwkb-btn cwkb-btn-ghost',
+            onClick: () => setZoom(1),
+          }, t('docs.zoomFit')),
+        )
+        : null,
+      h('div', { className: 'cwkb-preview-zoomwrap' },
+        h('div', { className: 'cwkb-preview-zoominner', style: zoom !== 1 ? { transform: `scale(${zoom})` } : null },
+          previewBody,
+        ),
+      ),
+    )
 
   const list = documents ?? []
   const filtersActive = folderPath !== '' || tagId !== '' || parseStatus !== ''

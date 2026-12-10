@@ -836,6 +836,42 @@ const PANEL_CSS = `
 }
 .cwkb-preview-docx-styles { display: none; }
 
+/* Zoom shell: the toolbar sits above, the scaled body scrolls underneath.
+   The inner box is sized to the content so a scale above 1 widens the
+   scrollable area instead of clipping it. */
+.cwkb-preview-shell { display: flex; flex-direction: column; gap: var(--cwkb-s-3); min-width: 0; }
+.cwkb-preview-toolbar { display: flex; align-items: center; gap: var(--cwkb-s-2); }
+.cwkb-preview-zoom-label {
+  min-width: 4ch;
+  text-align: center;
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.cwkb-preview-zoomwrap { overflow: auto; min-width: 0; }
+.cwkb-preview-zoominner { transform-origin: 0 0; width: fit-content; max-width: 100%; min-width: 100%; }
+
+/* Markdown tables rendered from wiki/summary text. */
+.cwkb-wiki-table {
+  width: 100%;
+  max-width: 78ch;
+  border-collapse: collapse;
+  font-size: var(--cwkb-fs-body);
+  line-height: var(--cwkb-lh-body);
+}
+.cwkb-wiki-table th,
+.cwkb-wiki-table td {
+  padding: var(--cwkb-s-2) var(--cwkb-s-3);
+  border: 1px solid var(--cwkb-hairline);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.cwkb-wiki-table th {
+  background: var(--cwkb-surface-2, rgba(127, 127, 127, 0.08));
+  font-weight: var(--cwkb-fw-semibold);
+}
+
 .cwkb-wiki-heading {
   margin: var(--cwkb-s-6) 0 var(--cwkb-s-2);
   color: var(--cwkb-text);

@@ -281,6 +281,9 @@ const DICT = {
     'docs.summary': '摘要',
     'docs.preview': '文件预览',
     'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「解析内容」查看服务端解析出的内容',
+    'docs.zoomIn': '放大',
+    'docs.zoomOut': '缩小',
+    'docs.zoomFit': '适应宽度',
     'docs.info': '文件信息',
     'docs.size': '大小',
     'docs.type': '类型',
@@ -1030,6 +1033,9 @@ const DICT = {
     'docs.summary': 'Summary',
     'docs.preview': 'File preview',
     'docs.noNativePreview': 'The browser cannot render this format; switch to "Parsed content" to see what the service extracted',
+    'docs.zoomIn': 'Zoom in',
+    'docs.zoomOut': 'Zoom out',
+    'docs.zoomFit': 'Fit width',
     'docs.info': 'File info',
     'docs.size': 'Size',
     'docs.type': 'Type',
@@ -1927,18 +1933,53 @@ function renderWikiText(content, onLink) {
   const lines = String(content ?? '').split('\n')
   const blocks = []
   let list = null
+  /** Accumulating markdown-table rows, so a run of pipe lines becomes one table. */
+  let table = null
   const flushList = () => {
     if (list !== null) {
       blocks.push(h('ul', { className: 'cwkb-wiki-list', key: `list-${blocks.length}` }, list))
       list = null
     }
   }
+  const flushTable = () => {
+    if (table === null)
+      return
+    const rows = table.rows
+    const [head, ...body] = rows
+    blocks.push(h('table', { className: 'cwkb-wiki-table', key: `table-${blocks.length}` },
+      h('thead', null, h('tr', null, head.map((cell, i) => h('th', { key: i }, renderWikiInline(cell, onLink))))),
+      body.length
+        ? h('tbody', null, body.map((cells, r) => h('tr', { key: r }, cells.map((cell, i) => h('td', { key: i }, renderWikiInline(cell, onLink))))))
+        : null,
+    ))
+    table = null
+  }
+  /** One table row's cells, from `| a | b |` (the separator row yields null). */
+  const tableRow = line => {
+    if (!/^\|.*\|$/.test(line))
+      return undefined
+    const cells = line.slice(1, -1).split('|').map(cell => cell.trim())
+    if (cells.every(cell => /^:?-{3,}:?$/.test(cell)))
+      return null
+    return cells
+  }
   for (const line of lines) {
     const trimmed = line.trim()
     if (trimmed === '') {
       flushList()
+      flushTable()
       continue
     }
+    const row = tableRow(trimmed)
+    if (row !== undefined) {
+      flushList()
+      if (row === null)
+        continue
+      table ??= { node: null, rows: [] }
+      table.rows.push(row)
+      continue
+    }
+    flushTable()
     const heading = /^(#{1,4})\s+(.*)$/.exec(trimmed)
     if (heading) {
       flushList()
@@ -1962,6 +2003,7 @@ function renderWikiText(content, onLink) {
     blocks.push(h('p', { className: 'cwkb-wiki-paragraph', key: `p-${blocks.length}` }, renderWikiInline(trimmed, onLink)))
   }
   flushList()
+  flushTable()
   return blocks
 }
 
