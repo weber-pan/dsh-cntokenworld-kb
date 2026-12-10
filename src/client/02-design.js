@@ -987,6 +987,9 @@ body {
 
 /* Motion. Only entrances, and only short ones. */
 @keyframes cwkb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cwkb-rotate { to { transform: rotate(360deg); } }
+.cwkb-wiki-detail-loading { display: inline-flex; gap: 8px; align-items: center; }
+.cwkb-wiki-detail-loading .cwkb-icon { animation: cwkb-rotate 1.1s linear infinite; }
 @keyframes cwkb-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes cwkb-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes cwkb-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }

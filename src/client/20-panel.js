@@ -779,7 +779,7 @@ function WikiTab(props) {
     ),
     h('div', { className: 'cwkb-detail-pane', 'aria-label': t('wiki.detail') },
         error
-          ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h(Button, { onClick: () => refresh() }, t('common.retry')) })
+          ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => refresh() }, t('common.retry')) })
           : !index
             ? h(EmptyState, { kind: 'document', title: t('wiki.empty'), text: t('wiki.notIndexed') })
             : !selected
@@ -787,7 +787,8 @@ function WikiTab(props) {
                   h('p', t('wiki.selectHint')),
                 )
               : loading
-                ? h('div', { className: 'cwkb-wiki-detail-loading' }, h(Spinner, { label: t('common.loading') }))
+                ? h('div', { className: 'cwkb-wiki-detail-loading cwkb-center', role: 'status' },
+                    h(Icon, { name: 'loader', size: 18 }), t('common.loading'))
                 : !selected
                   ? h(EmptyState, { kind: 'empty', title: t('wiki.pageEmpty'), text: t('wiki.pageEmptyHint') })
                   : h('article', { className: 'cwkb-wiki-article' },
