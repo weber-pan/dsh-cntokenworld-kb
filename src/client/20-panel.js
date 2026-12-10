@@ -1501,6 +1501,8 @@ function GraphTab(props) {
 
   const nodes = graph?.nodes ?? []
   const edges = graph?.edges ?? []
+  /** Degree of a page: how many relations touch it. The hub when no page is focused. */
+  const degreeOf = (slug) => edges.reduce((sum, e) => sum + (e.source === slug || e.target === slug ? 1 : 0), 0)
   const filter = String(props.search ?? '').trim().toLowerCase()
   // The filtered graph is memoised: the simulation is rebuilt whenever these
   // arrays change, so they must keep their identity between renders.
@@ -1583,22 +1585,29 @@ function GraphTab(props) {
             onClick: () => setFocusNode(''),
           }, t('graph.backToOverview'))
         : null,
-      focusNode !== ''
-        ? h('div', { className: 'cwkb-seg', role: 'group', 'aria-label': t('graph.scope') },
-          [
-            [0, 'graph.scope.overview'],
-            [1, 'graph.scope.d1'],
-            [2, 'graph.scope.d2'],
-            [Infinity, 'graph.scope.all'],
-          ].map(([value, key]) => h('button', {
-            key,
-            type: 'button',
-            className: 'cwkb-seg-item',
-            'aria-pressed': focusDepth === value,
-            onClick: () => setFocusDepth(value),
-          }, t(key))),
-        )
-        : null,
+      h('div', { className: 'cwkb-seg', role: 'group', 'aria-label': t('graph.scope') },
+        [
+          [0, 'graph.scope.overview'],
+          [1, 'graph.scope.d1'],
+          [2, 'graph.scope.d2'],
+          [Infinity, 'graph.scope.all'],
+        ].map(([value, key]) => h('button', {
+          key,
+          type: 'button',
+          className: 'cwkb-seg-item',
+          'aria-pressed': focusDepth === value,
+          onClick: () => {
+            setFocusDepth(value)
+            // Picking a depth without a focus lights the busiest page, so
+            // the segmented control always answers with a visible change.
+            if (value > 0 && focusNode === '') {
+              const hub = [...nodes].sort((x, y) => degreeOf(y) - degreeOf(x))[0]
+              if (hub)
+                setFocusNode(hub)
+            }
+          },
+        }, t(key))),
+      ),
       h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
         `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
     ),
@@ -1640,10 +1649,9 @@ function GraphTab(props) {
           ),
           highlight,
           onSelect: (slug) => {
-            // While a neighbourhood is lit, clicking a node moves the light
-            // there instead of leaving the canvas — exploring stays exploring.
-            if (focusNode !== '')
-              setFocusNode(slug)
+            // Clicking a node lights its neighbourhood right away, so the
+            // depth control always has something to act on.
+            setFocusNode(slug)
             props.onSelectNode?.(slug)
           },
         }),
