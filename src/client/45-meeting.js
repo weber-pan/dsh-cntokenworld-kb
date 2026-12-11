@@ -270,6 +270,61 @@ const MEETING_CSS = `
 }
 .cwkb-mic-template-card[data-builtin='true'] { background: var(--cwkb-field); }
 .cwkb-mic-template-card[data-builtin='true'] .cwkb-mic-template-prompt { min-height: 56px; }
+/* The mark that says which of the built-in kinds a card is. */
+.cwkb-mic-template-tag {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+}
+/* The button that gives the built-in prompt back. */
+.cwkb-mic-template-reset {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text-2);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  cursor: pointer;
+}
+.cwkb-mic-template-reset:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+/* The service's own prompt, shown as it is: the reader copies it into the
+   box below, so it has to read like text and not like a label. */
+.cwkb-mic-template-builtin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cwkb-s-1);
+  padding: var(--cwkb-s-2);
+  border: 1px dashed var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: var(--cwkb-inset);
+}
+.cwkb-mic-template-builtin-label {
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+}
+.cwkb-mic-template-builtin-text {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  color: var(--cwkb-text-2);
+  font-family: var(--cwkb-font-mono);
+  font-size: var(--cwkb-fs-meta);
+  line-height: var(--cwkb-lh-ui);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* The line under the editor that says what the box does. */
+.cwkb-mic-template-note {
+  margin: 0;
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+}
 .cwkb-mic-input,
 .cwkb-mic-select {
   box-sizing: border-box;
@@ -1207,6 +1262,11 @@ function MeetingDock(props) {
   const [templateBusy, setTemplateBusy] = useState(false)
   // The reader's rewrites of the three built-in prompts.
   const [overrides, setOverrides] = useState({})
+  // The built-in prompts as the service writes them, read from the host:
+  // a reader who wants to change one has to see it first.
+  const [builtinPrompts, setBuiltinPrompts] = useState({})
+  // Which template the template tab is editing.
+  const [editingId, setEditingId] = useState('meeting')
   const [activeTab, setActiveTab] = useState('transcript')
   const [position, setPosition] = useState(null)
   const buttonRef = useRef(null)
@@ -1411,6 +1471,27 @@ function MeetingDock(props) {
     return undefined
   }, [panelOpen])
 
+  // The built-in prompts come from the host, not from a copy the browser
+  // made: the panel has to show what the service actually writes, or the
+  // reader would be copying a prompt that is not the one.
+  useEffect(() => {
+    if (!panelOpen)
+        return undefined
+    let alive = true
+    bridgeRead('meeting-report-prompts', {})
+        .then(value => {
+            if (alive)
+                setBuiltinPrompts(value?.prompts ?? {})
+        })
+        .catch(() => {
+            // The host may not know the route yet; the tab then shows the
+            // reader's own prompt without the built-in text.
+        })
+    return () => {
+        alive = false
+    }
+  }, [panelOpen])
+
   /** Write the templates to the browser and keep the panel in step. */
   const saveTemplates = list => {
     setTemplates(list)
@@ -1423,6 +1504,7 @@ function MeetingDock(props) {
   const addTemplate = () => {
     const id = `tpl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
     saveTemplates([...templates, { id, name: tx('meeting.templateNew', '新模板'), prompt: '' }])
+    setEditingId(id)
   }
 
   /** Change one field of one template. */
@@ -1434,6 +1516,7 @@ function MeetingDock(props) {
   const removeTemplate = id => {
     saveTemplates(templates.filter(template => template.id !== id))
     setReportType(current => (current === id ? 'meeting' : current))
+    setEditingId(current => (current === id ? 'meeting' : current))
   }
 
   /** Rewrite the prompt of one built-in kind. */
@@ -1482,6 +1565,15 @@ function MeetingDock(props) {
     const found = templates.find(template => template.id === type)
     return found ? found.prompt : ''
   }
+
+  // What the template tab shows: the built-in kind the reader picked, the
+  // reader's own template, the service's prompt for the kind, and the
+  // reader's rewrite of it.
+  const editingKind = BUILTIN_REPORT_KINDS.find(kind => kind.id === editingId) ?? null
+  const editingOwn = templates.find(template => template.id === editingId) ?? null
+  const builtinText = editingKind ? String(builtinPrompts?.[editingKind.id] ?? '') : ''
+  const ownText = editingKind ? String(overrides?.[editingKind.id] ?? '') : ''
+  const hasOverride = ownText.trim() !== ''
 
   useEffect(() => {
     if (typeof window === 'undefined')
@@ -1853,116 +1945,93 @@ function MeetingDock(props) {
       )
     : onTemplates
       ? h('div', { className: 'cwkb-mic-pane' },
+          // The picker: one list of every template the reader can write
+          // with — the three built-in kinds and their own ones. The editor
+          // below always shows the one the picker points at.
+          h('div', { className: 'cwkb-mic-period' },
+            h('span', { className: 'cwkb-mic-period-label' }, tx('meeting.templatePick', '模板')),
+            h(ReportTypePicker, {
+              reportType: editingId,
+              templates,
+              onChange: setEditingId,
+              labels: {
+                meeting: tx('meeting.reportTypeMeeting', '本次会议'),
+                weekly: tx('meeting.reportTypeWeekly', '本周汇总'),
+                monthly: tx('meeting.reportTypeMonthly', '本月汇总'),
+                template: tx('meeting.reportTypeTemplate', '我的模板'),
+                empty: tx('meeting.templateNone', '还没有自己的模板'),
+              },
+            }),
+          ),
           h('div', { className: 'cwkb-mic-pane-body cwkb-mic-templates' },
-            // The three built-in kinds come first: they are the report
-            // types the reader reaches for, and each one may be rewritten.
-            h('div', { className: 'cwkb-mic-template-group' },
-              h('div', { className: 'cwkb-mic-template-group-head' },
-                h('span', { className: 'cwkb-mic-template-group-title' },
-                  tx('meeting.templateBuiltin', '内置报告')),
-                h('span', { className: 'cwkb-mic-template-group-hint' },
-                  tx('meeting.templateBuiltinHint', '留空则用内置提示词，写上自己的提示词就按你的来')),
-              ),
-              h('div', { className: 'cwkb-mic-template-list' },
-                BUILTIN_REPORT_KINDS.map(kind => {
-                  const own = String(overrides?.[kind.id] ?? '')
-                  const selected = reportType === kind.id
-                  return h('div', {
-                    key: kind.id,
-                    className: 'cwkb-mic-template-card',
-                    'data-selected': selected ? 'true' : 'false',
-                    'data-builtin': 'true',
-                  },
-                    h('div', { className: 'cwkb-mic-template-head' },
-                      h('span', { className: 'cwkb-mic-template-kind' },
-                        tx(kind.nameKey, kind.fallback)),
-                      own === ''
-                        ? null
-                        : h('button', {
-                          type: 'button',
-                          className: 'cwkb-mic-template-delete',
-                          title: tx('meeting.templateReset', '恢复默认提示词'),
-                          'aria-label': tx('meeting.templateReset', '恢复默认提示词'),
-                          onClick: () => clearOverride(kind.id),
-                        }, '↺'),
-                      h('button', {
-                        type: 'button',
-                        className: 'cwkb-mic-template-use',
-                        'data-kind': selected ? 'primary' : 'plain',
-                        onClick: () => {
-                          setReportType(kind.id)
-                          setActiveTab('report')
-                        },
-                      }, selected
-                        ? tx('meeting.templateUsing', '使用中')
-                        : tx('meeting.templateUse', '用它生成')),
-                    ),
-                    h('textarea', {
-                      className: 'cwkb-mic-template-prompt',
-                      value: own,
-                      rows: 3,
-                      placeholder: tx('meeting.templateBuiltinPromptHint', '留空使用内置提示词'),
-                      'aria-label': tx(kind.nameKey, kind.fallback),
-                      onChange: event => updateOverride(kind.id, event.target.value),
-                    }),
-                  )
+            editingKind
+              // A built-in kind: the service's own prompt is shown as it is,
+              // so the reader has something to copy, and the box below
+              // holds the reader's own version of it.
+              ? h('div', { className: 'cwkb-mic-template-card' },
+                h('div', { className: 'cwkb-mic-template-head' },
+                  h('span', { className: 'cwkb-mic-template-kind' },
+                    tx(editingKind.nameKey, editingKind.fallback)),
+                  h('span', { className: 'cwkb-mic-template-tag' },
+                    tx('meeting.templateBuiltinTag', '内置')),
+                  hasOverride
+                    ? h('button', {
+                      type: 'button',
+                      className: 'cwkb-mic-template-reset',
+                      onClick: () => clearOverride(editingKind.id),
+                    }, tx('meeting.templateReset', '还原'))
+                    : null,
+                ),
+                h('div', { className: 'cwkb-mic-template-builtin' },
+                  h('span', { className: 'cwkb-mic-template-builtin-label' },
+                    tx('meeting.templateBuiltinLabel', '内置提示词')),
+                  h('pre', { className: 'cwkb-mic-template-builtin-text' }, builtinText),
+                ),
+                h('textarea', {
+                  className: 'cwkb-mic-template-prompt',
+                  value: ownText,
+                  rows: 5,
+                  placeholder: tx('meeting.templateBuiltinPromptHint', '留空则使用上面的内置提示词'),
+                  'aria-label': tx('meeting.templatePrompt', '提示词'),
+                  onChange: event => updateOverride(editingKind.id, event.target.value),
                 }),
-              ),
-            ),
-            // Then the reader's own templates.
-            h('div', { className: 'cwkb-mic-template-group' },
-              h('div', { className: 'cwkb-mic-template-group-head' },
-                h('span', { className: 'cwkb-mic-template-group-title' },
-                  tx('meeting.templateOwn', '我的模板')),
-                h('span', { className: 'cwkb-mic-template-group-hint' },
-                  tx('meeting.templateOwnHint', '自己写的提示词，会作为一个独立的报告类型出现')),
-              ),
-              templates.length === 0
-                ? h('span', { 'data-empty': 'true' },
-                    tx('meeting.templateEmpty', '还没有自己的报告模板。写一段提示词，报告就会按它来写。'))
-                : h('div', { className: 'cwkb-mic-template-list' },
-                    templates.map(template => h('div', {
-                      key: template.id,
-                      className: 'cwkb-mic-template-card',
-                      'data-selected': reportType === template.id ? 'true' : 'false',
-                    },
-                      h('div', { className: 'cwkb-mic-template-head' },
-                        h('input', {
-                          className: 'cwkb-mic-template-name',
-                          type: 'text',
-                          value: template.name,
-                          'aria-label': tx('meeting.templateName', '模板名称'),
-                          onChange: event => updateTemplate(template.id, { name: event.target.value }),
-                        }),
-                        h('button', {
-                          type: 'button',
-                          className: 'cwkb-mic-template-use',
-                          'data-kind': reportType === template.id ? 'primary' : 'plain',
-                          onClick: () => {
-                            setReportType(template.id)
-                            setActiveTab('report')
-                          },
-                        }, reportType === template.id
-                          ? tx('meeting.templateUsing', '使用中')
-                          : tx('meeting.templateUse', '用它生成')),
-                        h('button', {
-                          type: 'button',
-                          className: 'cwkb-mic-template-delete',
-                          title: tx('meeting.templateDelete', '删除模板'),
-                          'aria-label': tx('meeting.templateDelete', '删除模板'),
-                          onClick: () => removeTemplate(template.id),
-                        }, '✕'),
-                      ),
-                      h('textarea', {
-                        className: 'cwkb-mic-template-prompt',
-                        value: template.prompt,
-                        rows: 4,
-                        placeholder: tx('meeting.templatePromptHint', '例如：把这次讨论整理成客户拜访纪要，只保留需求、报价和下一步。'),
-                        'aria-label': tx('meeting.templatePrompt', '提示词'),
-                        onChange: event => updateTemplate(template.id, { prompt: event.target.value }),
-                      }),
-                    ))),
-            ),
+                h('p', { className: 'cwkb-mic-template-note' },
+                  hasOverride
+                    ? tx('meeting.templateOverrideOn', '这份报告将按你写的提示词来写。')
+                    : tx('meeting.templateOverrideOff', '留空即用内置提示词；写上自己的提示词就按你的来。')),
+              )
+              // The reader's own template: a name and a prompt.
+              : editingOwn
+                ? h('div', { className: 'cwkb-mic-template-card' },
+                  h('div', { className: 'cwkb-mic-template-head' },
+                    h('input', {
+                      className: 'cwkb-mic-template-name',
+                      type: 'text',
+                      value: editingOwn.name,
+                      'aria-label': tx('meeting.templateName', '模板名称'),
+                      onChange: event => updateTemplate(editingOwn.id, { name: event.target.value }),
+                    }),
+                    h('button', {
+                      type: 'button',
+                      className: 'cwkb-mic-template-delete',
+                      title: tx('meeting.templateDelete', '删除模板'),
+                      'aria-label': tx('meeting.templateDelete', '删除模板'),
+                      onClick: () => removeTemplate(editingOwn.id),
+                    }, '✕'),
+                  ),
+                  h('textarea', {
+                    className: 'cwkb-mic-template-prompt',
+                    value: editingOwn.prompt,
+                    rows: 6,
+                    placeholder: tx('meeting.templatePromptHint', '例如：把这次讨论整理成客户拜访纪要，只保留需求、报价和下一步。'),
+                    'aria-label': tx('meeting.templatePrompt', '提示词'),
+                    onChange: event => updateTemplate(editingOwn.id, { prompt: event.target.value }),
+                  }),
+                  h('p', { className: 'cwkb-mic-template-note' },
+                    tx('meeting.templateOwnNote', '自己的模板会作为一种独立的报告类型出现在报告类型下拉里。')),
+                )
+                : h('span', { 'data-empty': 'true' },
+                  tx('meeting.templateEmpty', '还没有自己的报告模板。写一段提示词，报告就会按它来写。')),
           ),
           h('div', { className: 'cwkb-mic-actions' },
             h('button', {

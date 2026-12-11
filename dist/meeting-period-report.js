@@ -15,8 +15,11 @@ import { resolveReportRoute, buildReportPrompt } from './meeting-report.js';
 /**
  * The prompts, one per period. Both ask for the same section set, because the
  * reader of a weekly and of a monthly report wants the same shape.
+ *
+ * The prompts are exported so the panel can show the reader what the
+ * service writes: a reader who wants to change it has to see it first.
  */
-const PERIOD_PROMPTS = {
+export const PERIOD_PROMPTS = {
     weekly: [
         'You are a chief of staff. Turn the meetings of one week into a concise Chinese weekly report (周报).',
         'The input is several meetings, each with a date and a title. Use Markdown with these sections, omitting any section with no content:',

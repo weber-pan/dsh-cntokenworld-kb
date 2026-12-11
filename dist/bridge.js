@@ -16,6 +16,8 @@ const MAX_JSON_BODY_BYTES = 64 * 1024;
 const MAX_UPLOAD_BYTES = 52 * 1024 * 1024;
 import { clearSessionScope, getSessionScope, setSessionScope } from "./scope.js";
 import { listReportTemplates, setReportTemplates } from "./report-templates.js";
+import { REPORT_SYSTEM_PROMPT } from "./meeting-report.js";
+import { PERIOD_PROMPTS } from "./meeting-period-report.js";
 import { buildKbSettingsPatch, changedKbSettingKeys, readKbSettingsDraft } from "./kb-settings.js";
 import { parseFaqImport } from "./faq.js";
 function parseAuthority(authority) {
@@ -1800,6 +1802,25 @@ export function makeBridgeRoutes(getClient, connection) {
             }
         },
         /**
+         * The built-in report prompts.
+         *
+         * The panel shows the reader what the service writes, so a reader who
+         * wants to change it has to see it first: a prompt hidden behind an
+         * empty box is a prompt nobody can copy.
+         */
+        async reportPrompts() {
+            return {
+                ok: true,
+                value: {
+                    prompts: {
+                        meeting: REPORT_SYSTEM_PROMPT,
+                        weekly: PERIOD_PROMPTS.weekly,
+                        monthly: PERIOD_PROMPTS.monthly,
+                    },
+                },
+            };
+        },
+        /**
          * Read the settings of one knowledge base.
          *
          * The panel opens with this and shows what the service holds, so the
@@ -2276,6 +2297,9 @@ export function makeBridgeRoutes(getClient, connection) {
         },
         jsonRoute('knowledge-base-settings', handlers.knowledgeBaseSettings),
         jsonRoute('knowledge-base-settings-save', handlers.knowledgeBaseSettingsSave),
+        // The built-in report prompts, so the panel can show what the
+        // service writes before the reader rewrites it.
+        jsonRoute('meeting-report-prompts', handlers.reportPrompts),
         jsonRoute('vector-stores', handlers.vectorStores),
         jsonRoute('storage-backends', handlers.storageBackends),
         jsonRoute('knowledge-base-delete', handlers.knowledgeBaseDelete),
