@@ -453,7 +453,7 @@ const ROUTES = {
   account: () => ({
     account: {
       tenantName: '示例工作区',
-      userName: 'weber',
+      userName: 'demo',
       storageQuota: 1_073_741_824,
       storageUsed: 8_683_624,
     },

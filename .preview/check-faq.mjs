@@ -116,7 +116,7 @@ const FAQ_ENTRIES = [
 
 const ROUTES = {
   'knowledge-bases': () => ({ knowledgeBases: BASES }),
-  account: () => ({ account: { tenantName: '示例工作区', userName: 'weber', storageQuota: 1_073_741_824, storageUsed: 8_683_624 } }),
+  account: () => ({ account: { tenantName: '示例工作区', userName: 'demo', storageQuota: 1_073_741_824, storageUsed: 8_683_624 } }),
   models: () => ({ models: [{ id: 'bge-m3', name: 'bge-m3', type: 'embedding' }] }),
   'session-scope': () => ({ scope: null }),
   tags: body => (body?.knowledgeBaseId === 'kb-faq'
