@@ -111,9 +111,10 @@ The panel switches between two versions, each against its own service:
 Speaker separation is a separate deployment (the streaming runtime cannot do it).
 Its address and self-test live in the settings' "Meeting recognition (speaker
 separation)" card, apart from the "Speech recognition" card. See
-[deploy/README-asr.md](deploy/README-asr.md) for deployment: one nginx gateway
-splits a single port (`/personal` → the streaming service, `/meeting` → the spk
-service).
+[docs/VOICE-ASR-DEPLOY.md](docs/VOICE-ASR-DEPLOY.md) for deployment: one nginx
+gateway splits a single port (`/personal` → the streaming service, `/meeting`
+→ the spk service). The deployment assets are not shipped in this repository —
+the document says what to run and how to wire it up.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |

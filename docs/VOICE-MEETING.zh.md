@@ -368,7 +368,7 @@ npm test        # 协议测试 + 端到端测试（自带假 FunASR 服务）
 - 浏览器桥的 `bridgeRead` 支持第三个参数 `timeoutMs`（默认 30 s），会议版的 `meeting-stop` / `meeting-resume` 传 125 s；
 - 设置页新增独立卡片「会议识别（说话人分离）」，含自己的自检按钮（`meeting-selftest` 传 `version: 'meeting'`）；麦克风面板的版本切换里，「会议录音」只在会议识别启用时可选。
 
-**部署**：`deploy/` 目录（compose + nginx 单端口分流 `/personal` → 实时服务、`/meeting` → spk 服务 + Python spk 服务端 `asr_spk_server.py`），说明见 [deploy/README-asr.md](../deploy/README-asr.md)；已同步到 `~/workspace/asr-bridge/docker/`（`dsh-cntokenworld-kb.yml` + `nginx/dsh-asr.conf`）。
+**部署**：本仓库不含部署资产（compose、nginx 配置、spk 服务端），需要自行按 [VOICE-ASR-DEPLOY.md](VOICE-ASR-DEPLOY.md) 编排：nginx 单端口分流 `/personal` → 实时服务、`/meeting` → spk 服务，spk 服务端的参考实现见该文档附录 A。
 
 ### 7.7 出问题时先按这个顺序查（自检）
 

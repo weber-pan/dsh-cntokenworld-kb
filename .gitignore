@@ -5,3 +5,4 @@ node_modules/
 .preview/cache/
 __pycache__/
 .preview/before/
+.preview/live-fixtures.json

@@ -11,6 +11,7 @@
 // Idempotent: re-running after a partial success skips steps already done.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -23,7 +24,7 @@ const TOPIC = 'dsh-plugin'
 const DESCRIPTION =
   'CntokenWorld knowledge base for DeepSeek Harness: sidebar workbench for documents, wiki, link graph and gallery, plus read-only retrieval, read-document and cited Q&A tools. Service address and API key are configured in the plugin settings section.'
 
-const token = process.env.GH_TOKEN ?? fs.readFileSync(path.join(process.env.HOME ?? '~/home', '.dsh/.gh-token'), 'utf8').trim()
+const token = process.env.GH_TOKEN ?? fs.readFileSync(path.join(os.homedir(), '.dsh/.gh-token'), 'utf8').trim()
 if (!token || !(token.startsWith('github_pat_') || token.startsWith('ghp_') || /^[0-9a-f]{40}$/.test(token))) {
   console.error('no usable GitHub token: set GH_TOKEN or fix ~/.dsh/.gh-token')
   process.exit(1)

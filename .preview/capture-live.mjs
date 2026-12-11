@@ -23,8 +23,11 @@ import { BRIDGE_PREFIX, makeBridgeRoutes } from '../dist/bridge.js'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
 
-const baseUrl = process.env.KB_URL ?? 'http://192.0.2.10:10001/api/v1'
+const baseUrl = process.env.KB_URL
 const apiKey = process.env.KB_KEY ?? ''
+
+if (!baseUrl)
+  throw new Error('set KB_URL to the address of the knowledge base service')
 
 if (apiKey === '')
   throw new Error('set KB_KEY to the API key of the knowledge base service')

@@ -744,7 +744,7 @@ function mount(slot = { name: 'main' }) {
     effect: (fn) => { fn(); return () => {} },
     configForms: {
       get: () => ({
-        getSnapshot: () => ({ value: { baseUrl: 'http://192.0.2.10:10001', apiKey: '' }, revision: 1 }),
+        getSnapshot: () => ({ value: { baseUrl: 'https://kb.example.com', apiKey: '' }, revision: 1 }),
         subscribe: () => () => {},
         mutate: async () => {},
       }),
