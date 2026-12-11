@@ -993,12 +993,12 @@ window.__ModuleLoader__.load({
         'meeting.templateOwn': '我的模板',
         'meeting.templateOwnHint': '自己写的提示词，会作为一个独立的报告类型出现',
         'meeting.templateReset': '还原',
+        'meeting.templateResetHint': '还原本次的默认提示词',
+        'meeting.templateSave': '保存',
+        'meeting.templateSaved': '已保存。',
+        'meeting.templateUnsaved': '有未保存的修改。',
         'meeting.templatePick': '模板',
         'meeting.templateBuiltinTag': '内置',
-        'meeting.templateBuiltinLabel': '内置提示词',
-        'meeting.templateOverrideOn': '这份报告将按你写的提示词来写。',
-        'meeting.templateOverrideOff': '留空即用内置提示词；写上自己的提示词就按你的来。',
-        'meeting.templateOwnNote': '自己的模板会作为一种独立的报告类型出现在报告类型下拉里。',
         'meeting.reportEmptyOwn': '点「生成报告」，报告按你写的提示词来写',
         'meeting.transcript': '录音原文',
         'meeting.tabTranscript': '录音原文',
@@ -1790,16 +1790,15 @@ window.__ModuleLoader__.load({
         'meeting.templateDelete': 'Delete template',
         'meeting.templateBuiltin': 'Built-in reports',
         'meeting.templateBuiltinHint': 'Empty keeps the built-in prompt; write your own and the report follows it',
-        'meeting.templateBuiltinPromptHint': 'Empty keeps the built-in prompt',
         'meeting.templateOwn': 'My templates',
         'meeting.templateOwnHint': 'Your own prompts — each one shows up as its own report type',
         'meeting.templateReset': 'Restore',
+        'meeting.templateResetHint': 'Give the default prompt back',
+        'meeting.templateSave': 'Save',
+        'meeting.templateSaved': 'Saved.',
+        'meeting.templateUnsaved': 'Unsaved changes.',
         'meeting.templatePick': 'Template',
         'meeting.templateBuiltinTag': 'Built-in',
-        'meeting.templateBuiltinLabel': 'Built-in prompt',
-        'meeting.templateOverrideOn': 'The report follows the prompt you wrote.',
-        'meeting.templateOverrideOff': 'Empty keeps the built-in prompt; write your own and the report follows it.',
-        'meeting.templateOwnNote': 'Your own template shows up as its own report type in the report type list.',
         'meeting.reportEmptyOwn': 'Press “Generate report” and the report follows your own prompt',
         'meeting.transcript': 'Transcript',
         'meeting.tabTranscript': 'Transcript',
@@ -17209,7 +17208,8 @@ window.__ModuleLoader__.load({
       outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
       outline-offset: 1px;
     }
-    .cwkb-mic-template-use {
+    .cwkb-mic-template-use,
+    .cwkb-mic-template-save {
       flex: 0 0 auto;
       height: 26px;
       padding: 0 10px;
@@ -17221,11 +17221,20 @@ window.__ModuleLoader__.load({
       font-size: var(--cwkb-fs-meta);
       cursor: pointer;
     }
-    .cwkb-mic-template-use:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
-    .cwkb-mic-template-use[data-kind='primary'] {
+    .cwkb-mic-template-use:hover,
+    .cwkb-mic-template-save:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    .cwkb-mic-template-use[data-kind='primary'],
+    .cwkb-mic-template-save {
       border-color: var(--cwkb-accent);
       background: var(--cwkb-accent);
       color: var(--cwkb-on-accent, #fff);
+    }
+    /* Nothing to save: the button steps back instead of pretending to work. */
+    .cwkb-mic-template-save:disabled {
+      border-color: var(--cwkb-line);
+      background: transparent;
+      color: var(--cwkb-text-3);
+      cursor: not-allowed;
     }
     .cwkb-mic-template-delete {
       flex: 0 0 auto;
@@ -17323,32 +17332,6 @@ window.__ModuleLoader__.load({
       cursor: pointer;
     }
     .cwkb-mic-template-reset:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
-    /* The service's own prompt, shown as it is: the reader copies it into the
-       box below, so it has to read like text and not like a label. */
-    .cwkb-mic-template-builtin {
-      display: flex;
-      flex-direction: column;
-      gap: var(--cwkb-s-1);
-      padding: var(--cwkb-s-2);
-      border: 1px dashed var(--cwkb-line);
-      border-radius: var(--cwkb-r-control);
-      background: var(--cwkb-inset);
-    }
-    .cwkb-mic-template-builtin-label {
-      color: var(--cwkb-text-3);
-      font-size: var(--cwkb-fs-meta);
-    }
-    .cwkb-mic-template-builtin-text {
-      margin: 0;
-      max-height: 220px;
-      overflow: auto;
-      color: var(--cwkb-text-2);
-      font-family: var(--cwkb-font-mono);
-      font-size: var(--cwkb-fs-meta);
-      line-height: var(--cwkb-lh-ui);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
     /* The line under the editor that says what the box does. */
     .cwkb-mic-template-note {
       margin: 0;
@@ -18297,6 +18280,10 @@ window.__ModuleLoader__.load({
       const [builtinPrompts, setBuiltinPrompts] = useState({})
       // Which template the template tab is editing.
       const [editingId, setEditingId] = useState('meeting')
+      // What the editor holds: the reader's changes wait for the save button,
+      // so a half-written prompt is never the prompt a report is written with.
+      const [editPrompt, setEditPrompt] = useState('')
+      const [editName, setEditName] = useState('')
       const [activeTab, setActiveTab] = useState('transcript')
       const [position, setPosition] = useState(null)
       const buttonRef = useRef(null)
@@ -18532,8 +18519,18 @@ window.__ModuleLoader__.load({
     
       /** Add an empty template and start editing it. */
       const addTemplate = () => {
-        const id = `tpl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
-        saveTemplates([...templates, { id, name: tx('meeting.templateNew', '新模板'), prompt: '' }])
+        const id = `tpl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,  8)}`
+        // Every new template gets a name of its own, so a reader who writes
+        // several of them can tell them apart in the list.
+        const taken = templates.map(template => template.name)
+        const base = tx('meeting.templateNew', '新模板')
+        let name = base
+        let index = 2
+        while (taken.includes(name)) {
+          name = `${base} ${index}`
+          index += 1
+        }
+        saveTemplates([...templates, { id, name, prompt: '' }])
         setEditingId(id)
       }
     
@@ -18604,6 +18601,45 @@ window.__ModuleLoader__.load({
       const builtinText = editingKind ? String(builtinPrompts?.[editingKind.id] ?? '') : ''
       const ownText = editingKind ? String(overrides?.[editingKind.id] ?? '') : ''
       const hasOverride = ownText.trim() !== ''
+      // The prompt the template holds right now: the reader's rewrite of a
+      // built-in kind, or the service's own prompt while there is none.
+      const savedPrompt = editingKind
+        ? (hasOverride ? ownText : builtinText)
+        : (editingOwn ? editingOwn.prompt : '')
+      const savedName = editingOwn ? editingOwn.name : ''
+      const draftChanged = editPrompt !== savedPrompt || editName !== savedName
+    
+      /**
+       * Put the editor back on the template that is selected.
+       *
+       * The editor shows the prompt in force, so the reader edits the text the
+       * report will really use instead of writing a new one beside it.
+       */
+      useEffect(() => {
+        setEditPrompt(savedPrompt)
+        setEditName(savedName)
+        // The drafts follow the selected template and the saved values; they
+        // are written by the editor itself.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [editingId, savedPrompt, savedName])
+    
+      /**
+       * Write the editor's changes.
+       *
+       * A built-in kind that ends up with the service's own prompt again keeps
+       * no rewrite at all: the default is the default.
+       */
+      const saveEditor = () => {
+        if (editingKind) {
+          if (editPrompt.trim() === builtinText.trim())
+            clearOverride(editingKind.id)
+          else
+            updateOverride(editingKind.id, editPrompt)
+          return
+        }
+        if (editingOwn)
+          updateTemplate(editingOwn.id, { name: editName, prompt: editPrompt })
+      }
     
       useEffect(() => {
         if (typeof window === 'undefined')
@@ -18992,12 +19028,17 @@ window.__ModuleLoader__.load({
                     empty: tx('meeting.templateNone', '还没有自己的模板'),
                   },
                 }),
+                h('span', { className: 'cwkb-panel-spacer' }),
+                h('button', {
+                  type: 'button',
+                  className: 'cwkb-mic-btn-text',
+                  onClick: addTemplate,
+                }, tx('meeting.templateAdd', '新建模板')),
               ),
               h('div', { className: 'cwkb-mic-pane-body cwkb-mic-templates' },
                 editingKind
-                  // A built-in kind: the service's own prompt is shown as it is,
-                  // so the reader has something to copy, and the box below
-                  // holds the reader's own version of it.
+                  // A built-in kind: the box holds the prompt in force — the
+                  // service's own one, or the reader's rewrite of it.
                   ? h('div', { className: 'cwkb-mic-template-card' },
                     h('div', { className: 'cwkb-mic-template-head' },
                       h('span', { className: 'cwkb-mic-template-kind' },
@@ -19008,27 +19049,29 @@ window.__ModuleLoader__.load({
                         ? h('button', {
                           type: 'button',
                           className: 'cwkb-mic-template-reset',
+                          title: tx('meeting.templateResetHint', '还原本次的默认提示词'),
                           onClick: () => clearOverride(editingKind.id),
                         }, tx('meeting.templateReset', '还原'))
                         : null,
-                    ),
-                    h('div', { className: 'cwkb-mic-template-builtin' },
-                      h('span', { className: 'cwkb-mic-template-builtin-label' },
-                        tx('meeting.templateBuiltinLabel', '内置提示词')),
-                      h('pre', { className: 'cwkb-mic-template-builtin-text' }, builtinText),
+                      h('span', { className: 'cwkb-panel-spacer' }),
+                      h('button', {
+                        type: 'button',
+                        className: 'cwkb-mic-template-save',
+                        disabled: !draftChanged,
+                        onClick: saveEditor,
+                      }, tx('meeting.templateSave', '保存')),
                     ),
                     h('textarea', {
                       className: 'cwkb-mic-template-prompt',
-                      value: ownText,
-                      rows: 5,
-                      placeholder: tx('meeting.templateBuiltinPromptHint', '留空则使用上面的内置提示词'),
+                      value: editPrompt,
+                      rows: 8,
                       'aria-label': tx('meeting.templatePrompt', '提示词'),
-                      onChange: event => updateOverride(editingKind.id, event.target.value),
+                      onChange: event => setEditPrompt(event.target.value),
                     }),
                     h('p', { className: 'cwkb-mic-template-note' },
-                      hasOverride
-                        ? tx('meeting.templateOverrideOn', '这份报告将按你写的提示词来写。')
-                        : tx('meeting.templateOverrideOff', '留空即用内置提示词；写上自己的提示词就按你的来。')),
+                      draftChanged
+                        ? tx('meeting.templateUnsaved', '有未保存的修改。')
+                        : tx('meeting.templateSaved', '已保存。')),
                   )
                   // The reader's own template: a name and a prompt.
                   : editingOwn
@@ -19037,9 +19080,9 @@ window.__ModuleLoader__.load({
                         h('input', {
                           className: 'cwkb-mic-template-name',
                           type: 'text',
-                          value: editingOwn.name,
+                          value: editName,
                           'aria-label': tx('meeting.templateName', '模板名称'),
-                          onChange: event => updateTemplate(editingOwn.id, { name: event.target.value }),
+                          onChange: event => setEditName(event.target.value),
                         }),
                         h('button', {
                           type: 'button',
@@ -19048,27 +19091,29 @@ window.__ModuleLoader__.load({
                           'aria-label': tx('meeting.templateDelete', '删除模板'),
                           onClick: () => removeTemplate(editingOwn.id),
                         }, '✕'),
+                        h('span', { className: 'cwkb-panel-spacer' }),
+                        h('button', {
+                          type: 'button',
+                          className: 'cwkb-mic-template-use',
+                          'data-kind': 'primary',
+                          disabled: !draftChanged,
+                          onClick: saveEditor,
+                        }, tx('meeting.templateSave', '保存')),
                       ),
                       h('textarea', {
                         className: 'cwkb-mic-template-prompt',
-                        value: editingOwn.prompt,
-                        rows: 6,
-                        placeholder: tx('meeting.templatePromptHint', '例如：把这次讨论整理成客户拜访纪要，只保留需求、报价和下一步。'),
+                        value: editPrompt,
+                        rows: 8,
                         'aria-label': tx('meeting.templatePrompt', '提示词'),
-                        onChange: event => updateTemplate(editingOwn.id, { prompt: event.target.value }),
+                        onChange: event => setEditPrompt(event.target.value),
                       }),
                       h('p', { className: 'cwkb-mic-template-note' },
-                        tx('meeting.templateOwnNote', '自己的模板会作为一种独立的报告类型出现在报告类型下拉里。')),
+                        draftChanged
+                          ? tx('meeting.templateUnsaved', '有未保存的修改。')
+                          : tx('meeting.templateSaved', '已保存。')),
                     )
                     : h('span', { 'data-empty': 'true' },
                       tx('meeting.templateEmpty', '还没有自己的报告模板。写一段提示词，报告就会按它来写。')),
-              ),
-              h('div', { className: 'cwkb-mic-actions' },
-                h('button', {
-                  type: 'button',
-                  className: 'cwkb-mic-btn-text',
-                  onClick: addTemplate,
-                }, tx('meeting.templateAdd', '新建模板')),
               ),
             )
           : h('div', { className: 'cwkb-mic-pane' },
