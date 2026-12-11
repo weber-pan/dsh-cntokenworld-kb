@@ -15,6 +15,7 @@ const MAX_JSON_BODY_BYTES = 64 * 1024;
  */
 const MAX_UPLOAD_BYTES = 52 * 1024 * 1024;
 import { clearSessionScope, getSessionScope, setSessionScope } from "./scope.js";
+import { listReportTemplates, setReportTemplates } from "./report-templates.js";
 import { buildKbSettingsPatch, changedKbSettingKeys, readKbSettingsDraft } from "./kb-settings.js";
 import { parseFaqImport } from "./faq.js";
 function parseAuthority(authority) {
@@ -1782,14 +1783,30 @@ export function makeBridgeRoutes(getClient, connection) {
             }
         },
         /**
+         * The reader's own report templates.
+         *
+         * Without a body the handler lists them; with one it stores the
+         * whole set. The list replaces the old one, so the panel sends the
+         * set it holds and the store ends up with exactly that.
+         */
+        async reportTemplates(request) {
+            if (request?.templates === undefined)
+                return { ok: true, value: { templates: listReportTemplates() } };
+            try {
+                return { ok: true, value: { templates: setReportTemplates(request.templates) } };
+            }
+            catch (error) {
+                return failure(error);
+            }
+        },
+        /**
          * Read the settings of one knowledge base.
          *
          * The panel opens with this and shows what the service holds, so the
          * values it edits are the values the service has rather than a copy
          * the browser made up.
          */
-        async knowledgeBaseSettings(request) {
-            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
+        async knowledgeBaseSettings(request) {            const knowledgeBaseId = typeof request?.knowledgeBaseId === 'string' ? request.knowledgeBaseId.trim() : '';
             if (knowledgeBaseId === '')
                 return { ok: false, error: 'knowledgeBaseId is required' };
             try {
@@ -2245,6 +2262,18 @@ export function makeBridgeRoutes(getClient, connection) {
         jsonRoute('faq-search', handlers.faqSearch),
         jsonRoute('knowledge-base-create', handlers.knowledgeBaseCreate),
         jsonRoute('knowledge-base-update', handlers.knowledgeBaseUpdate),
+        {
+            // The reader's own report templates. An empty body lists them;
+            // a body with `templates` stores the whole set.
+            kind: 'exact',
+            path: `${BRIDGE_PREFIX}/report-templates`,
+            handler: async (req, res) => {
+                if (!guard(req, res))
+                    return;
+                const body = await readJsonBody(req);
+                writeJson(res, 200, await handlers.reportTemplates(body ?? {}));
+            },
+        },
         jsonRoute('knowledge-base-settings', handlers.knowledgeBaseSettings),
         jsonRoute('knowledge-base-settings-save', handlers.knowledgeBaseSettingsSave),
         jsonRoute('vector-stores', handlers.vectorStores),

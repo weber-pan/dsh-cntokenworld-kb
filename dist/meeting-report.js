@@ -19,12 +19,36 @@ export const REPORT_SYSTEM_PROMPT = [
 ].join('\n');
 
 /**
+ * The prompt a reader's own template replaces.
+ *
+ * A template is the reader's own instruction to the model: it replaces
+ * the built-in prompt entirely, so the report comes out in the shape the
+ * reader asked for. The ground rules stay either way — no invented
+ * facts, keep the original wording — because a report that invents a
+ * deadline is worse than no report.
+ */
+export const REPORT_TEMPLATE_GROUND_RULES = [
+    'Do not invent facts that are not in the transcript. Keep the original wording for names, numbers and deadlines.',
+].join('\n');
+
+/**
+ * Build the system prompt for one report.
+ * @param {string} [template] - the reader's own prompt, when there is one.
+ * @returns {string} the system prompt.
+ */
+export function buildReportPrompt(template) {
+    const own = typeof template === 'string' ? template.trim() : '';
+    if (own === '')
+        return REPORT_SYSTEM_PROMPT;
+    return `${own}\n\n${REPORT_TEMPLATE_GROUND_RULES}`;
+}
+
+/**
  * Read the model selected for one session, with a global fallback.
  * @param {object} ctx - the Cordis context.
  * @param {string} sessionId - the session the recording belongs to.
  * @returns {{provider: string, model: string, reasoningEffort?: string}|undefined} the route.
- */
-export function resolveReportRoute(ctx, sessionId) {
+ */export function resolveReportRoute(ctx, sessionId) {
     let sessionRoute;
     try {
         const session = typeof sessionId === 'string' && sessionId !== ''
@@ -71,6 +95,7 @@ export function resolveReportRoute(ctx, sessionId) {
  * @param {string} request.transcript - the finished transcript.
  * @param {string} [request.title] - the meeting title.
  * @param {string} [request.sessionId] - the session used to pick the model.
+ * @param {string} [request.template] - the reader's own prompt, replacing the built-in one.
  * @param {AbortSignal} [request.signal] - cancellation.
  * @returns {Promise<{report: string, provider: string, model: string}>} the result.
  */
@@ -93,7 +118,7 @@ export async function generateMeetingReport(ctx, request) {
         provider: route.provider,
         model: route.model,
         ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
-        system: REPORT_SYSTEM_PROMPT,
+        system: buildReportPrompt(request?.template),
         messages: [{ role: 'user', content: [{ type: 'text', text: input }] }],
         maxTokens: 2048,
         ...request?.signal === undefined ? {} : { signal: request.signal },

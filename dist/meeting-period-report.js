@@ -10,7 +10,7 @@
  * running session's selection first, the global default as the fallback.
  */
 
-import { resolveReportRoute } from './meeting-report.js';
+import { resolveReportRoute, buildReportPrompt } from './meeting-report.js';
 
 /**
  * The prompts, one per period. Both ask for the same section set, because the
@@ -39,6 +39,23 @@ const PERIOD_PROMPTS = {
 
 /** The periods the recorder offers. */
 export const PERIOD_KINDS = ['weekly', 'monthly'];
+
+/**
+ * Build the system prompt for one period report.
+ *
+ * A reader's own template replaces the built-in one, and the ground
+ * rules stay either way: a roll-up that invents a deadline is worse
+ * than no roll-up.
+ * @param {string} kind - `weekly` or `monthly`.
+ * @param {string} [template] - the reader's own prompt.
+ * @returns {string} the system prompt.
+ */
+export function buildPeriodPrompt(kind, template) {
+    const own = typeof template === 'string' ? template.trim() : '';
+    if (own === '')
+        return PERIOD_PROMPTS[kind];
+    return `${own}\n\nDo not invent facts that are not in the meetings. Keep the original wording for names, numbers and deadlines.`;
+}
 
 /** The largest input the model is handed: a month of meetings is a lot. */
 const MAX_INPUT_CHARS = 60_000;
@@ -98,6 +115,7 @@ export function renderPeriodInput(meetings, kind) {
  * @param {number} request.from - the range start, epoch milliseconds.
  * @param {number} request.to - the range end, epoch milliseconds.
  * @param {Array<object>} request.sessions - the hub's session snapshots.
+ * @param {string} [request.template] - the reader's own prompt, replacing the built-in one.
  * @param {string} [request.sessionId] - the session used to pick the model.
  * @param {AbortSignal} [request.signal] - cancellation.
  * @returns {Promise<{report: string, provider: string, model: string}>} the result.
@@ -123,7 +141,7 @@ export async function generatePeriodReport(ctx, request) {
         provider: route.provider,
         model: route.model,
         ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
-        system: PERIOD_PROMPTS[kind],
+        system: buildPeriodPrompt(kind, request?.template),
         messages: [{ role: 'user', content: [{ type: 'text', text: input }] }],
         maxTokens: 2048,
         ...request?.signal === undefined ? {} : { signal: request.signal },

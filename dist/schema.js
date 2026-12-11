@@ -84,6 +84,16 @@ export const Config = z.object({
     asrMeetingHotwords: z.string().default('').volatile(),
     /** Language hint sent to the meeting service. */
     asrMeetingLanguage: z.string().default('zh').volatile(),
+    /**
+     * The reader's own report templates, as a JSON array.
+     *
+     * Each entry is `{"id": string, "name": string, "prompt": string}`. The
+     * prompt replaces the built-in report prompt, so a template is the
+     * reader's own instruction to the model. The field is a JSON string
+     * because the settings service stores plain values; the bridge reads
+     * and writes it for the panel.
+     */
+    reportTemplates: z.string().default('').volatile(),
     /** Per-tool switches. The object itself stays fixed; each switch is volatile on its own. */
     tools: z.object({
         listKnowledgeBases: z.boolean().default(true).volatile(),

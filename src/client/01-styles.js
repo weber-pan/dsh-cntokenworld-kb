@@ -176,82 +176,145 @@ const PANEL_CSS = `
   padding: var(--cwkb-s-2) var(--cwkb-s-3);
   border: 1px solid var(--cwkb-hairline);
   border-radius: var(--cwkb-r-control);
-  background: none;
+  background: var(--cwkb-surface);
   color: var(--cwkb-text);
   font-size: var(--cwkb-fs-ui);
+  font-weight: var(--cwkb-fw-medium);
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+    border-color var(--cwkb-dur-fast) var(--cwkb-ease);
 }
-.cwkb-wiki-index-entry:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+.cwkb-wiki-index-entry:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); }
 .cwkb-wiki-index-entry.active {
-  border-color: var(--cwkb-accent);
-  background: var(--cwkb-accent-soft);
-  color: var(--cwkb-accent);
-  font-weight: var(--cwkb-fw-medium);
+  border-color: var(--cwkb-accent-line);
+  background: var(--cwkb-accent-wash);
+  color: var(--cwkb-accent-ink);
+  font-weight: var(--cwkb-fw-semibold);
 }
-.cwkb-wiki-index-icon { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+.cwkb-wiki-index-icon { display: flex; flex: none; color: var(--cwkb-text-3); }
 .cwkb-wiki-index-entry.active .cwkb-wiki-index-icon { color: var(--cwkb-accent); }
+/* The two modes of the wiki browser: 知识 and 摘要. They are two views of the
+   same base, so they are a segmented control rather than two buttons — the
+   group reads as one object with a position. The position is the mark: a
+   filled amber bar under the current mode, never a filled amber block, which
+   would weigh as much as the content it labels. */
 .cwkb-wiki-mode-tabs {
   display: flex;
-  gap: 4px;
-  margin: var(--cwkb-s-2) var(--cwkb-s-3) 0;
+  gap: var(--cwkb-s-4);
+  margin: var(--cwkb-s-3) var(--cwkb-s-3) 0;
+  border-bottom: 1px solid var(--cwkb-hairline);
 }
 .cwkb-wiki-mode-tab {
-  flex: 1;
-  padding: var(--cwkb-s-1) var(--cwkb-s-2);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: var(--cwkb-s-2) 0 calc(var(--cwkb-s-2) - 2px);
   border: none;
-  border-radius: var(--cwkb-r-control);
   background: none;
   color: var(--cwkb-text-3);
   font-size: var(--cwkb-fs-ui);
-  text-align: center;
-  cursor: pointer;
-}
-.cwkb-wiki-mode-tab:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
-.cwkb-wiki-mode-tab.active {
-  background: var(--cwkb-accent-soft);
-  color: var(--cwkb-accent);
   font-weight: var(--cwkb-fw-medium);
+  letter-spacing: .01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--cwkb-dur-fast) var(--cwkb-ease);
+}
+.cwkb-wiki-mode-tab:hover { color: var(--cwkb-text); }
+.cwkb-wiki-mode-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+  transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease);
+}
+.cwkb-wiki-mode-tab.active { color: var(--cwkb-text); font-weight: var(--cwkb-fw-semibold); }
+.cwkb-wiki-mode-tab.active::after { background: var(--cwkb-accent); }
+/* The count is a figure, so it is set in tabular numerals and never wraps. */
+.cwkb-wiki-mode-tab .cwkb-count { margin-left: 1px; }
+.cwkb-wiki-mode-tab.active .cwkb-count {
+  background: var(--cwkb-accent-wash);
+  color: var(--cwkb-accent-ink);
 }
 .cwkb-wiki-group-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   padding: 9px var(--cwkb-s-3);
-  font-weight: var(--cwkb-fw-semibold);
-  letter-spacing: .01em;
   border: none;
   background: none;
   color: var(--cwkb-text);
   font-size: var(--cwkb-fs-ui);
+  font-weight: var(--cwkb-fw-semibold);
+  letter-spacing: .01em;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease);
 }
-.cwkb-wiki-group-head:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+.cwkb-wiki-group-head:hover { background: var(--cwkb-hover); }
+/* The caret is an icon, not a character: it sits on the same optical line as
+   the title and keeps the group's own size next to it, so a section reads as
+   a row of things rather than a heading. */
 .cwkb-wiki-caret {
+  display: flex;
   flex: none;
-  width: 12px;
   color: var(--cwkb-text-3);
-  font-size: var(--cwkb-fs-tag);
+  transition: color var(--cwkb-dur-fast) var(--cwkb-ease),
+    transform var(--cwkb-dur-fast) var(--cwkb-ease);
 }
+.cwkb-wiki-group-head:hover .cwkb-wiki-caret { color: var(--cwkb-text-2); }
 .cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; font-variant-numeric: tabular-nums; }
 .cwkb-wiki-group-item { padding-left: 30px; }
 /* The wiki tab's extras over the shared list/detail panes: the search box
    under the type tabs, the group chips of the unselected detail, and the
    article header of the selected page. */
-.cwkb-wiki-search { padding: var(--cwkb-s-2) var(--cwkb-s-3) 0; }
+/* The search box of the wiki list. The magnifier is part of the field, not a
+   button beside it: it says what the field does before anything is typed, and
+   it gives the eye a target the moment the list opens. */
+.cwkb-wiki-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: var(--cwkb-s-2) var(--cwkb-s-3) 0;
+}
+.cwkb-wiki-search-icon {
+  position: absolute;
+  left: calc(var(--cwkb-s-3) + 8px);
+  display: flex;
+  color: var(--cwkb-text-4);
+  pointer-events: none;
+  transition: color var(--cwkb-dur-fast) var(--cwkb-ease);
+}
 .cwkb-wiki-search input {
   width: 100%;
   box-sizing: border-box;
-  padding: 6px 10px;
-  border: 1px solid var(--cwkb-hairline);
+  height: 30px;
+  padding: 0 10px 0 30px;
+  border: 1px solid var(--cwkb-line);
   border-radius: var(--cwkb-r-control);
-  background: var(--cwkb-well);
+  background: var(--cwkb-field);
   color: var(--cwkb-text);
   font-size: var(--cwkb-fs-ui);
+  transition: border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+    box-shadow var(--cwkb-dur-fast) var(--cwkb-ease);
 }
-.cwkb-wiki-search input:focus { outline: 1px solid var(--cwkb-accent); border-color: var(--cwkb-accent); }
+.cwkb-wiki-search input::placeholder { color: var(--cwkb-text-4); }
+.cwkb-wiki-search input:hover { border-color: var(--cwkb-line-strong); }
+.cwkb-wiki-search input:focus {
+  outline: none;
+  border-color: var(--cwkb-accent);
+  box-shadow: 0 0 0 3px var(--cwkb-accent-wash);
+}
+.cwkb-wiki-search:focus-within .cwkb-wiki-search-icon { color: var(--cwkb-accent-ink); }
 .cwkb-wiki-empty-detail { padding: var(--cwkb-s-5) var(--cwkb-s-6); overflow: auto; }
 .cwkb-wiki-empty-detail > p:first-child { margin-top: 0; color: var(--cwkb-text-3); }
 .cwkb-wiki-groups { display: flex; flex-direction: column; gap: var(--cwkb-s-4); margin-top: var(--cwkb-s-3); }
@@ -299,14 +362,22 @@ const PANEL_CSS = `
 }
 .cwkb-wiki-article-updated { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
 .cwkb-wiki-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 2px 8px;
+  border: 1px dashed color-mix(in srgb, var(--cwkb-type-color, var(--cwkb-accent)) 42%, transparent);
   border-radius: var(--cwkb-r-tag);
-  background: var(--cwkb-accent-soft);
-  color: var(--cwkb-accent);
+  background: color-mix(in srgb, var(--cwkb-type-color, var(--cwkb-accent)) 11%, transparent);
+  color: var(--cwkb-type-color, var(--cwkb-accent));
+  font-family: var(--cwkb-font-mono);
   font-size: var(--cwkb-fs-tag);
   font-weight: var(--cwkb-fw-semibold);
-  letter-spacing: .06em;
+  letter-spacing: .04em;
+  line-height: 1.55;
+  white-space: nowrap;
 }
+.cwkb-wiki-type-badge .cwkb-icon { flex: none; opacity: .9; }
 /* The tools row: the filter toggle on the left, the arrangement controls on the
    right. It is its own row so the primary action never shares a line with six
    controls in a 300–420 px column. */
@@ -363,7 +434,7 @@ const PANEL_CSS = `
 .cwkb-detail-scroll:hover::-webkit-scrollbar-thumb,
 .cwkb-modal-body:hover::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-hover-l1, var(--cwkb-line-strong)); background-clip: padding-box; }
 
-.cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; background: var(--cwkb-well); }
+.cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; background: var(--cwkb-well); }
 .cwkb-detail-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--cwkb-s-5) var(--cwkb-s-6) var(--cwkb-s-8); }
 /* Icon, title, actions on one line: the actions stay at the right edge and the
    title takes whatever is left, however long it is. */
@@ -446,7 +517,10 @@ const PANEL_CSS = `
   border-radius: var(--cwkb-r-card);
   background: var(--cwkb-surface);
   cursor: pointer;
-  transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+  transition: border-color var(--cwkb-dur) var(--cwkb-ease),
+    background-color var(--cwkb-dur) var(--cwkb-ease),
+    transform var(--cwkb-dur) var(--cwkb-ease),
+    box-shadow var(--cwkb-dur) var(--cwkb-ease);
 }
 /* The card's own button carries the head and the description. The facts below
  * it belong to the card, not to the button, so a click on them still opens the
@@ -475,10 +549,22 @@ const PANEL_CSS = `
   flex: none;
   width: 34px;
   height: 34px;
-  border: 1px solid var(--cwkb-hairline);
+  border: 1px solid color-mix(in srgb, var(--cwkb-base-hue, var(--cwkb-text-3)) 28%, transparent);
   border-radius: var(--cwkb-r-card);
-  background: var(--cwkb-inset);
-  color: var(--cwkb-text-2);
+  background: color-mix(in srgb, var(--cwkb-base-hue, var(--cwkb-text-3)) 9%, transparent);
+  color: var(--cwkb-base-hue, var(--cwkb-text-2));
+  transition: border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+    background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+    color var(--cwkb-dur-fast) var(--cwkb-ease);
+}
+/* The two kinds of knowledge base are told apart by the colour of the tile:
+   a pile of documents is blue, a pile of answers is magenta. The tile is the
+   one mark on the card that is big enough to be seen from across the grid. */
+.cwkb-kb-icon-tile[data-base="document"] { --cwkb-base-hue: var(--cwkb-base-doc); }
+.cwkb-kb-icon-tile[data-base="faq"] { --cwkb-base-hue: var(--cwkb-base-faq); }
+.cwkb-kb-card:hover .cwkb-kb-icon-tile {
+  border-color: color-mix(in srgb, var(--cwkb-base-hue, var(--cwkb-text-3)) 48%, transparent);
+  background: color-mix(in srgb, var(--cwkb-base-hue, var(--cwkb-text-3)) 14%, transparent);
 }
 .cwkb-kb-icon { display: flex; color: inherit; }
 .cwkb-kb-name {
@@ -535,6 +621,9 @@ const PANEL_CSS = `
  * character per line, which is what happens when the badges ask for the row. */
 .cwkb-kb-count { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; color: var(--cwkb-text-2); font-weight: var(--cwkb-fw-medium); }
 .cwkb-kb-ops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.cwkb-modal-body .cwkb-kb-ops { margin-top: var(--cwkb-s-3); }
+.cwkb-kb-ops-del-group { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.cwkb-kb-ops-del-group .cwkb-inline-confirm { position: static; inset: auto; max-width: 460px; }
 .cwkb-kb-card > .cwkb-row-more { position: absolute; top: 14px; right: 12px; }
 /* The two small buttons of a card sit in one corner: the settings of the
    knowledge base, and the operations that manage it. */
@@ -690,8 +779,8 @@ const PANEL_CSS = `
 .cwkb-row > .cwkb-badge { flex: none; }
 .cwkb-check {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin: 0;
   border-radius: var(--cwkb-r-tag);
   accent-color: var(--cwkb-accent);
@@ -1011,11 +1100,13 @@ const PANEL_CSS = `
 /* ------------------------------------------------------------------ *
  * 6. Graph
  * ------------------------------------------------------------------ */
-.cwkb-graph-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.cwkb-graph-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 /* The toolbar and the legend are siblings of the canvas rather than children of
    it, so they stay in normal flow: as overlays they anchored to the panel and
    landed on top of the header. */
-.cwkb-graph-canvas { display: block; flex: 1 1 auto; width: 100%; min-height: 0; cursor: grab; }
+/* The canvas is taken out of the flow: a canvas that keeps its own height
+   grows the pane that holds it, and the graph then hangs below the fold. */
+.cwkb-graph-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; }
 .cwkb-graph-canvas:active { cursor: grabbing; }
 .cwkb-graph-toolbar {
   display: flex;
@@ -1027,6 +1118,24 @@ const PANEL_CSS = `
   border-bottom: 1px solid var(--cwkb-hairline);
 }
 .cwkb-graph-toolbar .cwkb-row-meta { margin-left: auto; }
+/* The counts of the canvas: two figures and their units, set in tabular
+   numerals so the numbers do not dance while the graph is being explored. */
+.cwkb-graph-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--cwkb-hairline);
+  border-radius: var(--cwkb-r-pill);
+  background: var(--cwkb-inset);
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.cwkb-graph-counts .cwkb-graph-count-num { color: var(--cwkb-text); font-weight: var(--cwkb-fw-semibold); }
+.cwkb-graph-count-sep { color: var(--cwkb-text-4); }
 /* The legend floats over the canvas in the top-right corner, like the official
    wiki browser: the page types are filters, not just a colour key. */
 .cwkb-graph-overlay { position: absolute; top: 10px; right: 10px; z-index: 6; }
@@ -1035,30 +1144,54 @@ const PANEL_CSS = `
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding: 6px 10px;
+  padding: 7px 11px;
   border: 1px solid var(--cwkb-hairline);
   border-radius: var(--cwkb-r-control);
-  background: var(--dsw-alias-bg-l2, var(--cwkb-raised));
+  background: color-mix(in srgb, var(--cwkb-raised) 92%, transparent);
   color: var(--cwkb-text-2);
   font-size: var(--cwkb-fs-meta);
   max-width: 320px;
+  box-shadow: var(--cwkb-shadow-card);
 }
+/* The legend is a key: each row is a swatch and its name, and the swatch is
+   the type's own colour so the key is the same key as the canvas. A row that
+   is switched off loses its ink but keeps its place, so the key does not
+   jump when one type is hidden. */
 .cwkb-graph-legend-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 4px;
+  padding: 2px 5px;
   border: none;
   border-radius: var(--cwkb-r-control);
   background: none;
   color: inherit;
   font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  line-height: 1.3;
   cursor: pointer;
+  transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+    opacity var(--cwkb-dur-fast) var(--cwkb-ease);
 }
-.cwkb-graph-legend-row:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
-.cwkb-graph-legend-row[aria-pressed='false'] { opacity: .45; }
-.cwkb-graph-legend .cwkb-row-meta { margin-left: auto; }
+.cwkb-graph-legend-row:hover { background: var(--cwkb-hover); }
+.cwkb-graph-legend-row[aria-pressed='false'] { opacity: .42; }
+.cwkb-graph-legend-row[aria-pressed='false'] .cwkb-graph-dot { opacity: .55; }
+/* The hint is a sentence about the canvas, so it stands on its own line under
+   the key instead of being one more item in the key. */
+.cwkb-graph-hint {
+  display: block;
+  flex: 1 0 100%;
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid var(--cwkb-hairline);
+  color: var(--cwkb-text-4);
+  font-size: var(--cwkb-fs-tag);
+  line-height: 1.45;
+}
 .cwkb-graph-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+/* The key row carries the type's own glyph as well as its colour, so the
+   canvas and the key are read the same way twice. */
+.cwkb-graph-legend-icon { flex: none; color: var(--cwkb-text-3); }
 .cwkb-graph-mode {
   width: auto;
   min-width: 96px;
@@ -1196,21 +1329,63 @@ const PANEL_CSS = `
   transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
 }
 .cwkb-hit:hover { border-left-color: var(--cwkb-accent); background: var(--cwkb-accent-soft); }
-/* The chunk number is the anchor of a passage inside its document. */
+/* The chunk number is the anchor of a passage inside its document: it is an
+   address, so it is set in the mono face with a hash in front of it. */
 .cwkb-hit-chunk {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 3px;
   color: var(--cwkb-text-3);
-  font-size: var(--cwkb-fs-meta);
+  font-family: var(--cwkb-font-mono);
+  font-size: var(--cwkb-fs-tag);
   font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
 }
-/* How a passage was found and how well it matched: two quiet words on the
-   right. A badge on every passage was a column of blue boxes, which said
-   "vector" eight times and nothing else. */
-.cwkb-hit-meta { display: inline-flex; align-items: baseline; gap: 8px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
-.cwkb-hit-meta > [data-tone="warning"] { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+.cwkb-hit-chunk .cwkb-icon { color: var(--cwkb-text-4); }
+/* How a passage was found: a small mark with a name. Keyword matching is a
+   hard hit and is warmer; the vector match is the ordinary one and is cool.
+   Both are marks, not banners, so a column of eight passages does not turn
+   into a column of eight coloured boxes. */
+.cwkb-hit-match {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--cwkb-r-tag);
+  font-size: var(--cwkb-fs-tag);
+  font-weight: var(--cwkb-fw-medium);
+  line-height: 16px;
+}
+.cwkb-hit-match[data-tone="warning"] {
+  border: 1px solid color-mix(in srgb, var(--cwkb-degree-warning) 30%, transparent);
+  background: color-mix(in srgb, var(--cwkb-degree-warning) 8%, transparent);
+  color: var(--cwkb-degree-warning);
+}
+.cwkb-hit-match[data-tone="info"] {
+  border: 1px solid color-mix(in srgb, var(--cwkb-degree-info) 26%, transparent);
+  background: color-mix(in srgb, var(--cwkb-degree-info) 7%, transparent);
+  color: var(--cwkb-degree-info);
+}
+/* The score is a measurement, so the figure leads and the label follows it,
+   set apart by a hair so the number is not read as part of the word. */
+.cwkb-hit-meta { display: inline-flex; align-items: center; gap: 8px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
 .cwkb-hit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-width: 0; }
 .cwkb-hit-title { overflow: hidden; color: var(--cwkb-text); font-size: var(--cwkb-fs-title); font-weight: var(--cwkb-fw-medium); text-overflow: ellipsis; white-space: nowrap; }
-.cwkb-hit-score { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+.cwkb-hit-score {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--cwkb-text-4);
+  font-size: var(--cwkb-fs-tag);
+}
+.cwkb-hit-score-num {
+  color: var(--cwkb-text-2);
+  font-family: var(--cwkb-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--cwkb-fw-semibold);
+}
 .cwkb-hit-content {
   display: -webkit-box;
   -webkit-box-orient: vertical;

@@ -24,6 +24,9 @@ function apply(ctx) {
   installFaqStyles()
   installScopeStyles()
   installMeetingStyles()
+  // The refinement sheet corrects the sheets above, so it has to be injected
+  // after all of them: a correction that arrives earlier is one that loses.
+  installRefineStyles()
   setHostContext(ctx)
   ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-cntokenworld-kb: dictionary')
   const bound = ctx.locale.bind(NS)

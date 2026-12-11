@@ -17,6 +17,7 @@
 const MEETING_CSS = `
 .cwkb-mic { position: relative; display: inline-flex; align-items: center; }
 .cwkb-mic-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -102,8 +103,136 @@ const MEETING_CSS = `
 
 /* Title + knowledge base row. */
 .cwkb-mic-row { display: flex; align-items: center; gap: var(--cwkb-s-2); width: 100%; min-width: 0; }
-/* The period-report toolbar: a labelled select row above the report body. */
+/* The report-type toolbar: one row of choices above the report body.
+   The label says what the row is; the buttons say what the report
+   covers. */
 .cwkb-mic-period { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cwkb-s-2); padding-bottom: var(--cwkb-s-2); border-bottom: 1px solid var(--cwkb-hairline); }
+.cwkb-mic-period-label {
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  font-weight: var(--cwkb-fw-medium);
+}
+/* The type buttons read as one segmented control: the chosen one is
+   filled, the others stay quiet. */
+.cwkb-mic-type-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text-2);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  cursor: pointer;
+  transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-mic-type-btn:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+.cwkb-mic-type-btn:focus-visible {
+  border-color: var(--cwkb-accent);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+  outline-offset: 1px;
+}
+.cwkb-mic-type-btn[data-active='true'] {
+  border-color: var(--cwkb-accent);
+  background: var(--cwkb-accent-soft);
+  color: var(--cwkb-accent);
+  font-weight: var(--cwkb-fw-medium);
+}
+/* The report type as a dropdown: the list grows with the reader's own
+   templates, so the choice cannot stay a row of buttons. It reuses the
+   knowledge-base picker's look and opens upward, like it does. */
+.cwkb-mic-type { position: relative; display: inline-flex; min-width: 0; }
+/* The template list: one card per template, each with a name, a prompt
+   and the two things a reader does with it — use it, drop it. */
+.cwkb-mic-templates { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+.cwkb-mic-template-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+.cwkb-mic-template-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cwkb-s-2);
+  padding: var(--cwkb-s-3);
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-card);
+  background: var(--cwkb-inset);
+}
+.cwkb-mic-template-card[data-selected='true'] {
+  border-color: var(--cwkb-accent);
+  background: var(--cwkb-accent-soft);
+}
+.cwkb-mic-template-head { display: flex; align-items: center; gap: var(--cwkb-s-2); }
+.cwkb-mic-template-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: var(--cwkb-field);
+  color: var(--cwkb-text);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+}
+.cwkb-mic-template-name:focus-visible {
+  border-color: var(--cwkb-accent);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+  outline-offset: 1px;
+}
+.cwkb-mic-template-use {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text-2);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  cursor: pointer;
+}
+.cwkb-mic-template-use:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+.cwkb-mic-template-use[data-kind='primary'] {
+  border-color: var(--cwkb-accent);
+  background: var(--cwkb-accent);
+  color: var(--cwkb-on-accent, #fff);
+}
+.cwkb-mic-template-delete {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text-3);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  line-height: 1;
+  cursor: pointer;
+}
+.cwkb-mic-template-delete:hover {
+  border-color: var(--cwkb-danger, var(--cwkb-text-3));
+  color: var(--cwkb-danger, var(--cwkb-text-3));
+}
+.cwkb-mic-template-prompt {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  padding: var(--cwkb-s-2);
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: var(--cwkb-field);
+  color: var(--cwkb-text);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  line-height: var(--cwkb-lh-ui);
+  resize: vertical;
+}
+.cwkb-mic-template-prompt:focus-visible {
+  border-color: var(--cwkb-accent);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+  outline-offset: 1px;
+}
 .cwkb-mic-input,
 .cwkb-mic-select {
   box-sizing: border-box;
@@ -303,6 +432,163 @@ const MEETING_CSS = `
 .cwkb-md-pre code { font-family: var(--cwkb-font-mono); font-size: var(--cwkb-fs-meta); }
 .cwkb-md a { color: var(--dsw-alias-link, var(--cwkb-accent)); text-decoration: none; }
 .cwkb-md a:hover { text-decoration: underline; }
+
+/* The veil under the bubble: a click anywhere outside the bubble
+   closes it, the way a lightbox does, instead of forcing the reader
+   back through the header button. */
+.cwkb-meeting-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 2499;
+}
+
+/* The recording button turns into a pill while the mic is live: the
+   dot alone said "recording" but not "for how long", so the elapsed
+   time rides on the button itself. The pill grows out of the button
+   rather than pushing the rest of the composer row, so nothing in
+   the dock shifts while the meeting runs. */
+.cwkb-mic-btn[data-recording='true'] {
+  width: auto;
+  min-width: 26px;
+  padding: 0 9px;
+  gap: 6px;
+  border-radius: 13px;
+}
+.cwkb-mic-time {
+  font-family: var(--cwkb-font-mono);
+  font-size: var(--cwkb-fs-meta);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* The equalizer: three bars breathing while the mic is live. One
+   animated element on the button, nothing else on the page moves. */
+.cwkb-mic-bars {
+  display: inline-flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 12px;
+}
+.cwkb-mic-bar {
+  width: 2.5px;
+  height: 4px;
+  border-radius: 1px;
+  background: currentColor;
+  animation: cwkb-mic-bar 900ms ease-in-out infinite;
+}
+.cwkb-mic-bar:nth-child(2) { animation-delay: 150ms; }
+.cwkb-mic-bar:nth-child(3) { animation-delay: 300ms; }
+@keyframes cwkb-mic-bar {
+  0%, 100% { height: 4px; }
+  50% { height: 12px; }
+}
+
+/* The knowledge base picker in the report row: a labelled select
+   sitting right of the save button, so the save target is chosen
+   in the same breath as the save. */
+.cwkb-mic-kb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--cwkb-s-2);
+  color: var(--cwkb-text-muted);
+  font-size: var(--cwkb-fs-ui);
+  white-space: nowrap;
+}
+
+/* The picker is a button, not a native select: the native dropdown
+   opens downward and the bubble scrolls, so the list would be cut
+   off. This one opens upward, out of the bubble's reach. */
+.cwkb-mic-kb-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  max-width: 200px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-control);
+  background: var(--cwkb-field);
+  color: var(--cwkb-text);
+  font: inherit;
+  font-size: var(--cwkb-fs-meta);
+  cursor: pointer;
+  transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-mic-kb-trigger:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-hover); }
+.cwkb-mic-kb-trigger:focus-visible {
+  border-color: var(--cwkb-accent);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+  outline-offset: 1px;
+}
+.cwkb-mic-kb-trigger[data-open='true'] { border-color: var(--cwkb-accent); }
+.cwkb-mic-kb-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cwkb-mic-kb-caret {
+  flex: 0 0 auto;
+  color: var(--cwkb-text-3);
+  transition: transform var(--cwkb-dur) var(--cwkb-ease);
+}
+.cwkb-mic-kb-trigger[data-open='true'] .cwkb-mic-kb-caret { transform: rotate(180deg); }
+
+/* The list: anchored above the trigger, so it never hides under the
+   bubble's bottom edge. */
+.cwkb-mic-kb-menu {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  min-width: 100%;
+  max-height: 220px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--cwkb-line);
+  border-radius: var(--cwkb-r-card);
+  background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
+  -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+  backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+  box-shadow: var(--cwkb-shadow-menu);
+  animation: cwkb-pop 120ms var(--cwkb-ease);
+}
+.cwkb-mic-kb-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cwkb-r-control);
+  background: transparent;
+  color: var(--cwkb-text);
+  font: inherit;
+  font-size: var(--cwkb-fs-ui);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 100ms var(--cwkb-ease);
+}
+.cwkb-mic-kb-menu-item:hover { background: var(--cwkb-hover); }
+.cwkb-mic-kb-menu-item[aria-selected='true'] {
+  background: var(--cwkb-accent-soft);
+  color: var(--cwkb-accent);
+  font-weight: var(--cwkb-fw-medium);
+}
+.cwkb-mic-kb-menu-empty {
+  padding: 8px;
+  color: var(--cwkb-text-3);
+  font-size: var(--cwkb-fs-meta);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cwkb-mic-bars,
+  .cwkb-mic-bar { animation: none; }
+  .cwkb-mic-bar { height: 8px; }
+}
 `
 /** Inject the meeting styles once, tagged for the plugin's own teardown. */
 function installMeetingStyles() {
@@ -533,6 +819,251 @@ function forgetLive() {
 }
 
 /**
+ * The key the reader's report templates are kept under.
+ *
+ * The templates are the reader's own words, so they stay in the reader's
+ * browser: no host round trip, and they survive a reload of the panel.
+ */
+const TEMPLATE_STORAGE_KEY = 'dsh-cntokenworld-kb:report-templates'
+
+/**
+ * Read the stored templates.
+ *
+ * A browser that refuses the storage (private mode) simply has none:
+ * the panel then keeps them for the run only.
+ * @returns {Array<{id: string, name: string, prompt: string}>} the templates.
+ */
+function readStoredTemplates() {
+    try {
+        if (typeof localStorage === 'undefined')
+            return []
+        const raw = localStorage.getItem(TEMPLATE_STORAGE_KEY)
+        if (typeof raw !== 'string' || raw === '')
+            return []
+        const parsed = JSON.parse(raw)
+        if (!Array.isArray(parsed))
+            return []
+        return parsed
+            .filter(entry => entry && typeof entry.id === 'string' && entry.id !== '')
+            .map(entry => ({
+                id: entry.id,
+                name: typeof entry.name === 'string' ? entry.name : '',
+                prompt: typeof entry.prompt === 'string' ? entry.prompt : '',
+            }))
+    }
+    catch {
+        return []
+    }
+}
+
+/**
+ * Store the templates.
+ * @param {Array<object>} list - the templates to keep.
+ * @returns {void}
+ */
+function writeStoredTemplates(list) {
+    try {
+        if (typeof localStorage === 'undefined')
+            return
+        localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(list))
+    }
+    catch {
+        // A browser that refuses the storage keeps the templates in memory.
+    }
+}
+
+/**
+ * The report type picker.
+ *
+ * A dropdown, not a row of buttons: the list grows with the reader's own
+ * templates, and a row would push the report body off the bubble. It
+ * opens upward, like the knowledge base picker, because the bubble sits
+ * at the bottom of the screen.
+ * @param {object} props - the picker's props.
+ * @returns {object} the rendered picker.
+ */
+function ReportTypePicker(props) {
+    const { reportType, templates, onChange, labels } = props
+    const [open, setOpen] = useState(false)
+    const rootRef = useRef(null)
+
+    useEffect(() => {
+        if (!open)
+            return undefined
+        const close = event => {
+            if (rootRef.current && !rootRef.current.contains(event.target))
+                setOpen(false)
+        }
+        const onKey = event => {
+            if (event.key === 'Escape')
+                setOpen(false)
+        }
+        document.addEventListener('mousedown', close)
+        document.addEventListener('keydown', onKey)
+        return () => {
+            document.removeEventListener('mousedown', close)
+            document.removeEventListener('keydown', onKey)
+        }
+    }, [open])
+
+    // The three built-in kinds, then the reader's own templates.
+    const kinds = [
+        { id: 'meeting', name: labels.meeting },
+        { id: 'weekly', name: labels.weekly },
+        { id: 'monthly', name: labels.monthly },
+    ]
+    const current = kinds.find(kind => kind.id === reportType)
+        ?? templates.find(template => template.id === reportType)
+    const currentName = current ? current.name : labels.meeting
+
+    return h('div', { className: 'cwkb-mic-type', ref: rootRef },
+        h('button', {
+            type: 'button',
+            className: 'cwkb-mic-kb-trigger',
+            'data-open': open ? 'true' : 'false',
+            'aria-haspopup': 'listbox',
+            'aria-expanded': open ? 'true' : 'false',
+            'aria-label': labels.meeting,
+            onClick: () => setOpen(current => !current),
+        },
+            h('span', { className: 'cwkb-mic-kb-value' }, currentName),
+            h('svg', {
+                className: 'cwkb-mic-kb-caret',
+                width: 10,
+                height: 10,
+                viewBox: '0 0 16 16',
+                fill: 'none',
+                'aria-hidden': true,
+            },
+                h('path', {
+                    d: 'M4 6.5 8 10.5 12 6.5',
+                    stroke: 'currentColor',
+                    strokeWidth: '1.4',
+                    strokeLinecap: 'round',
+                    strokeLinejoin: 'round',
+                }),
+            ),
+        ),
+        open
+            ? h('div', { className: 'cwkb-mic-kb-menu', role: 'listbox' },
+                kinds.map(kind => h('button', {
+                    key: kind.id,
+                    type: 'button',
+                    role: 'option',
+                    className: 'cwkb-mic-kb-menu-item',
+                    'aria-selected': kind.id === reportType ? 'true' : 'false',
+                    onClick: () => {
+                        onChange(kind.id)
+                        setOpen(false)
+                    },
+                }, kind.name)),
+                templates.length === 0
+                    ? h('div', { className: 'cwkb-mic-kb-menu-empty' }, labels.empty)
+                    : null,
+                templates.map(template => h('button', {
+                    key: template.id,
+                    type: 'button',
+                    role: 'option',
+                    className: 'cwkb-mic-kb-menu-item',
+                    'aria-selected': template.id === reportType ? 'true' : 'false',
+                    onClick: () => {
+                        onChange(template.id)
+                        setOpen(false)
+                    },
+                }, template.name)),
+            )
+            : null,
+    )
+}
+
+/**
+ * The knowledge base picker.
+ *
+ * It is a button with its own list, not a native select: the native
+ * dropdown opens downward, and the meeting bubble sits at the bottom
+ * of the screen and scrolls, so the list would open into the clip.
+ * This list opens upward instead, out of the bubble's reach.
+ * @param {object} props - the picker's props.
+ * @returns {object} the rendered picker.
+ */
+function KnowledgeBasePicker(props) {
+  const { bases, value, onChange, label } = props
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef(null)
+
+  // A click anywhere else closes the list; a click inside keeps it open.
+  useEffect(() => {
+    if (!open)
+      return undefined
+    const close = event => {
+      if (rootRef.current && !rootRef.current.contains(event.target))
+        setOpen(false)
+    }
+    const onKey = event => {
+      if (event.key === 'Escape')
+        setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const current = bases.find(base => base.id === value)
+  const currentName = current ? (current.name || current.id) : ''
+
+  return h('div', { className: 'cwkb-mic-kb', ref: rootRef },
+    h('span', null, label),
+    h('button', {
+      type: 'button',
+      className: 'cwkb-mic-kb-trigger',
+      'data-open': open ? 'true' : 'false',
+      'aria-haspopup': 'listbox',
+      'aria-expanded': open ? 'true' : 'false',
+      'aria-label': label,
+      onClick: () => setOpen(current => !current),
+    },
+      h('span', { className: 'cwkb-mic-kb-value' }, currentName === '' ? label : currentName),
+      h('svg', {
+        className: 'cwkb-mic-kb-caret',
+        width: 10,
+        height: 10,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        'aria-hidden': true,
+      },
+        h('path', {
+          d: 'M4 6.5 8 10.5 12 6.5',
+          stroke: 'currentColor',
+          strokeWidth: '1.4',
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }),
+      ),
+    ),
+    open
+      ? h('div', { className: 'cwkb-mic-kb-menu', role: 'listbox' },
+          bases.length === 0
+            ? h('div', { className: 'cwkb-mic-kb-menu-empty' }, props.emptyText)
+            : bases.map(base => h('button', {
+                key: base.id,
+                type: 'button',
+                role: 'option',
+                className: 'cwkb-mic-kb-menu-item',
+                'aria-selected': base.id === value ? 'true' : 'false',
+                onClick: () => {
+                  onChange(base.id)
+                  setOpen(false)
+                },
+              }, base.name || base.id)),
+        )
+      : null,
+  )
+}
+
+/**
  * The microphone button under the composer.
  *
  * Clicking the button only opens the panel; recording starts when the user
@@ -564,9 +1095,15 @@ function MeetingDock(props) {
   const [stack, setStack] = useState('')
   const [report, setReport] = useState('')
   const [reporting, setReporting] = useState(false)
-  // The period report: weekly or monthly, off until the user picks one.
-  const [period, setPeriod] = useState('')
+  // The report type: this meeting, or the roll-up of the week or the
+  // month, or one of the reader's own templates. One choice, one button —
+  // the type decides what the report covers, the button always says
+  // "generate report".
+  const [reportType, setReportType] = useState('meeting')
   const [perioding, setPerioding] = useState(false)
+  // The reader's own report templates: their own prompt to the model.
+  const [templates, setTemplates] = useState([])
+  const [templateBusy, setTemplateBusy] = useState(false)
   const [activeTab, setActiveTab] = useState('transcript')
   const [position, setPosition] = useState(null)
   const buttonRef = useRef(null)
@@ -611,9 +1148,12 @@ function MeetingDock(props) {
       .then(value => {
         const current = value?.session
         if (!current) {
+          // The host restarted under an open recording: say so instead of
+          // dropping back to idle as if the user had stopped it.
           forgetLive()
           setState('idle')
           setSessionId('')
+          setError(tx('meeting.hostGone', '录音服务已重启或会话已失效，录音已中断'))
           return
         }
         setOnline(current.online ?? '')
@@ -642,13 +1182,24 @@ function MeetingDock(props) {
       bridgeRead('meeting-state', { sessionId })
         .then(value => {
           const current = value?.session
-          if (!current)
+          if (!current) {
+            // The session vanished between frames: the host restarted (an
+            // app update kills the in-memory session) or disposed it. The
+            // microphone must stop here — recording into a session nobody
+            // reads is a recording that silently loses everything it
+            // records after this point.
+            abandonRecording(tx('meeting.hostGone', '录音服务已重启或会话已失效，录音已中断'))
             return
+          }
           setOnline(current.online ?? '')
           setText(current.text ?? '')
           setSpeakers(Array.isArray(current.speakers) ? current.speakers : [])
         })
-        .catch(() => { })
+        .catch(() => {
+          // The host is unreachable: same answer as above, so the recorder
+          // stops instead of capturing into the void.
+          abandonRecording(tx('meeting.hostGone', '录音服务已重启或会话已失效，录音已中断'))
+        })
     }
     const timer = setInterval(refresh, 500)
     return () => clearInterval(timer)
@@ -738,6 +1289,75 @@ function MeetingDock(props) {
     return () => { mounted = false }
   }, [panelOpen, bases.length])
 
+  // The reader's own templates. They live in the browser, not in the host:
+  // a prompt the reader is halfway through writing must survive a reload
+  // of the panel, and the report request carries the prompt text itself,
+  // so the host never has to know about a template id.
+  useEffect(() => {
+    if (!panelOpen)
+      return undefined
+    const list = readStoredTemplates()
+    setTemplates(list)
+    // A template that vanished (deleted in another window) must not stay
+    // selected: the report would fall back to the built-in one without the
+    // reader noticing.
+    setReportType(current => list.some(template => template.id === current)
+        ? current
+        : (current === 'meeting' || current === 'weekly' || current === 'monthly' ? current : 'meeting'))
+    return undefined
+  }, [panelOpen])
+
+  /** Write the templates to the browser and keep the panel in step. */
+  const saveTemplates = list => {
+    setTemplates(list)
+    setTemplateBusy(true)
+    writeStoredTemplates(list)
+    setTemplateBusy(false)
+  }
+
+  /** Add an empty template and start editing it. */
+  const addTemplate = () => {
+    const id = `tpl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+    saveTemplates([...templates, { id, name: tx('meeting.templateNew', '新模板'), prompt: '' }])
+  }
+
+  /** Change one field of one template. */
+  const updateTemplate = (id, patch) => {
+    saveTemplates(templates.map(template => (template.id === id ? { ...template, ...patch } : template)))
+  }
+
+  /** Drop one template, and the selection that pointed at it. */
+  const removeTemplate = id => {
+    saveTemplates(templates.filter(template => template.id !== id))
+    setReportType(current => (current === id ? 'meeting' : current))
+  }
+
+  /**
+   * The template id the report route should use.
+   *
+   * The three built-in kinds carry no template: the route writes its own
+   * prompt for them. Only one of the reader's own templates carries an
+   * id, and that id is what the host resolves into the prompt.
+   * @returns {string} the template id, or an empty string.
+   */
+  const templateIdFor = type => (
+    type === 'meeting' || type === 'weekly' || type === 'monthly'
+      ? ''
+      : type)
+
+  /**
+   * The prompt text the report route should write with.
+   *
+   * The prompt travels with the request rather than as an id: the
+   * templates live in the reader's browser, and a prompt the reader just
+   * typed must be honoured on the very next click.
+   * @returns {string} the prompt, or an empty string.
+   */
+  const templatePromptFor = type => {
+    const found = templates.find(template => template.id === type)
+    return found ? found.prompt : ''
+  }
+
   useEffect(() => {
     if (typeof window === 'undefined')
       return undefined
@@ -775,6 +1395,8 @@ function MeetingDock(props) {
 
   /** The explicit start button: opening the panel never turns on the mic. */
   const start = async () => {
+    if (busy || !versionAvailable)
+      return
     setError('')
     setNotice('')
     setStack('')
@@ -817,6 +1439,8 @@ function MeetingDock(props) {
 
   /** Continue a finished meeting: reconnect and keep recording into it. */
   const resume = async () => {
+    if (busy)
+      return
     const id = live.sessionId || sessionId
     if (id === '') {
       setError(tx('meeting.noSession', '录音会话已结束，无法继续录制'))
@@ -859,6 +1483,8 @@ function MeetingDock(props) {
 
   /** Discard the current meeting and start a fresh recording from scratch. */
   const rerecord = async () => {
+    if (busy)
+      return
     forgetLive()
     setSessionId('')
     setText('')
@@ -872,7 +1498,22 @@ function MeetingDock(props) {
     await start()
   }
 
+  /** The session died under a running recording (host restart, dispose):
+   * stop the microphone, drop the session and say so. Without this the
+   * recorder keeps capturing into a session nobody reads. */
+  const abandonRecording = message => {
+    if (live.sessionId === '' && sessionId === '')
+      return
+    live.recorder?.stop()
+    forgetLive()
+    setSessionId('')
+    setState('idle')
+    setError(message)
+  }
+
   const stop = async () => {
+    if (state !== 'recording')
+      return
     const recorder = live.recorder
     live.recorder = null
     recorder?.stop()
@@ -904,6 +1545,8 @@ function MeetingDock(props) {
   }
 
   const generateReport = async () => {
+    if (reporting)
+      return
     const id = live.sessionId || sessionId
     if (id === '') {
       // No session to write a report for: surface it instead of silently
@@ -919,7 +1562,13 @@ function MeetingDock(props) {
     setReport('')
     setReporting(true)
     try {
-      const value = await bridgeRead('meeting-report', { sessionId: id, title, dshSessionId })
+      const value = await bridgeRead('meeting-report', {
+        sessionId: id,
+        title,
+        dshSessionId,
+        template: templatePromptFor(reportType),
+        templateId: templateIdFor(reportType),
+      })
       setReport(value?.report ?? '')
     }
     catch (reportError) {
@@ -933,8 +1582,7 @@ function MeetingDock(props) {
   // never guesses a timezone; Monday 00:00 for a week, the 1st 00:00 for a
   // month, both ending right now.
   const generatePeriodReport = async () => {
-    if (period === '') {
-      setError(tx('meeting.periodPick', '请先选择「本周」或「本月」'))
+    if (perioding) {
       return
     }
     const conversation = buttonRef.current?.closest?.('[data-conversation-session]')
@@ -942,14 +1590,21 @@ function MeetingDock(props) {
     const now = Date.now()
     const day = new Date(now)
     day.setHours(0, 0, 0, 0)
-    const from = period === 'weekly'
+    const from = reportType === 'weekly'
       ? day.getTime() - ((day.getDay() + 6) % 7) * 86_400_000
       : day.getTime() - (day.getDate() - 1) * 86_400_000
     setError('')
     setReport('')
     setPerioding(true)
     try {
-      const value = await bridgeRead('meeting-period-report', { kind: period, from, to: now, dshSessionId })
+      const value = await bridgeRead('meeting-period-report', {
+        kind: reportType,
+        from,
+        to: now,
+        dshSessionId,
+        template: templatePromptFor(reportType),
+        templateId: templateIdFor(reportType),
+      })
       setReport(value?.report ?? '')
     }
     catch (periodError) {
@@ -1017,10 +1672,12 @@ function MeetingDock(props) {
   // plain transcript once they arrive.
   const showSpeakers = version === 'meeting' && speakers.length > 0
 
-  // Two tabs share the pane: the raw transcript and the finished report.
-  // Each tab owns the actions that make sense for it, so the panel reads as a
-  // simple two-step flow: record → read → report → save.
+  // Three tabs share the pane: the raw transcript, the finished report, and
+  // the reader's own report templates. Each tab owns the actions that make
+  // sense for it, so the panel reads as a simple flow: record → read →
+  // report → save.
   const onTranscript = activeTab === 'transcript'
+  const onTemplates = activeTab === 'templates'
   const tabs = h('div', { className: 'cwkb-mic-tabs', role: 'tablist' },
     h('button', {
       type: 'button',
@@ -1036,9 +1693,16 @@ function MeetingDock(props) {
       type: 'button',
       role: 'tab',
       className: 'cwkb-mic-tab',
-      'data-active': onTranscript ? 'false' : 'true',
+      'data-active': activeTab === 'report' ? 'true' : 'false',
       onClick: () => setActiveTab('report'),
     }, tx('meeting.tabReport', '会议报告')),
+    h('button', {
+      type: 'button',
+      role: 'tab',
+      className: 'cwkb-mic-tab',
+      'data-active': onTemplates ? 'true' : 'false',
+      onClick: () => setActiveTab('templates'),
+    }, tx('meeting.tabTemplates', '报告模板')),
   )
 
   const pane = onTranscript
@@ -1062,34 +1726,92 @@ function MeetingDock(props) {
               : h('span', null, text, h('span', { className: 'cwkb-mic-live' }, online)),
         ),
       )
-    : h('div', { className: 'cwkb-mic-pane' },
-        h('div', { className: 'cwkb-mic-period' },
-          h('select', {
-            className: 'cwkb-mic-select',
-            value: period,
-            onChange: event => setPeriod(event.target.value),
-            'aria-label': tx('meeting.periodLabel', '周期报告'),
-          },
-            h('option', { value: '' }, tx('meeting.periodNone', '周期报告')),
-            h('option', { value: 'weekly' }, tx('meeting.periodWeekly', '本周')),
-            h('option', { value: 'monthly' }, tx('meeting.periodMonthly', '本月')),
+    : onTemplates
+      ? h('div', { className: 'cwkb-mic-pane' },
+          h('div', { className: 'cwkb-mic-pane-body cwkb-mic-templates' },
+            templates.length === 0
+              ? h('span', { 'data-empty': 'true' },
+                  tx('meeting.templateEmpty', '还没有自己的报告模板。写一段提示词，报告就会按它来写。'))
+              : h('div', { className: 'cwkb-mic-template-list' },
+                  templates.map(template => h('div', {
+                    key: template.id,
+                    className: 'cwkb-mic-template-card',
+                    'data-selected': reportType === template.id ? 'true' : 'false',
+                  },
+                    h('div', { className: 'cwkb-mic-template-head' },
+                      h('input', {
+                        className: 'cwkb-mic-template-name',
+                        type: 'text',
+                        value: template.name,
+                        'aria-label': tx('meeting.templateName', '模板名称'),
+                        onChange: event => updateTemplate(template.id, { name: event.target.value }),
+                      }),
+                      h('button', {
+                        type: 'button',
+                        className: 'cwkb-mic-template-use',
+                        'data-kind': reportType === template.id ? 'primary' : 'plain',
+                        onClick: () => {
+                          setReportType(template.id)
+                          setActiveTab('report')
+                        },
+                      }, reportType === template.id
+                        ? tx('meeting.templateUsing', '使用中')
+                        : tx('meeting.templateUse', '用它生成')),
+                      h('button', {
+                        type: 'button',
+                        className: 'cwkb-mic-template-delete',
+                        title: tx('meeting.templateDelete', '删除模板'),
+                        'aria-label': tx('meeting.templateDelete', '删除模板'),
+                        onClick: () => removeTemplate(template.id),
+                      }, '✕'),
+                    ),
+                    h('textarea', {
+                      className: 'cwkb-mic-template-prompt',
+                      value: template.prompt,
+                      rows: 4,
+                      placeholder: tx('meeting.templatePromptHint', '例如：把这次讨论整理成客户拜访纪要，只保留需求、报价和下一步。'),
+                      'aria-label': tx('meeting.templatePrompt', '提示词'),
+                      onChange: event => updateTemplate(template.id, { prompt: event.target.value }),
+                    }),
+                  ))),
           ),
-          h('button', {
-            type: 'button',
-            className: 'cwkb-mic-btn-text',
-            'data-kind': 'primary',
-            disabled: period === '' || perioding,
-            onClick: generatePeriodReport,
-          }, perioding
-            ? tx('meeting.periodGenerateBusy', '正在生成周期报告…')
-            : tx('meeting.periodGenerate', '生成周期报告')),
+          h('div', { className: 'cwkb-mic-actions' },
+            h('button', {
+              type: 'button',
+              className: 'cwkb-mic-btn-text',
+              onClick: addTemplate,
+            }, tx('meeting.templateAdd', '新建模板')),
+          ),
+        )
+      : h('div', { className: 'cwkb-mic-pane' },
+        // The type picker: a dropdown, because the list grows with the
+        // reader's own templates. It opens upward, out of the bubble's
+        // reach.
+        h('div', { className: 'cwkb-mic-period' },
+          h('span', { className: 'cwkb-mic-period-label' }, tx('meeting.reportType', '报告类型')),
+          h(ReportTypePicker, {
+            reportType,
+            templates,
+            onChange: setReportType,
+            labels: {
+              meeting: tx('meeting.reportTypeMeeting', '本次会议'),
+              weekly: tx('meeting.reportTypeWeekly', '本周汇总'),
+              monthly: tx('meeting.reportTypeMonthly', '本月汇总'),
+              template: tx('meeting.reportTypeTemplate', '我的模板'),
+              empty: tx('meeting.templateNone', '还没有自己的模板'),
+            },
+          }),
         ),
         h('div', { className: 'cwkb-mic-pane-body' },
           report === ''
             ? h('span', { 'data-empty': 'true' },
-                period === ''
-                  ? tx('meeting.reportEmpty', '录音结束后点「生成会议报告」，报告会显示在这里')
-                  : tx('meeting.periodEmpty', '点「生成周期报告」，把这段周期里的全部录音汇总成一份报告'))
+                templateIdFor(reportType) !== ''
+                  ? tx('meeting.templateEmptyReport', '点「生成报告」，按你选的模板写这份报告')
+                  : reportType === 'meeting'
+                      ? tx('meeting.reportEmpty', '录音结束后点「生成报告」，报告会显示在这里')
+                      : reportType === 'weekly'
+                          ? tx('meeting.weekEmpty', '点「生成报告」，把本周的全部录音汇总成一份报告')
+                          : tx('meeting.monthEmpty', '点「生成报告」，把本月的全部录音汇总成一份报告'))
             : h(MarkdownView, { text: report }),
         ),
       )
@@ -1126,22 +1848,48 @@ function MeetingDock(props) {
         )
 
   const reportActions = h('div', { className: 'cwkb-mic-actions' },
+    // One button for every report kind: the type chosen above says what
+    // the report covers, the button just says "generate report".
     h('button', {
       type: 'button',
       className: 'cwkb-mic-btn-text',
       'data-kind': 'primary',
-      disabled: transcript === '' || reporting,
-      onClick: generateReport,
-    }, reporting ? tx('meeting.reporting', '正在生成会议报告…') : tx('meeting.report', '生成会议报告')),
+      disabled: reporting || perioding || (reportType === 'meeting' && transcript === ''),
+      onClick: reportType === 'meeting' || templateIdFor(reportType) !== ''
+        ? generateReport
+        : generatePeriodReport,
+    }, reporting || perioding
+      ? tx('meeting.reporting', '正在生成报告…')
+      : tx('meeting.report', '生成报告')),
     h('button', {
       type: 'button',
       className: 'cwkb-mic-btn-text',
-      disabled: knowledgeBaseId === '' || transcript === '',
+      // The save lands the report, not the raw transcript: it stays dark
+      // until the report exists, so a click cannot store a meeting the
+      // reader never read.
+      disabled: knowledgeBaseId === '' || report === '',
       onClick: save,
     }, tx('meeting.save', '存入知识库')),
+    // The save target sits right of the save button: choosing the base
+    // and storing the meeting happen in the same breath. The list opens
+    // upward, because the bubble sits at the bottom of the screen.
+    h(KnowledgeBasePicker, {
+      bases,
+      value: knowledgeBaseId,
+      onChange: setKnowledgeBaseId,
+      label: tx('meeting.kbLabel', '知识库：'),
+      emptyText: tx('meeting.noBases', '没有可选知识库'),
+    }),
   )
 
-  const bubble = h('div', { className: 'cwkb-mic-bubble', style: position ? { left: position.left, bottom: position.bottom } : undefined },
+  const bubble = h('div', {
+    className: 'cwkb-mic-bubble',
+    style: position ? { left: position.left, bottom: position.bottom } : undefined,
+    // Clicks inside the bubble stay inside: the veil under it closes the
+    // panel, so the reader can put the mic away by clicking anywhere
+    // outside instead of hunting for the header button.
+    onClick: event => event.stopPropagation(),
+  },
     h('div', { className: 'cwkb-mic-head' },
       h('h3', { className: 'cwkb-mic-title' },
         inSession ? h('span', { className: 'cwkb-mic-live-dot' }) : null,
@@ -1179,7 +1927,11 @@ function MeetingDock(props) {
             title: personalAvailable
               ? tx('meeting.versionPersonalHint', '个人录音：边说边出实时字幕')
               : tx('meeting.versionPersonalUnavailable', '语音识别服务未启用，请先在插件设置里开启'),
-            onClick: () => setVersion('personal'),
+            onClick: () => {
+              if (!personalAvailable)
+                return
+              setVersion('personal')
+            },
           }, tx('meeting.versionPersonal', '个人录音')),
           h('button', {
             type: 'button',
@@ -1190,7 +1942,11 @@ function MeetingDock(props) {
             title: meetingAvailable
               ? tx('meeting.versionMeetingHint', '会议录音：录音结束后统一转写，并区分说话人')
               : tx('meeting.versionUnavailable', '会议识别服务未启用，请先在插件设置里开启'),
-            onClick: () => setVersion('meeting'),
+            onClick: () => {
+              if (!meetingAvailable)
+                return
+              setVersion('meeting')
+            },
           }, tx('meeting.versionMeeting', '会议录音')),
         )
       : null,
@@ -1207,15 +1963,6 @@ function MeetingDock(props) {
         placeholder: tx('meeting.title', '会议标题'),
         onChange: event => setTitle(event.target.value),
       }),
-      h('select', {
-        className: 'cwkb-mic-select',
-        value: knowledgeBaseId,
-        onChange: event => setKnowledgeBaseId(event.target.value),
-      },
-        bases.length === 0
-          ? h('option', { value: '' }, tx('meeting.noBases', '没有可选知识库'))
-          : bases.map(base => h('option', { key: base.id, value: base.id }, base.name || base.id)),
-      ),
     ),
     tabs,
     pane,
@@ -1240,12 +1987,25 @@ function MeetingDock(props) {
         : (statusDetail || tx('meeting.versionUnavailable', '语音识别服务未启用，请先在插件设置里开启')),
       'aria-label': tx('meeting.hint', '会议录音：录音后文字实时转写，可存入知识库'),
       onClick: () => {
+        if (!anyVersionAvailable)
+          return
         placeBubble()
         setPanelOpen(current => !current)
       },
     }, recording
-      ? h('span', { className: 'cwkb-mic-dot' })
-      : h('svg', {
+      ? [
+          h('span', { className: 'cwkb-mic-bars', 'aria-hidden': true },
+            h('span', { className: 'cwkb-mic-bar' }),
+            h('span', { className: 'cwkb-mic-bar' }),
+            h('span', { className: 'cwkb-mic-bar' }),
+          ),
+          // The elapsed time rides the button itself: the reader checks
+          // how long the meeting ran without opening the panel.
+          h('span', { className: 'cwkb-mic-time' }, clock),
+        ]
+      : busy && !recording
+        ? h('span', { className: 'cwkb-mic-dot' })
+        : h('svg', {
         width: 13,
         height: 13,
         viewBox: '0 0 16 16',
@@ -1266,7 +2026,13 @@ function MeetingDock(props) {
       )),
     panelOpen && typeof document !== 'undefined'
       ? (typeof ReactDOM !== 'undefined' && ReactDOM !== null && typeof ReactDOM.createPortal === 'function'
-        ? ReactDOM.createPortal(bubble, document.body)
+        ? ReactDOM.createPortal(
+            h('div', {
+              className: 'cwkb-meeting-veil',
+              onClick: () => setPanelOpen(false),
+            }, bubble),
+            document.body,
+          )
         : bubble)
       : null,
   )

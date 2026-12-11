@@ -69,6 +69,18 @@ function wikiSeverityTone(severity) {
 }
 
 /**
+ * 问题的严重程度标签：服务端给的是英文枚举，界面上说的是人话。
+ * @param {function} t - 翻译函数。
+ * @param {string} severity - 服务端给出的严重程度。
+ * @returns {string} 标签上的文字。
+ */
+function wikiSeverityLabel(t, severity) {
+  const key = `wiki.severity.${String(severity ?? '').toLowerCase()}`
+  const label = t(key)
+  return label === key ? String(severity ?? 'info') : label
+}
+
+/**
  * 新建或编辑一个 Wiki 页面：标题、slug、正文、类型与状态。
  *
  * 编辑时把页面的版本号一起送回服务端，服务端拿它做乐观锁：别人先改了
@@ -93,6 +105,8 @@ function WikiEditorDialog(props) {
    * 保存当前页面：新建走创建，编辑走更新并带上版本号做乐观锁。
    */
   const save = () => {
+    if (saving)
+      return
     const name = slug.trim()
     if (!editing && !/^[a-z0-9-]+$/.test(name)) {
       const message = t('wiki.slugHint')
@@ -137,7 +151,7 @@ function WikiEditorDialog(props) {
       h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('wiki.cancel')),
       h('button', {
         type: 'button',
-        className: 'cwkb-panel-button',
+        className: 'cwkb-panel-button cwkb-panel-button-primary',
         disabled: saving,
         onClick: save,
       }, t('wiki.save')),
@@ -263,6 +277,8 @@ function WikiHistoryDialog(props) {
    * @param {number} version - 要恢复的版本号。
    */
   const revert = (version) => {
+    if (busy)
+      return
     setBusy(true)
     setError('')
     bridgeRead('wiki-revert', { knowledgeBaseId: base.id, slug, version })
@@ -359,6 +375,8 @@ function WikiLintPanel(props) {
    * 自动修复能修的问题，然后重新巡检一次。
    */
   const autoFix = () => {
+    if (fixing || loading)
+      return
     setFixing(true)
     setError('')
     bridgeRead('wiki-autofix', { knowledgeBaseId: base.id })
@@ -422,7 +440,7 @@ function WikiLintPanel(props) {
   h('div', { className: 'cwkb-hit-list' },
     issues.map((issue, index) => h('div', { key: `issue-${index}`, className: 'cwkb-hit' },
       h('div', { className: 'cwkb-hit-head' },
-        h('span', { className: 'cwkb-badge', 'data-tone': wikiSeverityTone(issue.severity) }, String(issue.severity ?? 'info')),
+        h('span', { className: 'cwkb-badge cwkb-severity-badge', 'data-tone': wikiSeverityTone(issue.severity) }, wikiSeverityLabel(t, issue.severity)),
         h('span', { className: 'cwkb-hit-title' }, String(issue.type ?? '')),
         h('span', { className: 'cwkb-panel-spacer' }),
         issue.page_slug || issue.pageSlug ? h('span', { className: 'cwkb-hit-score' }, String(issue.page_slug ?? issue.pageSlug)) : null,
@@ -448,6 +466,8 @@ function WikiDeleteDialog(props) {
    * 确认删除这个页面。
    */
   const remove = () => {
+    if (busy)
+      return
     setBusy(true)
     setError('')
     bridgeRead('wiki-page-delete', { knowledgeBaseId: base.id, slug: page.slug })

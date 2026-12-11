@@ -203,8 +203,15 @@ function ChunkList(props) {
         type: 'button',
         className: 'cwkb-panel-button cwkb-panel-button-ghost',
         disabled: loading,
-        onClick: () => setReload(current => current + 1),
-      }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
+        // The ring says the work is running; the dimmed button only says it
+        // cannot be pressed again.
+        'aria-busy': loading ? 'true' : undefined,
+        onClick: () => {
+          if (loading)
+            return
+          setReload(current => current + 1)
+        },
+      }, h(Icon, { name: 'refresh', size: 'md' }), t('header.refresh')),
     ),
     error ? h(Notice, { kind: 'error' }, error) : null,
     loading && list.length === 0 ? h('p', { className: 'cwkb-hint' }, t('common.loading')) : null,
@@ -223,15 +230,15 @@ function ChunkList(props) {
         onClick: () => onOpen?.(chunk),
       },
       h('div', { className: 'cwkb-chunk-card-head' },
-        h('span', { className: 'cwkb-badge', 'data-tone': 'info' }, `#${chunk.index + 1}`),
-        h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, chunkTypeLabel(t, chunk.type)),
+        h('span', { className: 'cwkb-badge cwkb-chunk-index', 'data-tone': 'info' }, `#${chunk.index + 1}`),
+        h('span', { className: 'cwkb-badge cwkb-chunk-type', 'data-tone': 'muted' }, chunkTypeLabel(t, chunk.type)),
         h('span', { className: 'cwkb-panel-spacer' }),
         chunk.isEnabled ? null : h('span', { className: 'cwkb-badge', 'data-tone': 'warning' }, t('chunk.disabled')),
-        h('span', { className: 'cwkb-hit-score', title: t('chunk.revision', { revision: chunk.revision }) },
+        h('span', { className: 'cwkb-hit-score cwkb-chunk-revision', title: t('chunk.revision', { revision: chunk.revision }) },
           Number(chunk.revision) > 0 ? `r${chunk.revision}` : t('chunk.firstRevision')),
       ),
       h('p', { className: 'cwkb-chunk-card-body' }, chunkPreview(chunk.content)),
-      h('span', { className: 'cwkb-hit-score' }, `${String(chunk.content ?? '').length} ${t('chunk.chars')}`),
+      h('span', { className: 'cwkb-hit-score cwkb-chunk-count' }, `${String(chunk.content ?? '').length} ${t('chunk.chars')}`),
       )),
     ),
     pages > 1
@@ -247,7 +254,7 @@ function ChunkList(props) {
           type: 'button',
           className: 'cwkb-panel-button',
           disabled: page >= pages,
-          onClick: () => setPage(current => current + 1),
+          onClick: () => setPage(current => Math.min(pages, current + 1)),
         }, t('common.next')),
       )
       : null,
@@ -343,7 +350,7 @@ function ChunkWorkspace(props) {
    * refuses the write; the dialog says so instead of losing the edit.
    */
   const save = () => {
-    if (!chunk)
+    if (saving || !chunk)
       return
     setSaving(true)
     setError('')
@@ -392,6 +399,8 @@ function ChunkWorkspace(props) {
    * @param {number} revision - the revision to restore.
    */
   const revert = (revision) => {
+    if (historyBusy)
+      return
     setHistoryBusy(true)
     setError('')
     setNotice('')
@@ -421,7 +430,7 @@ function ChunkWorkspace(props) {
    */
   const saveQuestion = (questionId, text) => {
     const body = String(text ?? '').trim()
-    if (body === '')
+    if (questionBusy || body === '')
       return
     setQuestionBusy(true)
     setError('')
@@ -449,6 +458,8 @@ function ChunkWorkspace(props) {
    * @param {string} questionId - the question to remove.
    */
   const deleteQuestion = (questionId) => {
+    if (questionBusy)
+      return
     setQuestionBusy(true)
     setError('')
     bridgeRead('chunk-question-delete', { chunkId, questionId })
@@ -470,6 +481,8 @@ function ChunkWorkspace(props) {
    * Let the service write a fresh set of questions for the chunk.
    */
   const regenerate = () => {
+    if (questionBusy)
+      return
     setQuestionBusy(true)
     setError('')
     setNotice('')
@@ -493,6 +506,8 @@ function ChunkWorkspace(props) {
    * Delete the chunk itself.
    */
   const remove = () => {
+    if (saving || loading)
+      return
     setSaving(true)
     setError('')
     bridgeRead('chunk-delete', { knowledgeId, chunkId })
@@ -521,10 +536,10 @@ function ChunkWorkspace(props) {
     footer: h('div', { className: 'cwkb-chunk-foot' },
       h('button', {
         type: 'button',
-        className: 'cwkb-panel-button cwkb-panel-button-danger-quiet',
+        className: 'cwkb-panel-button cwkb-panel-button-danger',
         disabled: saving || loading,
         onClick: remove,
-      }, h(Icon, { name: 'trash', size: 14 }), t('chunk.delete')),
+      }, h(Icon, { name: 'trash', size: 'sm' }), t('chunk.delete')),
       h('span', { className: 'cwkb-panel-spacer' }),
       h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.close')),
     ),
@@ -536,14 +551,14 @@ function ChunkWorkspace(props) {
       className: 'cwkb-tab',
       'aria-selected': tab === 'content' ? 'true' : 'false',
       onClick: () => setTab('content'),
-    }, h(Icon, { name: 'fileText', size: 14 }), t('chunk.tab.content')),
+    }, h(Icon, { name: 'fileText', size: 'sm' }), t('chunk.tab.content')),
     h('button', {
       type: 'button',
       role: 'tab',
       className: 'cwkb-tab',
       'aria-selected': tab === 'questions' ? 'true' : 'false',
       onClick: () => setTab('questions'),
-    }, h(Icon, { name: 'quote', size: 14 }), t('chunk.tab.questions'),
+    }, h(Icon, { name: 'quote', size: 'sm' }), t('chunk.tab.questions'),
     questions.length > 0 ? h('span', { className: 'cwkb-count' }, String(questions.length)) : null),
     h('button', {
       type: 'button',
@@ -551,7 +566,7 @@ function ChunkWorkspace(props) {
       className: 'cwkb-tab',
       'aria-selected': tab === 'history' ? 'true' : 'false',
       onClick: openHistory,
-    }, h(Icon, { name: 'gitBranch', size: 14 }), t('chunk.tab.history')),
+    }, h(Icon, { name: 'gitBranch', size: 'sm' }), t('chunk.tab.history')),
   ),
   error ? h(Notice, { kind: 'error' }, error) : null,
   notice ? h(Notice, { kind: 'success' }, notice) : null,
@@ -586,7 +601,7 @@ function ChunkWorkspace(props) {
           className: 'cwkb-panel-button cwkb-panel-button-primary',
           disabled: saving,
           onClick: save,
-        }, h(Icon, { name: 'check', size: 14 }), t('chunk.save')),
+        }, h(Icon, { name: 'check', size: 'sm' }), t('chunk.save')),
       ),
     )
     : null,
@@ -617,6 +632,8 @@ function ChunkWorkspace(props) {
                   className: 'cwkb-panel-button',
                   disabled: questionBusy,
                   onClick: () => {
+                    if (questionBusy)
+                      return
                     setEditing(null)
                     setDraft('')
                   },
@@ -630,16 +647,18 @@ function ChunkWorkspace(props) {
                   className: 'cwkb-panel-button cwkb-panel-button-ghost',
                   disabled: questionBusy,
                   onClick: () => {
+                    if (questionBusy)
+                      return
                     setEditing(question.id)
                     setDraft(question.question)
                   },
-                }, h(Icon, { name: 'edit', size: 14 }), t('chunk.questionEdit')),
+                }, h(Icon, { name: 'edit', size: 'sm' }), t('chunk.questionEdit')),
                 h('button', {
                   type: 'button',
-                  className: 'cwkb-panel-button cwkb-panel-button-danger-quiet',
+                  className: 'cwkb-panel-button cwkb-panel-button-danger',
                   disabled: questionBusy,
                   onClick: () => deleteQuestion(question.id),
-                }, h(Icon, { name: 'trash', size: 14 }), t('chunk.questionDelete')),
+                }, h(Icon, { name: 'trash', size: 'sm' }), t('chunk.questionDelete')),
               ),
           )),
         ),
@@ -658,7 +677,7 @@ function ChunkWorkspace(props) {
           className: 'cwkb-panel-button',
           disabled: questionBusy || editing !== null || draft.trim() === '',
           onClick: () => saveQuestion(undefined, draft),
-        }, h(Icon, { name: 'plus', size: 14 }), t('chunk.questionAdd')),
+        }, h(Icon, { name: 'plus', size: 'sm' }), t('chunk.questionAdd')),
       ),
       h('div', { className: 'cwkb-chunk-toolbar' },
         h('button', {
@@ -666,7 +685,7 @@ function ChunkWorkspace(props) {
           className: 'cwkb-panel-button',
           disabled: questionBusy,
           onClick: regenerate,
-        }, h(Icon, { name: 'sparkles', size: 14 }), t('chunk.questionsRegenerate')),
+        }, h(Icon, { name: 'sparkles', size: 'sm' }), t('chunk.questionsRegenerate')),
       ),
     )
     : null,

@@ -134,6 +134,7 @@ const ICON_DATA = {
   star: [["path",{"d":"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"}]],
   bookmark: [["path",{"d":"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"}]],
   pin: [["path",{"d":"M12 17v5"}],["path",{"d":"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"}]],
+  frame: [["path",{"d":"M7 3H5a2 2 0 0 0-2 2v2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}]],
 }
 
 /** The Lucide file each key was vendored from, kept for reference. */
@@ -245,10 +246,23 @@ const ICON_SOURCE = {
   star: "star",
   bookmark: "bookmark",
   pin: "pin",
+  frame: "frame",
 }
 
 /** The box an icon is drawn in when the caller names no size. */
 const ICON_SIZE = 16
+
+/**
+ * The four sizes an icon is allowed to be.
+ *
+ * An icon that is 15 pixels tall next to one that is 16 does not look like a
+ * mistake — it looks like the panel cannot make up its mind, and the eye reads
+ * the pair as two different weights. So the sizes are named rather than
+ * measured: a small icon rides on a label, the medium one is the size of a
+ * button's glyph, the large one heads a panel, and the extra-large one is
+ * only ever an empty state.
+ */
+const ICON_SIZES = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24 }
 
 /**
  * The pen an icon is drawn with. Lucide's own default is 2 px, which is right
@@ -258,9 +272,27 @@ const ICON_SIZE = 16
 const ICON_PEN = 1.75
 
 /**
+ * The pixel box of an icon, from either a name or a number.
+ *
+ * A named size is the way the panel should ask for an icon; a number is still
+ * accepted, because a caller that measures something else — a glyph in a
+ * table cell of its own — has a reason of its own.
+ * @param {string|number} size - the name of a size, or its pixel box.
+ * @returns {number} the box in pixels.
+ */
+function iconSize(size) {
+  if (typeof size === 'number')
+    return size
+  if (typeof size === 'string' && typeof ICON_SIZES[size] === 'number')
+    return ICON_SIZES[size]
+  return ICON_SIZE
+}
+
+/**
  * One glyph of the icon set.
- * @param {object} props - `name` picks the glyph, `size` its box in pixels,
- * `strokeWidth` its pen, `className` the caller's own class.
+ * @param {object} props - `name` picks the glyph, `size` its box (a name such
+ * as `md` or a pixel count), `strokeWidth` its pen, `className` the caller's
+ * own class.
  * @returns {object} the React element of the glyph, or null for a name the set
  * does not have.
  */
@@ -269,7 +301,7 @@ function Icon(props) {
   const parts = ICON_DATA[name]
   if (parts === undefined)
     return null
-  const size = typeof props?.size === 'number' ? props.size : ICON_SIZE
+  const size = iconSize(props?.size)
   const pen = typeof props?.strokeWidth === 'number' ? props.strokeWidth : ICON_PEN
   const className = props?.className === undefined ? 'cwkb-icon' : `cwkb-icon ${props.className}`
   return h('svg', {

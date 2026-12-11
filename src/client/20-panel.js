@@ -54,7 +54,7 @@ const NOTICE_ICONS = {
 function Notice(props) {
   const kind = props?.kind ?? 'info'
   return h('div', { className: 'cwkb-notice', 'data-kind': kind },
-    h(Icon, { name: NOTICE_ICONS[kind] ?? 'info', size: 15, className: 'cwkb-notice-icon' }),
+    h(Icon, { name: NOTICE_ICONS[kind] ?? 'info', size: 'md', className: 'cwkb-notice-icon' }),
     props?.children)
 }
 
@@ -63,7 +63,7 @@ function EmptyGlyph(props) {
   // The empty states speak of a "document"; the icon set calls that glyph
   // "file", so the name is translated here rather than duplicated there.
   const kind = props?.kind ?? 'folder'
-  return h(Icon, { name: kind === 'document' ? 'file' : kind, size: 20 })
+  return h(Icon, { name: kind === 'document' ? 'file' : kind, size: 'lg' })
 }
 
 /**
@@ -75,10 +75,12 @@ function EmptyGlyph(props) {
 function EmptyState(props) {
   const { kind, title, hint, action } = props
   return h('div', { className: 'cwkb-empty' },
-    h('span', { className: 'cwkb-empty-icon' }, h(EmptyGlyph, { kind })),
-    h('span', { className: 'cwkb-empty-title' }, title),
-    hint ? h('span', { className: 'cwkb-empty-hint' }, hint) : null,
-    action ?? null,
+    h('div', { className: 'cwkb-empty-box' },
+      h('span', { className: 'cwkb-empty-icon' }, h(EmptyGlyph, { kind })),
+      h('span', { className: 'cwkb-empty-title' }, title),
+      hint ? h('span', { className: 'cwkb-empty-hint' }, hint) : null,
+      action ?? null,
+    ),
   )
 }
 
@@ -129,9 +131,37 @@ function DocumentSkeletons(props) {
  */
 function PanelModal(props) {
   const { title, onClose, children, footer } = props
+  const dialogRef = useRef(null)
+  // Escape closes the dialog. A dialog that can only be closed with the mouse
+  // is a dialog that keeps a keyboard reader inside it.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape')
+        return
+      event.stopPropagation()
+      onClose?.()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+  // The dialog takes the focus when it opens and gives it back when it closes,
+  // so the tab order starts inside the dialog and returns to the page after.
+  useEffect(() => {
+    const previous = document.activeElement
+    dialogRef.current?.focus()
+    return () => {
+      if (previous && typeof previous.focus === 'function')
+        previous.focus()
+    }
+  }, [])
   return h('div', { className: 'cwkb-modal-mask', onClick: onClose },
     h('div', {
+      ref: dialogRef,
       className: props.className === undefined ? 'cwkb-modal' : `cwkb-modal ${props.className}`,
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-label': title,
+      tabIndex: -1,
       onClick: event => event.stopPropagation(),
     },
       h('div', { className: 'cwkb-modal-head' },
@@ -142,7 +172,7 @@ function PanelModal(props) {
           title: props.t?.('common.close'),
           'aria-label': props.t?.('common.close'),
           onClick: onClose,
-        }, h(Icon, { name: 'close', size: 15 })),
+        }, h(Icon, { name: 'close', size: 'md' })),
       ),
       h('div', { className: 'cwkb-modal-body' }, children),
       footer ? h('div', { className: 'cwkb-modal-foot' }, footer) : null,
@@ -164,8 +194,8 @@ function PanelHeader(props) {
           title: t('kb.back'),
           'aria-label': t('kb.back'),
           onClick: onBack,
-        }, h(Icon, { name: 'chevronLeft', size: 15 }), t('panel.label')),
-        h(Icon, { name: 'chevronRight', size: 14, className: 'cwkb-crumb-sep' }),
+        }, h(Icon, { name: 'chevronLeft', size: 'md' }), t('panel.label')),
+        h(Icon, { name: 'chevronRight', size: 'sm', className: 'cwkb-crumb-sep' }),
         h('select', {
           className: 'cwkb-panel-select cwkb-panel-select-heading',
           value: baseId,
@@ -189,15 +219,16 @@ function PanelHeader(props) {
         type: 'button',
         className: 'cwkb-panel-button cwkb-panel-button-ghost',
         disabled: loading,
+        'aria-busy': loading ? 'true' : undefined,
         onClick: onRefresh,
-      }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
+      }, h(Icon, { name: 'refresh', size: 'md' }), t('header.refresh')),
     ),
   )
 }
 
 /** The folder glyph of a knowledge base card. */
 function FolderIcon(props) {
-  return h(Icon, { name: 'folder', size: props?.size ?? 20 })
+  return h(Icon, { name: props?.name ?? 'folder', size: props?.size ?? 20 })
 }
 
 /** The capability row of one knowledge base: an icon and a word per capability. */
@@ -214,7 +245,7 @@ function CapabilityBadges(props) {
   return order
     .filter(([key]) => capabilities[key] === true)
     .map(([key, label, icon]) => h('span', { key, className: 'cwkb-cap', 'data-key': key, title: t(label) },
-      h(Icon, { name: icon, size: 12 }), t(label)))
+      h(Icon, { name: icon, size: 'xs' }), t(label)))
 }
 
 /**
@@ -235,16 +266,20 @@ function KnowledgeOverview(props) {
   const unready = list.filter(base => (base?.embeddingModelId ?? '') === '').length
   return h('div', { className: 'cwkb-overview' },
     h('div', { className: 'cwkb-stat' },
-      h('span', { className: 'cwkb-stat-label' }, t('kb.overview.bases')),
+      h('span', { className: 'cwkb-stat-icon', 'aria-hidden': true }, h(Icon, { name: 'library', size: 'sm' })),
       h('span', { className: 'cwkb-stat-value' }, String(list.length)),
+      h('span', { className: 'cwkb-stat-label' }, t('kb.overview.bases')),
     ),
     h('div', { className: 'cwkb-stat' },
-      h('span', { className: 'cwkb-stat-label' }, t('kb.overview.documents')),
+      h('span', { className: 'cwkb-stat-icon', 'aria-hidden': true }, h(Icon, { name: 'fileText', size: 'sm' })),
       h('span', { className: 'cwkb-stat-value' }, String(documents)),
+      h('span', { className: 'cwkb-stat-label' }, t('kb.overview.documents')),
     ),
-    h('div', { className: 'cwkb-stat', 'data-tone': unready > 0 ? 'warning' : undefined },
-      h('span', { className: 'cwkb-stat-label' }, unready > 0 ? t('kb.overview.unready') : t('kb.overview.ready')),
+    h('div', { className: 'cwkb-stat', 'data-tone': unready > 0 ? 'warning' : 'success' },
+      h('span', { className: 'cwkb-stat-icon', 'aria-hidden': true },
+        h(Icon, { name: unready > 0 ? 'triangleAlert' : 'circleCheck', size: 'sm' })),
       h('span', { className: 'cwkb-stat-value' }, String(unready > 0 ? unready : list.length - unready)),
+      h('span', { className: 'cwkb-stat-label' }, unready > 0 ? t('kb.overview.unready') : t('kb.overview.ready')),
       // The other two numbers explain themselves. This one does not: a base
       // without an embedding model cannot parse anything, and that is worth a
       // line of its own.
@@ -272,7 +307,7 @@ function KnowledgeBaseGrid(props) {
         type: 'button',
         className: 'cwkb-panel-button cwkb-panel-button-primary',
         onClick: onCreate,
-      }, h(Icon, { name: 'plus', size: 15 }), t('kb.new')),
+      }, h(Icon, { name: 'plus', size: 'md' }), t('kb.new')),
     ),
     list.length === 0
       ? h(EmptyState, {
@@ -296,7 +331,12 @@ function KnowledgeBaseGrid(props) {
             },
           },
             h('div', { className: 'cwkb-kb-card-head' },
-              h('span', { className: 'cwkb-kb-icon-tile' }, h(FolderIcon, { size: 18 })),
+              h('span', {
+                className: 'cwkb-kb-icon-tile',
+                // The tile takes the colour of the kind of base, so the grid
+                // can be read by shape and colour before any name is read.
+                'data-base': String(base?.type ?? '') === 'faq' ? 'faq' : 'document',
+              }, h(FolderIcon, { size: 'lg', name: String(base?.type ?? '') === 'faq' ? 'message' : 'library' })),
               h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
             ),
             // No description, no line: a placeholder costs a line on every
@@ -313,7 +353,7 @@ function KnowledgeBaseGrid(props) {
           // whole card still opens.
           (base.embeddingModelId ?? '') === ''
             ? h('div', { className: 'cwkb-kb-warn' },
-              h(Icon, { name: 'triangleAlert', size: 14 }),
+              h(Icon, { name: 'triangleAlert', size: 'sm' }),
               h('span', null, t('kb.modelMissingShort')),
               onRepair
                 ? h('button', {
@@ -332,6 +372,7 @@ function KnowledgeBaseGrid(props) {
             // A FAQ base keeps one pseudo record, so a document count would
             // read as "1 document" and promise a file that is not there.
             h('span', { className: 'cwkb-kb-count' },
+              h(Icon, { name: String(base?.type ?? '') === 'faq' ? 'message' : 'fileText', size: 'xs' }),
               String(base?.type ?? '') === 'faq' ? t('kb.faqType') : t('kb.documents', { count: base.knowledgeCount ?? 0 })),
             h('span', { className: 'cwkb-panel-spacer' }),
             h('span', { className: 'cwkb-kb-ops' }, h(CapabilityBadges, { base, t })),
@@ -349,7 +390,7 @@ function KnowledgeBaseGrid(props) {
                 event.stopPropagation()
                 onSettings?.(base)
               },
-            }, h(Icon, { name: 'settings', size: 15 })),
+            }, h(Icon, { name: 'settings', size: 'md' })),
             h('button', {
               type: 'button',
               className: 'cwkb-row-more',
@@ -358,7 +399,7 @@ function KnowledgeBaseGrid(props) {
                 event.stopPropagation()
                 onAction?.(base)
               },
-            }, h(Icon, { name: 'more', size: 16 })),
+            }, h(Icon, { name: 'more', size: 'md' })),
           ),
         )),
       ),
@@ -434,7 +475,7 @@ function PanelTabs(props) {
       className: 'cwkb-tab',
       'aria-selected': tab === id ? 'true' : 'false',
       onClick: () => onTab(id),
-    }, h(Icon, { name: icon, size: 15 }), label)),
+    }, h(Icon, { name: icon, size: 'md' }), label)),
   )
 }
 
@@ -451,11 +492,17 @@ function PanelTabs(props) {
 function panelTabsOf(base, t) {
     if (String(base?.type ?? '') === 'faq')
         return [['faq', t('tab.faq'), 'textQuote'], ['faqSearch', t('tab.faqSearch'), 'search']]
+    // A tab the base cannot fill stays out of the row: a wiki tab on a
+    // base with wiki indexing off, a graph tab with no extractor, a gallery
+    // with no image pipeline — each is an empty page the reader has to
+    // discover is empty by opening it.
+    const caps = base?.capabilities ?? {}
+    const images = String(base?.imageProcessingConfig?.model_id ?? '') !== ''
     return [
         ['docs', t('tab.docs'), 'fileText'],
-        ['wiki', t('tab.wiki'), 'book'],
-        ['graph', t('tab.graph'), 'network'],
-        ['gallery', t('tab.gallery'), 'image'],
+        ...(caps.wiki === true ? [['wiki', t('tab.wiki'), 'book']] : []),
+        ...(caps.graph === true ? [['graph', t('tab.graph'), 'network']] : []),
+        ...(images ? [['gallery', t('tab.gallery'), 'image']] : []),
         ['search', t('tab.search'), 'search'],
     ]
 }
@@ -693,22 +740,27 @@ function WikiTab(props) {
           className: 'cwkb-wiki-index-entry' + (selected?.slug === 'index' ? ' active' : ''),
           onClick: () => openPage('index'),
         },
-          h('span', { className: 'cwkb-wiki-index-icon', 'aria-hidden': true }, '\u2630'),
+          h('span', { className: 'cwkb-wiki-index-icon', 'aria-hidden': true }, h(Icon, { name: 'listTree', size: 'sm' })),
           t('wiki.type.index'),
         ),
-        h('div', { className: 'cwkb-wiki-mode-tabs' },
+        h('div', { className: 'cwkb-wiki-mode-tabs', role: 'tablist' },
           h('button', {
             type: 'button',
+            role: 'tab',
             className: 'cwkb-wiki-mode-tab' + (viewMode === 'knowledge' ? ' active' : ''),
+            'aria-selected': viewMode === 'knowledge' ? 'true' : 'false',
             onClick: () => setViewMode('knowledge'),
-          }, `${t('wiki.filter.knowledge')} ${knowledgeItems.length}`),
+          }, t('wiki.filter.knowledge'), h('span', { className: 'cwkb-count' }, String(knowledgeItems.length))),
           h('button', {
             type: 'button',
+            role: 'tab',
             className: 'cwkb-wiki-mode-tab' + (viewMode === 'summary' ? ' active' : ''),
+            'aria-selected': viewMode === 'summary' ? 'true' : 'false',
             onClick: () => setViewMode('summary'),
-          }, `${t('wiki.type.summary')} ${summaryItems.length}`),
+          }, t('wiki.type.summary'), h('span', { className: 'cwkb-count' }, String(summaryItems.length))),
         ),
         h('div', { className: 'cwkb-wiki-search' },
+          h('span', { className: 'cwkb-wiki-search-icon', 'aria-hidden': true }, h(Icon, { name: 'search', size: 'sm' })),
           h('input', {
             type: 'search',
             value: keyword,
@@ -763,7 +815,8 @@ function WikiTab(props) {
                           return next
                         }),
                       },
-                        h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
+                        h('span', { className: 'cwkb-wiki-caret' },
+                          h(Icon, { name: open ? 'chevronDown' : 'chevronRight', size: 'sm' })),
                         h('span', { className: 'cwkb-row-title' }, category),
                         h('span', { className: 'cwkb-row-meta' }, String(items.length)),
                       ),
@@ -788,7 +841,7 @@ function WikiTab(props) {
                 )
               : loading
                 ? h('div', { className: 'cwkb-wiki-detail-loading cwkb-center', role: 'status' },
-                    h(Icon, { name: 'loader', size: 18 }), t('common.loading'))
+                    h(Icon, { name: 'loader', size: 'lg' }), t('common.loading'))
                 : !selected
                   ? h(EmptyState, { kind: 'empty', title: t('wiki.pageEmpty'), text: t('wiki.pageEmptyHint') })
                   : h('article', { className: 'cwkb-wiki-article' },
@@ -798,7 +851,14 @@ function WikiTab(props) {
                           selected.subtitle ? h('p', { className: 'cwkb-wiki-article-subtitle' }, selected.subtitle) : null,
                         ),
                         h('div', { className: 'cwkb-wiki-article-meta' },
-                          h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, selected.type || (selected.slug || '').split('/')[0])),
+                          h('span', {
+                            className: 'cwkb-wiki-type-badge',
+                            // The badge wears the colour of its page type, the
+                            // same colour the type carries in the tree and in
+                            // the graph: one page type, one colour, everywhere.
+                            style: { '--cwkb-type-color': typeColor(selected.type || (selected.slug || '').split('/')[0]) },
+                          }, h(Icon, { name: wikiTypeIcon(selected.type || (selected.slug || '').split('/')[0]), size: 'xs' }),
+                            wikiTypeLabel(t, selected.type || (selected.slug || '').split('/')[0])),
                           h('span', { className: 'cwkb-wiki-article-path' }, selected.path),
                           h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(selected.updatedAt ?? selected.updated_at) })),
                           // The service keeps the index page off the graph
@@ -811,7 +871,7 @@ function WikiTab(props) {
                                 className: 'cwkb-wiki-graph-btn',
                                 title: t('wiki.viewInGraph'),
                                 onClick: () => props.onViewGraph?.(selected.slug),
-                              }, h(Icon, { name: 'waypoints', size: 12 }), t('wiki.viewInGraph'))
+                              }, h(Icon, { name: 'waypoints', size: 'sm' }), t('wiki.viewInGraph'))
                             : null,
                         ),
                       ),
@@ -919,7 +979,8 @@ function createSimulation(nodes, edges, width, height) {
     .force('center', D3_FORCE.forceCenter(width / 2, height / 2))
     .force('x', D3_FORCE.forceX(width / 2).strength(0.035))
     .force('y', D3_FORCE.forceY(height / 2).strength(0.035))
-    .alphaDecay(0.02)
+    .alphaDecay(0.05)
+    .alphaMin(0.015)
     .velocityDecay(0.42)
   return { simulation, simNodes, simLinks }
 }
@@ -1130,9 +1191,23 @@ function drawGraph(canvas, state, view, hover, showArrows, highlight) {
     }
   }
   const maxLinks = simNodes.reduce((max, node) => Math.max(max, Number(node.link_count ?? 0)), 1)
-  context.font = `${11 / view.scale}px system-ui, -apple-system, sans-serif`
+  const labelSize = 11 / view.scale
+  context.font = `${labelSize}px system-ui, -apple-system, sans-serif`
   context.textAlign = 'center'
-  for (const node of simNodes) {
+  context.textBaseline = 'alphabetic'
+  const haloColor = resolveCssColor(canvas, '--cwkb-graph-label-halo', 'rgba(255, 255, 255, .82)')
+  // The labels are drawn in the order of their importance, and a label that
+  // would land on another one is left out. A name under another name is
+  // noise, and the node it belongs to is still a dot the reader can click.
+  const ordered = [...simNodes].sort((left, right) => {
+    const leftCenter = highlight !== null && left.slug === highlight.center ? 1 : 0
+    const rightCenter = highlight !== null && right.slug === highlight.center ? 1 : 0
+    if (leftCenter !== rightCenter)
+      return rightCenter - leftCenter
+    return Number(right.link_count ?? 0) - Number(left.link_count ?? 0)
+  })
+  const placed = []
+  for (const node of ordered) {
     if (node.x === undefined || node.y === undefined)
       continue
     // The official wiki labels every node, so we do too: the degree only
@@ -1141,9 +1216,37 @@ function drawGraph(canvas, state, view, hover, showArrows, highlight) {
     const dimmedLabel = hover !== null
       ? !neighbours.has(node.slug)
       : (highlight !== null && !highlight.nodes.has(node.slug))
-    context.fillStyle = labelColor
+    const isCenter = highlight !== null && node.slug === highlight.center
+    const isHovered = hover !== null && hover.slug === node.slug
+    // Zoomed far out, the names would be a fog; only the page in focus keeps
+    // its name, and the rest of the cloud is read as shapes.
+    if (view.scale < 0.55 && !isCenter && !isHovered)
+      continue
+    const text = node.title ?? node.slug
+    const width = context.measureText(text).width
+    const baseline = node.y + nodeRadius(node) + 12 / view.scale
+    const box = {
+      left: node.x - width / 2,
+      right: node.x + width / 2,
+      top: baseline - labelSize,
+      bottom: baseline + labelSize * 0.32,
+    }
+    const clash = placed.some(other => !(box.right < other.left
+      || box.left > other.right
+      || box.bottom < other.top
+      || box.top > other.bottom))
+    if (clash && !isCenter)
+      continue
+    placed.push(box)
     context.globalAlpha = dimmedLabel ? 0.16 : (ratio < 0.45 ? 0.72 : 1)
-    context.fillText(node.title ?? node.slug, node.x, node.y + nodeRadius(node) + 12 / view.scale)
+    // A halo of the page colour keeps the name readable where it crosses an
+    // edge or a neighbouring node.
+    context.lineJoin = 'round'
+    context.lineWidth = 3 / view.scale
+    context.strokeStyle = haloColor
+    context.strokeText(text, node.x, baseline)
+    context.fillStyle = labelColor
+    context.fillText(text, node.x, baseline)
     context.globalAlpha = 1
   }
   context.restore()
@@ -1157,6 +1260,8 @@ function GraphCanvas(props) {
   highlightRef.current = props.highlight ?? null
   const canvasRef = useRef(null)
   const viewRef = useRef({ scale: 1, x: 0, y: 0 })
+  /** True once the reader pans or zooms by hand: the framing is theirs then. */
+  const userMovedRef = useRef(false)
   const dragRef = useRef(null)
   const stateRef = useRef(null)
   const hoverRef = useRef(null)
@@ -1191,6 +1296,56 @@ function GraphCanvas(props) {
     state.simulation.on('tick', paint)
     state.simulation.alpha(1).restart()
     paint()
+    /** Frame every node inside the viewport, with a margin around the cloud. */
+    const fit = () => {
+      const target = stateRef.current
+      const view = viewRef.current
+      if (!target || !target.simNodes?.length)
+        return
+      // The canvas is measured now, not when the effect ran: the pane may have
+      // been resized since, and a cloud framed for the wrong width either
+      // overflows the page or huddles in the middle of it.
+      const canvas = canvasRef.current
+      const width = canvas?.clientWidth || size.width
+      const height = canvas?.clientHeight || size.height
+      let left = Infinity
+      let top = Infinity
+      let right = -Infinity
+      let bottom = -Infinity
+      for (const node of target.simNodes) {
+        if (node.x === undefined || node.y === undefined)
+          continue
+        left = Math.min(left, node.x)
+        top = Math.min(top, node.y)
+        right = Math.max(right, node.x)
+        bottom = Math.max(bottom, node.y)
+      }
+      if (!isFinite(left))
+        return
+      const spanX = Math.max(1, right - left)
+      const spanY = Math.max(1, bottom - top)
+      const scale = Math.min(4, Math.max(0.2, Math.min((width - 48) / spanX, (height - 48) / spanY)))
+      view.scale = scale
+      view.x = width / 2 - ((left + right) / 2) * scale
+      view.y = height / 2 - ((top + bottom) / 2) * scale
+      drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
+    }
+    // The cloud is framed once it has settled: a graph that arrives in the
+    // middle of a wide canvas, with half the page empty around it, reads as
+    // a picture that lost its way.
+    let settled = false
+    let timer = 0
+    const onSettle = () => {
+      settled = true
+      window.clearTimeout(timer)
+      if (!userMovedRef.current)
+        fit()
+    }
+    state.simulation.on('end', onSettle)
+    timer = window.setTimeout(() => {
+      if (!settled)
+        fit()
+    }, 2400)
     if (apiRef)
       apiRef.current = {
         reheat: () => {
@@ -1199,37 +1354,12 @@ function GraphCanvas(props) {
         stop: () => {
           state.simulation.stop()
         },
-        /** Frame every node inside the viewport, with a margin around the cloud. */
-        fitToView: () => {
-          const target = stateRef.current
-          const view = viewRef.current
-          if (!target || !target.simNodes?.length)
-            return
-          let left = Infinity
-          let top = Infinity
-          let right = -Infinity
-          let bottom = -Infinity
-          for (const node of target.simNodes) {
-            if (node.x === undefined || node.y === undefined)
-              continue
-            left = Math.min(left, node.x)
-            top = Math.min(top, node.y)
-            right = Math.max(right, node.x)
-            bottom = Math.max(bottom, node.y)
-          }
-          if (!isFinite(left))
-            return
-          const width = Math.max(1, right - left)
-          const height = Math.max(1, bottom - top)
-          const scale = Math.min(4, Math.max(0.2, Math.min((size.width - 48) / width, (size.height - 48) / height)))
-          view.scale = scale
-          view.x = size.width / 2 - ((left + right) / 2) * scale
-          view.y = size.height / 2 - ((top + bottom) / 2) * scale
-          drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
-        },
+        fitToView: fit,
       }
     return () => {
+      window.clearTimeout(timer)
       state.simulation.on('tick', null)
+      state.simulation.on('end', null)
       state.simulation.stop()
       stateRef.current = null
       if (apiRef && apiRef.current)
@@ -1323,6 +1453,7 @@ function GraphCanvas(props) {
       'aria-label': t('graph.canvasLabel', { nodes: nodes.length, edges: edges.length }),
       onWheel: (event) => {
         event.preventDefault()
+        userMovedRef.current = true
         const view = viewRef.current
         const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
         const scale = Math.min(4, Math.max(0.2, view.scale * factor))
@@ -1363,6 +1494,7 @@ function GraphCanvas(props) {
           drag.x = event.clientX
           drag.y = event.clientY
           drag.moved = true
+          userMovedRef.current = true
           refresh()
           return
         }
@@ -1585,6 +1717,13 @@ function GraphTab(props) {
             onClick: () => setFocusNode(''),
           }, t('graph.backToOverview'))
         : null,
+      h('button', {
+        type: 'button',
+        className: 'cwkb-panel-button cwkb-panel-button-icon',
+        title: t('graph.fitView'),
+        'aria-label': t('graph.fitView'),
+        onClick: () => simApi.current?.fitToView?.(),
+      }, h(Icon, { name: 'frame', size: 'sm' })),
       h('div', { className: 'cwkb-seg', role: 'group', 'aria-label': t('graph.scope') },
         [
           [0, 'graph.scope.overview'],
@@ -1611,9 +1750,11 @@ function GraphTab(props) {
         }, t(key))),
       ),
       h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
-        `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
-    ),
-    error
+        h('span', null, h('span', { className: 'cwkb-graph-count-num' }, String(shown.length)), ' ', t('graph.nodesUnit')),
+        h('span', { className: 'cwkb-graph-count-sep', 'aria-hidden': true }, '·'),
+        h('span', null, h('span', { className: 'cwkb-graph-count-num' }, String(shownEdges.length)), ' ', t('graph.edgesUnit')),
+      ),
+    ),    error
       ? h(Notice, { kind: 'error' }, error)
       : null,
     notFound
@@ -1645,6 +1786,7 @@ function GraphTab(props) {
               }),
             },
             h('span', { className: 'cwkb-graph-dot', style: { background: typeColor(type) } }),
+            h(Icon, { name: wikiTypeIcon(type), size: 'xs', className: 'cwkb-graph-legend-icon' }),
             h('span', null, t(`graph.legend.${type}`)),
             )),
             h('span', { className: 'cwkb-row-meta cwkb-graph-hint' }, t('graph.hint')),
@@ -1799,7 +1941,7 @@ function GalleryTab(props) {
 function ConnectionError(props) {
   const { message, onRetry, onConfigure, retrying, t } = props
   return h('div', { className: 'cwkb-conn' },
-    h('div', { className: 'cwkb-conn-icon' }, h(Icon, { name: 'wifiOff', size: 22 })),
+    h('div', { className: 'cwkb-conn-icon' }, h(Icon, { name: 'wifiOff', size: 'xl' })),
     h('h3', { className: 'cwkb-conn-title' }, t('conn.title')),
     h('p', { className: 'cwkb-conn-hint' }, t('conn.hint')),
     message ? h('pre', { className: 'cwkb-conn-detail' }, message) : null,
@@ -1810,13 +1952,13 @@ function ConnectionError(props) {
         disabled: retrying === true,
         onClick: onRetry,
       },
-      h(Icon, { name: 'refresh', size: 14 }),
+      h(Icon, { name: 'refresh', size: 'sm' }),
       retrying === true ? t('common.loading') : t('common.retry')),
       h('button', {
         type: 'button',
         className: 'cwkb-panel-button cwkb-panel-button-primary',
         onClick: onConfigure,
-      }, h(Icon, { name: 'settings', size: 14 }), t('conn.configure'))),
+      }, h(Icon, { name: 'settings', size: 'sm' }), t('conn.configure'))),
   )
 }
 
@@ -2059,13 +2201,15 @@ function KnowledgePanelPage(props) {
     setSearch('')
   }
   // Switching between a document base and a FAQ base changes what the tabs
-  // are, so a tab that the new base does not offer is left behind.
+  // are, so a tab that the new base does not offer is left behind. The
+  // capabilities travel in the list too: turning a pipeline off in the
+  // settings leaves its tab behind the same way a type change does.
   useEffect(() => {
     if (base === null)
       return
     if (!tabs.some(([id]) => id === tab))
       setTab(tabs[0][0])
-  }, [base?.id, base?.type, tab])
+  }, [base?.id, base?.type, base?.capabilities, base?.imageProcessingConfig?.model_id, tab])
   /** Leaving a knowledge base returns to the folder list. */
   const closeBase = () => {
     setBaseId('')
@@ -2131,7 +2275,7 @@ function KnowledgePanelPage(props) {
             setKbTarget(base)
             setKbAction('settings')
           },
-        }, h(Icon, { name: 'settings', size: 15 }), t('kbSettings.entry')),
+        }, h(Icon, { name: 'settings', size: 'md' }), t('kbSettings.entry')),
       t,
     }),
     base === null || error ? null : h(PanelTabs, { tab, onTab: setTab, tabs, t }),

@@ -9,6 +9,7 @@
 import { BRIDGE_PREFIX, makeBridgeGuard, readJsonBody, writeJson } from './bridge.js';
 import { generateMeetingReport } from './meeting-report.js';
 import { generatePeriodReport } from './meeting-period-report.js';
+import { reportTemplatePrompt } from './report-templates.js';
 
 /** The largest audio frame the browser may send: one second of 16 kHz, 16-bit audio. */
 const MAX_FRAME_BYTES = 64 * 1024;
@@ -219,6 +220,15 @@ export function makeMeetingRoutes(getHub, connection, logger, ctx) {
                     const result = await generateMeetingReport(ctx, {
                         transcript,
                         title: typeof body.title === 'string' ? body.title : session.title,
+                        // The browser sends the prompt text itself: the
+                        // template set lives in the reader's browser, and
+                        // a prompt the reader just typed must not have to
+                        // wait for a round trip to be honoured.
+                        template: typeof body.template === 'string'
+                            ? body.template
+                            : (typeof body.templateId === 'string'
+                                ? reportTemplatePrompt(body.templateId)
+                                : ''),
                         sessionId: typeof body?.dshSessionId === 'string' && body.dshSessionId !== ''
                             ? body.dshSessionId
                             : id,
@@ -251,6 +261,11 @@ export function makeMeetingRoutes(getHub, connection, logger, ctx) {
                         kind: body?.kind,
                         from: body?.from,
                         to: body?.to,
+                        template: typeof body?.template === 'string'
+                            ? body.template
+                            : (typeof body?.templateId === 'string'
+                                ? reportTemplatePrompt(body.templateId)
+                                : ''),
                         sessions,
                         sessionId: typeof body?.dshSessionId === 'string' && body.dshSessionId !== ''
                             ? body.dshSessionId

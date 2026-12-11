@@ -350,16 +350,20 @@ window.__ModuleLoader__.load({
         'kb.created': '知识库已创建',
         'kb.updated': '知识库已更新',
         'kb.duplicate': '复制设置',
+        'kb.duplicateHint': '新建一个空的知识库，只带走当前配置（模型、索引开关），不带文档',
         'kb.duplicated': '已按现有设置复制出新的知识库',
         'kb.copyContent': '复制内容',
         'kb.copyContentHint': '把文档也复制到一个新的知识库，服务端在后台完成',
+        'kb.rebuildHint': '重新解析文档并重建索引，上传了新文档或改完设置后用',
         'kb.copyDone': '内容已复制到新的知识库',
         'kb.copyNoTask': '服务端没有返回任务，进度无法跟踪',
         'kb.rebuild': '重建索引',
+        'kb.profileHint': '重新生成这个库的一句话画像（列表卡片上的简介）',
         'kb.rebuildDone': '重建索引任务已提交',
         'kb.profile': '生成画像',
         'kb.profileDone': '知识库画像已生成',
         'kb.delete': '删除知识库',
+        'kb.deleteHint': '删除这个知识库及其全部文档，不可恢复',
         'kb.deleteConfirm': '确定删除知识库「{name}」吗？其中的文档会一并删除，且不可恢复。',
         'kb.deleted': '知识库已删除',
         'kb.manage': '管理知识库',
@@ -568,6 +572,9 @@ window.__ModuleLoader__.load({
         'docs.summary': '摘要',
         'docs.preview': '文件预览',
         'docs.noNativePreview': '浏览器无法直接渲染该格式，请切换到「解析内容」查看服务端解析出的内容',
+        'docs.zoomIn': '放大',
+        'docs.zoomOut': '缩小',
+        'docs.zoomFit': '适应宽度',
         'docs.info': '文件信息',
         'docs.size': '大小',
         'docs.type': '类型',
@@ -721,6 +728,7 @@ window.__ModuleLoader__.load({
         'chunk.enabled': '参与检索',
         'chunk.disabled': '已停用',
         'chunk.revision': '版本 r{revision}',
+        'chunk.firstRevision': '初版',
         'chunk.chars': '字',
         'chunk.typeFilter': '分块类型',
         'chunk.typeAll': '全部类型',
@@ -765,6 +773,14 @@ window.__ModuleLoader__.load({
         'search.chunkNo': '第 {index} 段',
         'search.match.keyword': '关键词命中',
         'search.match.vector': '向量命中',
+        'search.startTitle': '还没有开始检索',
+        'search.startHint': '输入关键词后按回车，或点击右侧的检索按钮。检索会同时使用向量索引与关键词索引，并回到命中的原文段落。',
+        'search.examples': '试试这些',
+        'search.enterHint': '键检索',
+        'search.exampleScope': '{name} 的适用范围',
+        'search.exampleWho': '{name} 由谁负责',
+        'search.exampleWhen': '{name} 何时生效',
+        'search.exampleWhat': '{name} 是什么',
         'wiki.search': '搜索 Wiki 页面',
         'wiki.all': '全部',
         'wiki.index': '索引',
@@ -823,6 +839,9 @@ window.__ModuleLoader__.load({
         'wiki.loading': '正在加载…',
         'wiki.health': '健康分',
         'wiki.issues': '{count} 个问题',
+        'wiki.severity.error': '严重',
+        'wiki.severity.warning': '警告',
+        'wiki.severity.info': '提示',
         'wiki.conflict': '页面已被他人修改（当前版本 {version}），请刷新后再保存',
         'wiki.saved': '页面已保存',
         'wiki.deleted': '页面已删除',
@@ -831,6 +850,7 @@ window.__ModuleLoader__.load({
         'wiki.comparison': '对比',
         'graph.hint': '拖动空白处平移，滚轮缩放，拖动节点会带动邻居，点击节点打开页面',
         'graph.relayout': '重新布局',
+        'graph.fitView': '适应画布',
         'graph.search': '搜索页面名称',
         'graph.notFound': '没有匹配的页面',
         'graph.backToOverview': '返回全库总览',
@@ -839,6 +859,8 @@ window.__ModuleLoader__.load({
         'graph.disabledHint': '图谱来自 Wiki 页面之间的链接。请先在知识库设置里打开 Wiki 生成，再重新解析文档。',
         'graph.nodes': '{count} 个节点',
         'graph.edges': '{count} 条关系',
+        'graph.nodesUnit': '节点',
+        'graph.edgesUnit': '关系',
         'graph.legend.index': '索引',
         'graph.legend.summary': '摘要',
         'graph.legend.entity': '实体',
@@ -856,6 +878,11 @@ window.__ModuleLoader__.load({
         'graph.expandDepth': '展开范围',
         'graph.expandHint': '先点击一个节点作为中心，再调整展开范围',
         'graph.backToOverview': '回到总览',
+        'graph.scope': '展开范围',
+        'graph.scope.overview': '概览',
+        'graph.scope.d1': '1 层',
+        'graph.scope.d2': '2 层',
+        'graph.scope.all': '全部',
         'gallery.hint': '知识库中的图片资产',
         'gallery.empty': '这个知识库里还没有图片',
         'gallery.ocr': 'OCR 文本',
@@ -941,21 +968,42 @@ window.__ModuleLoader__.load({
         'meeting.placeholder': '开始说话，文字会实时出现在这里',
         'meeting.stop': '停止录音',
         'meeting.start': '开始录音',
-        'meeting.report': '生成会议报告',
-        'meeting.reporting': '正在生成会议报告…',
+        'meeting.report': '生成报告',
+        'meeting.reporting': '正在生成报告…',
         'meeting.reportTitle': '会议报告',
+        'meeting.reportType': '报告类型',
+        'meeting.reportTypeMeeting': '本次会议',
+        'meeting.reportTypeWeekly': '本周汇总',
+        'meeting.reportTypeMonthly': '本月汇总',
+        'meeting.reportTypeTemplate': '我的模板',
+        'meeting.templateNone': '还没有自己的模板',
+        'meeting.templateEmpty': '还没有自己的报告模板。写一段提示词，报告就会按它来写。',
+        'meeting.templateEmptyReport': '点「生成报告」，按你选的模板写这份报告',
+        'meeting.templateName': '模板名称',
+        'meeting.templatePrompt': '提示词',
+        'meeting.templatePromptHint': '例如：把这次讨论整理成客户拜访纪要，只保留需求、报价和下一步。',
+        'meeting.templateNew': '新模板',
+        'meeting.templateAdd': '新建模板',
+        'meeting.templateUse': '用它生成',
+        'meeting.templateUsing': '使用中',
+        'meeting.templateDelete': '删除模板',
         'meeting.transcript': '录音原文',
         'meeting.tabTranscript': '录音原文',
         'meeting.tabReport': '会议报告',
+        'meeting.tabTemplates': '报告模板',
         'meeting.resume': '继续录制',
         'meeting.rerecord': '重新录制',
-        'meeting.reportEmpty': '录音结束后点「生成会议报告」，报告会显示在这里',
+        'meeting.reportEmpty': '录音结束后点「生成报告」，报告会显示在这里',
+        'meeting.weekEmpty': '点「生成报告」，把本周的全部录音汇总成一份报告',
+        'meeting.monthEmpty': '点「生成报告」，把本月的全部录音汇总成一份报告',
         'meeting.copy': '复制',
         'meeting.copyHint': '复制会议报告（未生成报告时复制录音原文）',
         'meeting.save': '存入知识库',
         'meeting.close': '关闭',
         'meeting.back': '返回',
         'meeting.noSession': '录音会话已结束，无法生成报告',
+        'meeting.hostGone': '录音服务已重启或会话已失效，录音已中断',
+        'meeting.kbLabel': '知识库：',
         'meeting.title': '会议标题',
         'meeting.empty': '还没有可保存的文字',
         'meeting.noBase': '请先选择知识库',
@@ -1099,16 +1147,20 @@ window.__ModuleLoader__.load({
         'kb.created': 'Knowledge base created',
         'kb.updated': 'Knowledge base updated',
         'kb.duplicate': 'Copy the settings',
+        'kb.duplicateHint': 'Create an empty knowledge base that inherits the current settings (models, indexing switches), without documents',
         'kb.duplicated': 'A new knowledge base with the same settings was created',
         'kb.copyContent': 'Copy the content',
+        'kb.rebuildHint': 'Re-parse documents and rebuild the index; use after uploading new documents or changing settings',
         'kb.copyContentHint': 'Copies the documents into a new knowledge base; the service does it in the background',
         'kb.copyDone': 'The content was copied into a new knowledge base',
         'kb.copyNoTask': 'The service sent no task, so the progress cannot be followed',
         'kb.rebuild': 'Rebuild the index',
         'kb.rebuildDone': 'The rebuild task was submitted',
         'kb.profile': 'Generate the profile',
+        'kb.profileHint': 'Regenerate the one-line profile shown on the library card',
         'kb.profileDone': 'The profile was generated',
         'kb.delete': 'Delete the knowledge base',
+        'kb.deleteHint': 'Delete this knowledge base and all its documents; this cannot be undone',
         'kb.deleteConfirm': 'Delete the knowledge base "{name}"? Its documents are deleted as well and this cannot be undone.',
         'kb.deleted': 'Knowledge base deleted',
         'kb.manage': 'Manage the knowledge base',
@@ -1317,6 +1369,9 @@ window.__ModuleLoader__.load({
         'docs.summary': 'Summary',
         'docs.preview': 'File preview',
         'docs.noNativePreview': 'The browser cannot render this format; switch to "Parsed content" to see what the service extracted',
+        'docs.zoomIn': 'Zoom in',
+        'docs.zoomOut': 'Zoom out',
+        'docs.zoomFit': 'Fit width',
         'docs.info': 'File info',
         'docs.size': 'Size',
         'docs.type': 'Type',
@@ -1470,6 +1525,7 @@ window.__ModuleLoader__.load({
         'chunk.enabled': 'Included in retrieval',
         'chunk.disabled': 'Disabled',
         'chunk.revision': 'Revision r{revision}',
+        'chunk.firstRevision': '1st',
         'chunk.chars': 'chars',
         'chunk.typeFilter': 'Chunk type',
         'chunk.typeAll': 'All types',
@@ -1514,6 +1570,14 @@ window.__ModuleLoader__.load({
         'search.chunkNo': 'Chunk {index}',
         'search.match.keyword': 'Keyword hit',
         'search.match.vector': 'Vector hit',
+        'search.startTitle': 'No search yet',
+        'search.startHint': 'Type a query and press Enter, or press the Search button. The search uses the vector and the keyword index at once, and returns the passages that matched.',
+        'search.examples': 'Try these',
+        'search.enterHint': 'to search',
+        'search.exampleScope': 'When {name} applies',
+        'search.exampleWho': 'Who is responsible for {name}',
+        'search.exampleWhen': 'When {name} took effect',
+        'search.exampleWhat': 'What {name} is',
         'wiki.search': 'Search wiki pages',
         'wiki.all': 'All',
         'wiki.index': 'Index',
@@ -1572,6 +1636,9 @@ window.__ModuleLoader__.load({
         'wiki.loading': 'Loading…',
         'wiki.health': 'Health score',
         'wiki.issues': '{count} issues',
+        'wiki.severity.error': 'Critical',
+        'wiki.severity.warning': 'Warning',
+        'wiki.severity.info': 'Note',
         'wiki.conflict': 'Someone else changed this page (current version {version}); reload before saving',
         'wiki.saved': 'Page saved',
         'wiki.deleted': 'Page deleted',
@@ -1580,6 +1647,7 @@ window.__ModuleLoader__.load({
         'wiki.comparison': 'Comparison',
         'graph.hint': 'Drag to pan, scroll to zoom, drag a node to move its neighbours, click a node to open its page',
         'graph.relayout': 'Re-layout',
+        'graph.fitView': 'Fit to view',
         'graph.search': 'Search an entity name',
         'graph.entityGraph': 'Load the entity graph',
         'graph.disabled': 'This knowledge base has no knowledge graph',
@@ -1587,6 +1655,13 @@ window.__ModuleLoader__.load({
         'graph.disabledHint': 'The graph comes from the links between wiki pages. Turn wiki generation on in the knowledge base settings, then parse the documents again.',
         'graph.nodes': '{count} nodes',
         'graph.edges': '{count} relations',
+        'graph.nodesUnit': 'nodes',
+        'graph.edgesUnit': 'relations',
+        'graph.scope': 'Expand scope',
+        'graph.scope.overview': 'Focus',
+        'graph.scope.d1': '1 hop',
+        'graph.scope.d2': '2 hops',
+        'graph.scope.all': 'All',
         'graph.legend.index': 'Index',
         'graph.legend.summary': 'Summary',
         'graph.legend.entity': 'Entity',
@@ -1681,21 +1756,42 @@ window.__ModuleLoader__.load({
         'meeting.placeholder': 'Start speaking, the words show up here as they are recognised',
         'meeting.stop': 'Stop recording',
         'meeting.start': 'Start recording',
-        'meeting.report': 'Generate meeting report',
+        'meeting.report': 'Generate report',
         'meeting.reporting': 'Generating the report…',
         'meeting.reportTitle': 'Meeting report',
+        'meeting.reportType': 'Report type',
+        'meeting.reportTypeMeeting': 'This meeting',
+        'meeting.reportTypeWeekly': 'This week',
+        'meeting.reportTypeMonthly': 'This month',
+        'meeting.reportTypeTemplate': 'My templates',
+        'meeting.templateNone': 'No template of your own yet',
+        'meeting.templateEmpty': 'No report template of your own yet. Write a prompt and the report will follow it.',
+        'meeting.templateEmptyReport': 'Press “Generate report” and the report follows the template you picked',
+        'meeting.templateName': 'Template name',
+        'meeting.templatePrompt': 'Prompt',
+        'meeting.templatePromptHint': 'For example: turn this discussion into a customer visit note — needs, quotes and next steps only.',
+        'meeting.templateNew': 'New template',
+        'meeting.templateAdd': 'New template',
+        'meeting.templateUse': 'Use it',
+        'meeting.templateUsing': 'In use',
+        'meeting.templateDelete': 'Delete template',
         'meeting.transcript': 'Transcript',
         'meeting.tabTranscript': 'Transcript',
         'meeting.tabReport': 'Meeting report',
+        'meeting.tabTemplates': 'Report templates',
         'meeting.resume': 'Resume',
         'meeting.rerecord': 'Re-record',
         'meeting.reportEmpty': 'Stop recording and click "Generate report" to see it here',
+        'meeting.weekEmpty': 'Click "Generate report" to roll up every recording of this week into one report',
+        'meeting.monthEmpty': 'Click "Generate report" to roll up every recording of this month into one report',
         'meeting.copy': 'Copy',
         'meeting.copyHint': 'Copy the meeting report (or the transcript if no report yet)',
         'meeting.save': 'File into knowledge base',
         'meeting.close': 'Close',
         'meeting.back': 'Back',
         'meeting.noSession': 'The recording session has ended; a report cannot be generated',
+        'meeting.hostGone': 'The recording service restarted or the session expired; the recording was interrupted',
+        'meeting.kbLabel': 'Knowledge base:',
         'meeting.title': 'Meeting title',
         'meeting.empty': 'There is nothing to file yet',
         'meeting.noBase': 'Pick a knowledge base first',
@@ -1988,6 +2084,34 @@ window.__ModuleLoader__.load({
       return `${size >= 100 || unit === 0 ? Math.round(size) : size.toFixed(1)} ${units[unit]}`
     }
     
+    /**
+     * The size of a file, or nothing at all.
+     *
+     * The dash that stands for "unknown" is a lie in a row of facts: it reads as a
+     * value, and it pushes the real ones out of line. A file of unknown size
+     * simply contributes no size.
+     * @param {number} bytes - the size of the file in bytes.
+     * @returns {string|null} the size to show, or nothing when it is unknown.
+     */
+    function formatSizeOrNull(bytes) {
+      const value = Number(bytes)
+      if (!Number.isFinite(value) || value <= 0)
+        return null
+      return formatSize(value)
+    }
+    
+    /**
+     * Join the parts of a row of facts, dropping the ones that are missing.
+     *
+     * A separator between two facts is a promise that there are two facts. When
+     * one of them is unknown the promise is broken, so the separator goes with it.
+     * @param {Array<string|null|undefined>} parts - the parts of the row.
+     * @returns {string} the parts that are there, joined.
+     */
+    function joinMeta(parts) {
+      return (parts ?? []).filter(part => typeof part === 'string' && part !== '').join(' · ')
+    }
+    
     /** Format a timestamp as a local date and time. */
     function formatTime(value) {
       if (typeof value !== 'string' || value === '')
@@ -2136,6 +2260,17 @@ window.__ModuleLoader__.load({
     /** The wiki page types the panel knows, in the order the filters show them. */
     const WIKI_TYPES = ['index', 'summary', 'entity', 'concept', 'synthesis', 'comparison']
     
+    /** The glyph each wiki page type wears. */
+    const WIKI_TYPE_ICONS = {
+      index: 'listTree',
+      summary: 'textQuote',
+      entity: 'user',
+      concept: 'lightbulb',
+      synthesis: 'layers',
+      comparison: 'sliders',
+      other: 'file',
+    }
+    
     /**
      * The display name of a wiki page type, falling back to the raw value for a type
      * the build does not know about.
@@ -2148,6 +2283,24 @@ window.__ModuleLoader__.load({
       if (type === '')
         return ''
       return t(`wiki.type.${type}`) === `wiki.type.${type}` ? type : t(`wiki.type.${type}`)
+    }
+    
+    /**
+     * The glyph that stands for a wiki page type.
+     *
+     * The type is told twice — by the colour of its dot and by the word in its
+     * badge — but in the article header only the word is there, and a bare word
+     * in a tinted pill is a label without an identity. The glyph gives the type
+     * a shape, so the badge can be read at a glance and the same shape can be
+     * reused wherever a type has to be named.
+     * @param {string} pageType - the wiki page type.
+     * @returns {string} the name of the glyph.
+     */
+    function wikiTypeIcon(pageType) {
+      const type = String(pageType ?? '')
+      if (WIKI_TYPE_ICONS[type])
+        return WIKI_TYPE_ICONS[type]
+      return WIKI_TYPE_ICONS.other
     }
     
     /** The CSS custom property that carries a wiki page type's colour. */
@@ -2214,18 +2367,53 @@ window.__ModuleLoader__.load({
       const lines = String(content ?? '').split('\n')
       const blocks = []
       let list = null
+      /** Accumulating markdown-table rows, so a run of pipe lines becomes one table. */
+      let table = null
       const flushList = () => {
         if (list !== null) {
           blocks.push(h('ul', { className: 'cwkb-wiki-list', key: `list-${blocks.length}` }, list))
           list = null
         }
       }
+      const flushTable = () => {
+        if (table === null)
+          return
+        const rows = table.rows
+        const [head, ...body] = rows
+        blocks.push(h('table', { className: 'cwkb-wiki-table', key: `table-${blocks.length}` },
+          h('thead', null, h('tr', null, head.map((cell, i) => h('th', { key: i }, renderWikiInline(cell, onLink))))),
+          body.length
+            ? h('tbody', null, body.map((cells, r) => h('tr', { key: r }, cells.map((cell, i) => h('td', { key: i }, renderWikiInline(cell, onLink))))))
+            : null,
+        ))
+        table = null
+      }
+      /** One table row's cells, from `| a | b |` (the separator row yields null). */
+      const tableRow = line => {
+        if (!/^\|.*\|$/.test(line))
+          return undefined
+        const cells = line.slice(1, -1).split('|').map(cell => cell.trim())
+        if (cells.every(cell => /^:?-{3,}:?$/.test(cell)))
+          return null
+        return cells
+      }
       for (const line of lines) {
         const trimmed = line.trim()
         if (trimmed === '') {
           flushList()
+          flushTable()
           continue
         }
+        const row = tableRow(trimmed)
+        if (row !== undefined) {
+          flushList()
+          if (row === null)
+            continue
+          table ??= { node: null, rows: [] }
+          table.rows.push(row)
+          continue
+        }
+        flushTable()
         const heading = /^(#{1,4})\s+(.*)$/.exec(trimmed)
         if (heading) {
           flushList()
@@ -2249,6 +2437,7 @@ window.__ModuleLoader__.load({
         blocks.push(h('p', { className: 'cwkb-wiki-paragraph', key: `p-${blocks.length}` }, renderWikiInline(trimmed, onLink)))
       }
       flushList()
+      flushTable()
       return blocks
     }
     
@@ -2466,82 +2655,145 @@ window.__ModuleLoader__.load({
       padding: var(--cwkb-s-2) var(--cwkb-s-3);
       border: 1px solid var(--cwkb-hairline);
       border-radius: var(--cwkb-r-control);
-      background: none;
+      background: var(--cwkb-surface);
       color: var(--cwkb-text);
       font-size: var(--cwkb-fs-ui);
+      font-weight: var(--cwkb-fw-medium);
       text-align: left;
       cursor: pointer;
+      transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        border-color var(--cwkb-dur-fast) var(--cwkb-ease);
     }
-    .cwkb-wiki-index-entry:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+    .cwkb-wiki-index-entry:hover { background: var(--cwkb-hover); border-color: var(--cwkb-line-strong); }
     .cwkb-wiki-index-entry.active {
-      border-color: var(--cwkb-accent);
-      background: var(--cwkb-accent-soft);
-      color: var(--cwkb-accent);
-      font-weight: var(--cwkb-fw-medium);
+      border-color: var(--cwkb-accent-line);
+      background: var(--cwkb-accent-wash);
+      color: var(--cwkb-accent-ink);
+      font-weight: var(--cwkb-fw-semibold);
     }
-    .cwkb-wiki-index-icon { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-wiki-index-icon { display: flex; flex: none; color: var(--cwkb-text-3); }
     .cwkb-wiki-index-entry.active .cwkb-wiki-index-icon { color: var(--cwkb-accent); }
+    /* The two modes of the wiki browser: 知识 and 摘要. They are two views of the
+       same base, so they are a segmented control rather than two buttons — the
+       group reads as one object with a position. The position is the mark: a
+       filled amber bar under the current mode, never a filled amber block, which
+       would weigh as much as the content it labels. */
     .cwkb-wiki-mode-tabs {
       display: flex;
-      gap: 4px;
-      margin: var(--cwkb-s-2) var(--cwkb-s-3) 0;
+      gap: var(--cwkb-s-4);
+      margin: var(--cwkb-s-3) var(--cwkb-s-3) 0;
+      border-bottom: 1px solid var(--cwkb-hairline);
     }
     .cwkb-wiki-mode-tab {
-      flex: 1;
-      padding: var(--cwkb-s-1) var(--cwkb-s-2);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      padding: var(--cwkb-s-2) 0 calc(var(--cwkb-s-2) - 2px);
       border: none;
-      border-radius: var(--cwkb-r-control);
       background: none;
       color: var(--cwkb-text-3);
       font-size: var(--cwkb-fs-ui);
-      text-align: center;
-      cursor: pointer;
-    }
-    .cwkb-wiki-mode-tab:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
-    .cwkb-wiki-mode-tab.active {
-      background: var(--cwkb-accent-soft);
-      color: var(--cwkb-accent);
       font-weight: var(--cwkb-fw-medium);
+      letter-spacing: .01em;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    .cwkb-wiki-mode-tab:hover { color: var(--cwkb-text); }
+    .cwkb-wiki-mode-tab::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: transparent;
+      transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    .cwkb-wiki-mode-tab.active { color: var(--cwkb-text); font-weight: var(--cwkb-fw-semibold); }
+    .cwkb-wiki-mode-tab.active::after { background: var(--cwkb-accent); }
+    /* The count is a figure, so it is set in tabular numerals and never wraps. */
+    .cwkb-wiki-mode-tab .cwkb-count { margin-left: 1px; }
+    .cwkb-wiki-mode-tab.active .cwkb-count {
+      background: var(--cwkb-accent-wash);
+      color: var(--cwkb-accent-ink);
     }
     .cwkb-wiki-group-head {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       width: 100%;
       padding: 9px var(--cwkb-s-3);
-      font-weight: var(--cwkb-fw-semibold);
-      letter-spacing: .01em;
       border: none;
       background: none;
       color: var(--cwkb-text);
       font-size: var(--cwkb-fs-ui);
+      font-weight: var(--cwkb-fw-semibold);
+      letter-spacing: .01em;
+      line-height: 1.4;
       text-align: left;
       cursor: pointer;
+      transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease);
     }
-    .cwkb-wiki-group-head:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
+    .cwkb-wiki-group-head:hover { background: var(--cwkb-hover); }
+    /* The caret is an icon, not a character: it sits on the same optical line as
+       the title and keeps the group's own size next to it, so a section reads as
+       a row of things rather than a heading. */
     .cwkb-wiki-caret {
+      display: flex;
       flex: none;
-      width: 12px;
       color: var(--cwkb-text-3);
-      font-size: var(--cwkb-fs-tag);
+      transition: color var(--cwkb-dur-fast) var(--cwkb-ease),
+        transform var(--cwkb-dur-fast) var(--cwkb-ease);
     }
+    .cwkb-wiki-group-head:hover .cwkb-wiki-caret { color: var(--cwkb-text-2); }
     .cwkb-wiki-group-head .cwkb-row-meta { margin-left: auto; font-variant-numeric: tabular-nums; }
     .cwkb-wiki-group-item { padding-left: 30px; }
     /* The wiki tab's extras over the shared list/detail panes: the search box
        under the type tabs, the group chips of the unselected detail, and the
        article header of the selected page. */
-    .cwkb-wiki-search { padding: var(--cwkb-s-2) var(--cwkb-s-3) 0; }
+    /* The search box of the wiki list. The magnifier is part of the field, not a
+       button beside it: it says what the field does before anything is typed, and
+       it gives the eye a target the moment the list opens. */
+    .cwkb-wiki-search {
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: var(--cwkb-s-2) var(--cwkb-s-3) 0;
+    }
+    .cwkb-wiki-search-icon {
+      position: absolute;
+      left: calc(var(--cwkb-s-3) + 8px);
+      display: flex;
+      color: var(--cwkb-text-4);
+      pointer-events: none;
+      transition: color var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
     .cwkb-wiki-search input {
       width: 100%;
       box-sizing: border-box;
-      padding: 6px 10px;
-      border: 1px solid var(--cwkb-hairline);
+      height: 30px;
+      padding: 0 10px 0 30px;
+      border: 1px solid var(--cwkb-line);
       border-radius: var(--cwkb-r-control);
-      background: var(--cwkb-well);
+      background: var(--cwkb-field);
       color: var(--cwkb-text);
       font-size: var(--cwkb-fs-ui);
+      transition: border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        box-shadow var(--cwkb-dur-fast) var(--cwkb-ease);
     }
-    .cwkb-wiki-search input:focus { outline: 1px solid var(--cwkb-accent); border-color: var(--cwkb-accent); }
+    .cwkb-wiki-search input::placeholder { color: var(--cwkb-text-4); }
+    .cwkb-wiki-search input:hover { border-color: var(--cwkb-line-strong); }
+    .cwkb-wiki-search input:focus {
+      outline: none;
+      border-color: var(--cwkb-accent);
+      box-shadow: 0 0 0 3px var(--cwkb-accent-wash);
+    }
+    .cwkb-wiki-search:focus-within .cwkb-wiki-search-icon { color: var(--cwkb-accent-ink); }
     .cwkb-wiki-empty-detail { padding: var(--cwkb-s-5) var(--cwkb-s-6); overflow: auto; }
     .cwkb-wiki-empty-detail > p:first-child { margin-top: 0; color: var(--cwkb-text-3); }
     .cwkb-wiki-groups { display: flex; flex-direction: column; gap: var(--cwkb-s-4); margin-top: var(--cwkb-s-3); }
@@ -2578,15 +2830,33 @@ window.__ModuleLoader__.load({
     .cwkb-wiki-article-title h2 { margin: 0 0 var(--cwkb-s-1); color: var(--cwkb-text); font-size: var(--cwkb-fs-article); font-weight: var(--cwkb-fw-semibold); letter-spacing: -0.015em; line-height: 1.3; }
     .cwkb-wiki-article-subtitle { margin: 0; color: var(--cwkb-text-3); }
     .cwkb-wiki-article-meta { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-2); align-items: center; margin-top: var(--cwkb-s-2); color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
+    .cwkb-wiki-article-path {
+      min-width: 0;
+      overflow: hidden;
+      max-width: 40ch;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-wiki-article-updated { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
     .cwkb-wiki-type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       padding: 2px 8px;
+      border: 1px dashed color-mix(in srgb, var(--cwkb-type-color, var(--cwkb-accent)) 42%, transparent);
       border-radius: var(--cwkb-r-tag);
-      background: var(--cwkb-accent-soft);
-      color: var(--cwkb-accent);
+      background: color-mix(in srgb, var(--cwkb-type-color, var(--cwkb-accent)) 11%, transparent);
+      color: var(--cwkb-type-color, var(--cwkb-accent));
+      font-family: var(--cwkb-font-mono);
       font-size: var(--cwkb-fs-tag);
       font-weight: var(--cwkb-fw-semibold);
-      letter-spacing: .06em;
+      letter-spacing: .04em;
+      line-height: 1.55;
+      white-space: nowrap;
     }
+    .cwkb-wiki-type-badge .cwkb-icon { flex: none; opacity: .9; }
     /* The tools row: the filter toggle on the left, the arrangement controls on the
        right. It is its own row so the primary action never shares a line with six
        controls in a 300–420 px column. */
@@ -2643,7 +2913,7 @@ window.__ModuleLoader__.load({
     .cwkb-detail-scroll:hover::-webkit-scrollbar-thumb,
     .cwkb-modal-body:hover::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-hover-l1, var(--cwkb-line-strong)); background-clip: padding-box; }
     
-    .cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; background: var(--cwkb-well); }
+    .cwkb-detail-pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; background: var(--cwkb-well); }
     .cwkb-detail-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--cwkb-s-5) var(--cwkb-s-6) var(--cwkb-s-8); }
     /* Icon, title, actions on one line: the actions stay at the right edge and the
        title takes whatever is left, however long it is. */
@@ -2726,7 +2996,10 @@ window.__ModuleLoader__.load({
       border-radius: var(--cwkb-r-card);
       background: var(--cwkb-surface);
       cursor: pointer;
-      transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease),
+        background-color var(--cwkb-dur) var(--cwkb-ease),
+        transform var(--cwkb-dur) var(--cwkb-ease),
+        box-shadow var(--cwkb-dur) var(--cwkb-ease);
     }
     /* The card's own button carries the head and the description. The facts below
      * it belong to the card, not to the button, so a click on them still opens the
@@ -2755,10 +3028,22 @@ window.__ModuleLoader__.load({
       flex: none;
       width: 34px;
       height: 34px;
-      border: 1px solid var(--cwkb-hairline);
+      border: 1px solid color-mix(in srgb, var(--cwkb-base-hue, var(--cwkb-text-3)) 28%, transparent);
       border-radius: var(--cwkb-r-card);
-      background: var(--cwkb-inset);
-      color: var(--cwkb-text-2);
+      background: color-mix(in srgb, var(--cwkb-base-hue, var(--cwkb-text-3)) 9%, transparent);
+      color: var(--cwkb-base-hue, var(--cwkb-text-2));
+      transition: border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        color var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    /* The two kinds of knowledge base are told apart by the colour of the tile:
+       a pile of documents is blue, a pile of answers is magenta. The tile is the
+       one mark on the card that is big enough to be seen from across the grid. */
+    .cwkb-kb-icon-tile[data-base="document"] { --cwkb-base-hue: var(--cwkb-base-doc); }
+    .cwkb-kb-icon-tile[data-base="faq"] { --cwkb-base-hue: var(--cwkb-base-faq); }
+    .cwkb-kb-card:hover .cwkb-kb-icon-tile {
+      border-color: color-mix(in srgb, var(--cwkb-base-hue, var(--cwkb-text-3)) 48%, transparent);
+      background: color-mix(in srgb, var(--cwkb-base-hue, var(--cwkb-text-3)) 14%, transparent);
     }
     .cwkb-kb-icon { display: flex; color: inherit; }
     .cwkb-kb-name {
@@ -2815,6 +3100,9 @@ window.__ModuleLoader__.load({
      * character per line, which is what happens when the badges ask for the row. */
     .cwkb-kb-count { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; color: var(--cwkb-text-2); font-weight: var(--cwkb-fw-medium); }
     .cwkb-kb-ops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+    .cwkb-modal-body .cwkb-kb-ops { margin-top: var(--cwkb-s-3); }
+    .cwkb-kb-ops-del-group { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+    .cwkb-kb-ops-del-group .cwkb-inline-confirm { position: static; inset: auto; max-width: 460px; }
     .cwkb-kb-card > .cwkb-row-more { position: absolute; top: 14px; right: 12px; }
     /* The two small buttons of a card sit in one corner: the settings of the
        knowledge base, and the operations that manage it. */
@@ -2970,8 +3258,8 @@ window.__ModuleLoader__.load({
     .cwkb-row > .cwkb-badge { flex: none; }
     .cwkb-check {
       flex: none;
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
       margin: 0;
       border-radius: var(--cwkb-r-tag);
       accent-color: var(--cwkb-accent);
@@ -3045,7 +3333,11 @@ window.__ModuleLoader__.load({
       font-size: var(--cwkb-fs-meta);
       font-variant-numeric: tabular-nums;
     }
-    .cwkb-doc-grid { display: flex; flex-direction: column; gap: 2px; }
+    .cwkb-doc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: var(--cwkb-s-3);
+    }
     
     /* A file input has to stay in the render tree: Chromium will not open the
        system picker for an input that is display:none. */
@@ -3125,6 +3417,42 @@ window.__ModuleLoader__.load({
       box-shadow: none;
     }
     .cwkb-preview-docx-styles { display: none; }
+    
+    /* Zoom shell: the toolbar sits above, the scaled body scrolls underneath.
+       The inner box is sized to the content so a scale above 1 widens the
+       scrollable area instead of clipping it. */
+    .cwkb-preview-shell { display: flex; flex-direction: column; gap: var(--cwkb-s-3); min-width: 0; }
+    .cwkb-preview-toolbar { display: flex; align-items: center; gap: var(--cwkb-s-2); }
+    .cwkb-preview-zoom-label {
+      min-width: 4ch;
+      text-align: center;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+    }
+    .cwkb-preview-zoomwrap { overflow: auto; min-width: 0; }
+    .cwkb-preview-zoominner { transform-origin: 0 0; width: fit-content; max-width: 100%; min-width: 100%; }
+    
+    /* Markdown tables rendered from wiki/summary text. */
+    .cwkb-wiki-table {
+      width: 100%;
+      max-width: 78ch;
+      border-collapse: collapse;
+      font-size: var(--cwkb-fs-body);
+      line-height: var(--cwkb-lh-body);
+    }
+    .cwkb-wiki-table th,
+    .cwkb-wiki-table td {
+      padding: var(--cwkb-s-2) var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-hairline);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+    .cwkb-wiki-table th {
+      background: var(--cwkb-surface-2, rgba(127, 127, 127, 0.08));
+      font-weight: var(--cwkb-fw-semibold);
+    }
     
     .cwkb-wiki-heading {
       margin: var(--cwkb-s-6) 0 var(--cwkb-s-2);
@@ -3251,11 +3579,13 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ *
      * 6. Graph
      * ------------------------------------------------------------------ */
-    .cwkb-graph-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    .cwkb-graph-wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
     /* The toolbar and the legend are siblings of the canvas rather than children of
        it, so they stay in normal flow: as overlays they anchored to the panel and
        landed on top of the header. */
-    .cwkb-graph-canvas { display: block; flex: 1 1 auto; width: 100%; min-height: 0; cursor: grab; }
+    /* The canvas is taken out of the flow: a canvas that keeps its own height
+       grows the pane that holds it, and the graph then hangs below the fold. */
+    .cwkb-graph-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; }
     .cwkb-graph-canvas:active { cursor: grabbing; }
     .cwkb-graph-toolbar {
       display: flex;
@@ -3267,6 +3597,24 @@ window.__ModuleLoader__.load({
       border-bottom: 1px solid var(--cwkb-hairline);
     }
     .cwkb-graph-toolbar .cwkb-row-meta { margin-left: auto; }
+    /* The counts of the canvas: two figures and their units, set in tabular
+       numerals so the numbers do not dance while the graph is being explored. */
+    .cwkb-graph-counts {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-pill);
+      background: var(--cwkb-inset);
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .cwkb-graph-counts .cwkb-graph-count-num { color: var(--cwkb-text); font-weight: var(--cwkb-fw-semibold); }
+    .cwkb-graph-count-sep { color: var(--cwkb-text-4); }
     /* The legend floats over the canvas in the top-right corner, like the official
        wiki browser: the page types are filters, not just a colour key. */
     .cwkb-graph-overlay { position: absolute; top: 10px; right: 10px; z-index: 6; }
@@ -3275,30 +3623,54 @@ window.__ModuleLoader__.load({
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 12px;
-      padding: 6px 10px;
+      padding: 7px 11px;
       border: 1px solid var(--cwkb-hairline);
       border-radius: var(--cwkb-r-control);
-      background: var(--dsw-alias-bg-l2, var(--cwkb-raised));
+      background: color-mix(in srgb, var(--cwkb-raised) 92%, transparent);
       color: var(--cwkb-text-2);
       font-size: var(--cwkb-fs-meta);
       max-width: 320px;
+      box-shadow: var(--cwkb-shadow-card);
     }
+    /* The legend is a key: each row is a swatch and its name, and the swatch is
+       the type's own colour so the key is the same key as the canvas. A row that
+       is switched off loses its ink but keeps its place, so the key does not
+       jump when one type is hidden. */
     .cwkb-graph-legend-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 2px 4px;
+      padding: 2px 5px;
       border: none;
       border-radius: var(--cwkb-r-control);
       background: none;
       color: inherit;
       font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      line-height: 1.3;
       cursor: pointer;
+      transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        opacity var(--cwkb-dur-fast) var(--cwkb-ease);
     }
-    .cwkb-graph-legend-row:hover { background: var(--dsw-alias-fill-l3, var(--cwkb-fill-hover)); }
-    .cwkb-graph-legend-row[aria-pressed='false'] { opacity: .45; }
-    .cwkb-graph-legend .cwkb-row-meta { margin-left: auto; }
+    .cwkb-graph-legend-row:hover { background: var(--cwkb-hover); }
+    .cwkb-graph-legend-row[aria-pressed='false'] { opacity: .42; }
+    .cwkb-graph-legend-row[aria-pressed='false'] .cwkb-graph-dot { opacity: .55; }
+    /* The hint is a sentence about the canvas, so it stands on its own line under
+       the key instead of being one more item in the key. */
+    .cwkb-graph-hint {
+      display: block;
+      flex: 1 0 100%;
+      margin-top: 4px;
+      padding-top: 5px;
+      border-top: 1px solid var(--cwkb-hairline);
+      color: var(--cwkb-text-4);
+      font-size: var(--cwkb-fs-tag);
+      line-height: 1.45;
+    }
     .cwkb-graph-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+    /* The key row carries the type's own glyph as well as its colour, so the
+       canvas and the key are read the same way twice. */
+    .cwkb-graph-legend-icon { flex: none; color: var(--cwkb-text-3); }
     .cwkb-graph-mode {
       width: auto;
       min-width: 96px;
@@ -3436,21 +3808,63 @@ window.__ModuleLoader__.load({
       transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
     }
     .cwkb-hit:hover { border-left-color: var(--cwkb-accent); background: var(--cwkb-accent-soft); }
-    /* The chunk number is the anchor of a passage inside its document. */
+    /* The chunk number is the anchor of a passage inside its document: it is an
+       address, so it is set in the mono face with a hash in front of it. */
     .cwkb-hit-chunk {
+      display: inline-flex;
       flex: none;
+      align-items: center;
+      gap: 3px;
       color: var(--cwkb-text-3);
-      font-size: var(--cwkb-fs-meta);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-tag);
       font-variant-numeric: tabular-nums;
+      letter-spacing: .01em;
     }
-    /* How a passage was found and how well it matched: two quiet words on the
-       right. A badge on every passage was a column of blue boxes, which said
-       "vector" eight times and nothing else. */
-    .cwkb-hit-meta { display: inline-flex; align-items: baseline; gap: 8px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
-    .cwkb-hit-meta > [data-tone="warning"] { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+    .cwkb-hit-chunk .cwkb-icon { color: var(--cwkb-text-4); }
+    /* How a passage was found: a small mark with a name. Keyword matching is a
+       hard hit and is warmer; the vector match is the ordinary one and is cool.
+       Both are marks, not banners, so a column of eight passages does not turn
+       into a column of eight coloured boxes. */
+    .cwkb-hit-match {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: var(--cwkb-r-tag);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-medium);
+      line-height: 16px;
+    }
+    .cwkb-hit-match[data-tone="warning"] {
+      border: 1px solid color-mix(in srgb, var(--cwkb-degree-warning) 30%, transparent);
+      background: color-mix(in srgb, var(--cwkb-degree-warning) 8%, transparent);
+      color: var(--cwkb-degree-warning);
+    }
+    .cwkb-hit-match[data-tone="info"] {
+      border: 1px solid color-mix(in srgb, var(--cwkb-degree-info) 26%, transparent);
+      background: color-mix(in srgb, var(--cwkb-degree-info) 7%, transparent);
+      color: var(--cwkb-degree-info);
+    }
+    /* The score is a measurement, so the figure leads and the label follows it,
+       set apart by a hair so the number is not read as part of the word. */
+    .cwkb-hit-meta { display: inline-flex; align-items: center; gap: 8px; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); }
     .cwkb-hit-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cwkb-s-2); min-width: 0; }
     .cwkb-hit-title { overflow: hidden; color: var(--cwkb-text); font-size: var(--cwkb-fs-title); font-weight: var(--cwkb-fw-medium); text-overflow: ellipsis; white-space: nowrap; }
-    .cwkb-hit-score { flex: none; color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); font-variant-numeric: tabular-nums; }
+    .cwkb-hit-score {
+      display: inline-flex;
+      flex: none;
+      align-items: baseline;
+      gap: 4px;
+      color: var(--cwkb-text-4);
+      font-size: var(--cwkb-fs-tag);
+    }
+    .cwkb-hit-score-num {
+      color: var(--cwkb-text-2);
+      font-family: var(--cwkb-font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--cwkb-fw-semibold);
+    }
     .cwkb-hit-content {
       display: -webkit-box;
       -webkit-box-orient: vertical;
@@ -3736,6 +4150,9 @@ window.__ModuleLoader__.load({
          largest thing in the panel and the controls step down from it. */
       --cwkb-font: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
       --cwkb-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+      /* Workshop-print display face: headlines, figures and the article title only.
+         Prose stays sans — a knowledge panel is still read in quantity. */
+      --cwkb-font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
     
       /* The ladder is deliberately short and the gaps deliberately wide: a panel
          that mixes 12, 13, 14, 15 and 16 px reads as noise, so prose owns the
@@ -3762,12 +4179,12 @@ window.__ModuleLoader__.load({
       --cwkb-track-display: -0.012em;
       --cwkb-track-tag:      0.03em;
     
-      /* Radius. Controls are 6, cards 8, dialogs 12: a consistent ladder reads as
-         one object, a set of pills reads as a set of stickers. */
-      --cwkb-r-tag:     4px;
-      --cwkb-r-control: 6px;
-      --cwkb-r-card:    8px;
-      --cwkb-r-modal:   12px;
+      /* Radius. The print ladder is deliberately square: tags 3, controls 3, cards
+         4, dialogs 6 — soft enough not to bite, square enough to read as paper. */
+      --cwkb-r-tag:     3px;
+      --cwkb-r-control: 3px;
+      --cwkb-r-card:    4px;
+      --cwkb-r-modal:   6px;
       --cwkb-r-pill:    999px;
     
       /* Spacing, on a 4 px base. */
@@ -3784,10 +4201,13 @@ window.__ModuleLoader__.load({
       --cwkb-control-h: 32px;
       --cwkb-row-h:     44px;
     
-      /* Colour. Every value is a host token; nothing here is a literal. */
-      --cwkb-accent:      var(--dsw-alias-state-business-primary);
-      --cwkb-accent-soft: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent);
-      --cwkb-accent-line: color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, transparent);
+      /* Colour. Every value is a host token; nothing here is a literal — with the
+         one deliberate exception of the workshop-print accent. The amber is the
+         brand: it is legible on both the paper and the ink theme, and mixing it
+         with a theme accent would make every theme the same grey-orange. */
+      --cwkb-accent:      #D97A1F;
+      --cwkb-accent-soft: color-mix(in srgb, #D97A1F 11%, transparent);
+      --cwkb-accent-line: color-mix(in srgb, #D97A1F 34%, transparent);
       --cwkb-on-accent:   var(--dsw-alias-label-primary-foreground);
     
       --cwkb-surface:       var(--dsw-alias-card-fill);
@@ -3822,16 +4242,19 @@ window.__ModuleLoader__.load({
       --cwkb-warn-soft:    var(--dsw-alias-state-warn-tertiary);
       --cwkb-error-soft:   color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
     
-      /* Shadow. Only things that float get one. */
-      --cwkb-shadow-menu:  var(--dsw-shadow-lv2);
-      --cwkb-shadow-modal: var(--dsw-elevation-prominent);
+      /* Shadow. The print treatment: hard offset, no blur — a sheet of paper on a
+         sheet of paper. Mixed from the label token so dark mode darkens with it. */
+      --cwkb-shadow-menu:  3px 3px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 13%, transparent);
+      --cwkb-shadow-modal: 4px 4px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 17%, transparent);
+      --cwkb-shadow-card:  2px 2px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+      --cwkb-shadow-card-hover: 3px 3px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 14%, transparent);
     
       --cwkb-ease: cubic-bezier(.2, .8, .2, 1);
       --cwkb-dur: 160ms;
     
       /* The graph's palette: a categorical set that stays legible on both themes. */
       --cwkb-graph-edge:        var(--dsw-alias-border-l3);
-      --cwkb-graph-edge-active: var(--dsw-alias-state-business-primary);
+      --cwkb-graph-edge-active: var(--cwkb-accent);
       --cwkb-graph-label:       var(--dsw-alias-label-secondary);
       --cwkb-graph-hull:        color-mix(in srgb, var(--dsw-alias-border-l2) 45%, transparent);
     
@@ -3857,6 +4280,39 @@ window.__ModuleLoader__.load({
       --cwkb-fam-audio:  #0e9aa7;
       --cwkb-fam-archive:#8a6d3b;
       --cwkb-fam-other:  #8b93a7;
+    
+      /* What a knowledge base can do. Each capability gets one hue, so the row of
+         capabilities on a card is a legend the eye can read instead of four
+         identical grey words. The scale avoids the amber band — that is the
+         brand, it belongs to actions — and avoids red, which belongs to danger. */
+      --cwkb-cap-wiki:    #8b5cf6;
+      --cwkb-cap-graph:   #0e9aa7;
+      --cwkb-cap-vector:  #2f6fed;
+      --cwkb-cap-keyword: #059669;
+      --cwkb-cap-faq:     #db2777;
+    
+      /* What a knowledge base *is*. A base is either a pile of documents or a pile
+         of answers, and the two are told apart by colour everywhere they meet:
+         the tile on the card, the tag on the settings page, the icon in the row. */
+      --cwkb-base-doc: #2f6fed;
+      --cwkb-base-faq: #db2777;
+    
+      /* How serious a thing is. Three named degrees, and the ink that carries each
+         one — a ladder the reader can climb without being told the order. */
+      --cwkb-degree-info:    #2f6fed;
+      --cwkb-degree-warning: #b45309;
+      --cwkb-degree-error:   #c0392b;
+    
+      /* The type ramp for figures: a number that is compared with another number
+         has to line up, so every figure in the panel uses the same numerals. */
+      --cwkb-num: tabular-nums;
+      --cwkb-num-prop: "tnum" 1, "lnum" 1;
+    
+      /* Tracking for the two ends of the type scale: display text is set a hair
+         tight, a tag is set a hair loose, and the gap between them is what makes
+         a label look like a label. */
+      --cwkb-track-tight: -0.02em;
+      --cwkb-track-wide:  0.08em;
     }
     
     /* The family a tile is tinted with. A tile is a tinted label on a hairline, so
@@ -4033,19 +4489,37 @@ window.__ModuleLoader__.load({
     }
     
     /* The capability row of a knowledge base card: an icon and a word for each
-       thing the base can do. They are labels, so they carry no border and no
-       fill — a card of four grey chips reads as four disabled buttons. */
+       thing the base can do.
+    
+       Four identical grey words are four identical grey words, and the reader has
+       to open the base to find out what it can do. So each capability carries its
+       own hue — the same hue it wears everywhere else in the panel — and the chip
+       is tinted with it: a soft ground, a hairline of the same hue, and the icon
+       in the hue at full strength. The row then reads as a key the eye can take
+       in at a glance, and the label is still a label rather than a button. */
     .cwkb-cap {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       flex: none;
-      color: var(--cwkb-text-3);
-      font-size: var(--cwkb-fs-meta);
+      height: 20px;
+      padding: 0 8px 0 6px;
+      border: 1px solid color-mix(in srgb, var(--cwkb-cap-hue, var(--cwkb-text-3)) 26%, transparent);
+      border-radius: var(--cwkb-r-tag);
+      background: color-mix(in srgb, var(--cwkb-cap-hue, var(--cwkb-text-3)) 8%, transparent);
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-medium);
+      letter-spacing: .01em;
       line-height: 1;
       white-space: nowrap;
     }
-    .cwkb-cap svg { flex: none; opacity: .85; }
+    .cwkb-cap svg { flex: none; color: var(--cwkb-cap-hue, var(--cwkb-text-3)); }
+    .cwkb-cap[data-key="wiki"]    { --cwkb-cap-hue: var(--cwkb-cap-wiki); }
+    .cwkb-cap[data-key="graph"]   { --cwkb-cap-hue: var(--cwkb-cap-graph); }
+    .cwkb-cap[data-key="vector"]  { --cwkb-cap-hue: var(--cwkb-cap-vector); }
+    .cwkb-cap[data-key="keyword"] { --cwkb-cap-hue: var(--cwkb-cap-keyword); }
+    .cwkb-cap[data-key="faq"]     { --cwkb-cap-hue: var(--cwkb-cap-faq); }
     
     /* The overview strip above the knowledge base grid. It answers "how much is in
        here" before the grid answers "which one do I want". It is one row, not a
@@ -4073,6 +4547,17 @@ window.__ModuleLoader__.load({
       padding-left: var(--cwkb-s-4);
       border-left: 1px solid var(--cwkb-hairline);
     }
+    /* The mark of each figure: a small glyph that says what is being counted, so
+       the three numbers are read as three different things and not as one row of
+       digits with three captions. */
+    .cwkb-stat-icon {
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      color: var(--cwkb-text-4);
+    }
+    .cwkb-stat[data-tone="warning"] .cwkb-stat-icon { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+    .cwkb-stat[data-tone="success"] .cwkb-stat-icon { color: var(--cwkb-success); }
     .cwkb-stat-label { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
     .cwkb-stat-value {
       color: var(--cwkb-text);
@@ -4430,16 +4915,30 @@ window.__ModuleLoader__.load({
     .cwkb-card:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-surface-hover); }
     .cwkb-card-head { display: flex; align-items: flex-start; gap: var(--cwkb-s-2); min-width: 0; }
     .cwkb-card-title {
+      /* The title is a <button> so the whole title opens the document; every
+         native button trait is dropped, because a title boxed like a control
+         reads as an input, not as something to click. */
+      display: block;
+      width: 100%;
       min-width: 0;
       margin: 0;
+      padding: 0;
       overflow: hidden;
+      border: 0;
+      background: none;
       color: var(--cwkb-text);
+      font: inherit;
       font-size: var(--cwkb-fs-title);
       font-weight: var(--cwkb-fw-medium);
       line-height: var(--cwkb-lh-title);
+      text-align: left;
       text-overflow: ellipsis;
       white-space: nowrap;
+      cursor: pointer;
+      transition: color var(--cwkb-dur) var(--cwkb-ease);
     }
+    .cwkb-card-title:hover { color: var(--cwkb-accent); }
+    .cwkb-card-title:focus-visible { outline: 2px solid var(--cwkb-accent); outline-offset: 1px; border-radius: 4px; }
     .cwkb-card-meta {
       color: var(--cwkb-text-3);
       font-size: var(--cwkb-fs-meta);
@@ -4562,6 +5061,90 @@ window.__ModuleLoader__.load({
     }
     .cwkb-modal-actions { display: flex; align-items: center; gap: var(--cwkb-s-2); margin-left: auto; }
     
+    /* Selection cards — the pickers inside dialogs (knowledge-base type,
+     * indexing strategy). A ticket-stub card: dashed frame, a hard shadow
+     * when chosen, a stamp in the corner. The input itself is hidden; the
+     * label carries the whole interaction. */
+    .cwkb-type-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--cwkb-s-2);
+    }
+    .cwkb-type-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: var(--cwkb-s-3);
+      border: 1px dashed var(--cwkb-line);
+      border-radius: var(--cwkb-radius, 4px);
+      background: var(--cwkb-surface);
+      cursor: pointer;
+      transition: border-color .12s ease, background .12s ease,
+        box-shadow .12s ease, transform .12s ease;
+    }
+    .cwkb-type-card input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cwkb-type-card:hover {
+      border-color: var(--cwkb-accent);
+      background: var(--cwkb-accent-soft);
+    }
+    .cwkb-type-card.is-active {
+      border-style: solid;
+      border-color: var(--cwkb-accent);
+      background: var(--cwkb-accent-soft);
+      box-shadow: var(--cwkb-shadow-card-hover);
+      transform: translate(-1px, -1px);
+    }
+    .cwkb-type-card.is-active::after {
+      content: '';
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cwkb-accent);
+    }
+    .cwkb-type-card:focus-within {
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+      outline-offset: 2px;
+    }
+    .cwkb-type-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--cwkb-text);
+    }
+    .cwkb-type-card.is-active .cwkb-type-card-head { color: var(--cwkb-accent); }
+    .cwkb-type-card-name { font-size: var(--cwkb-fs-ui); }
+    .cwkb-type-card-badge {
+      padding: 1px 6px;
+      border: 1px dashed var(--cwkb-accent);
+      border-radius: 2px;
+      font-size: var(--cwkb-fs-meta);
+      font-family: var(--cwkb-font-mono);
+      letter-spacing: .04em;
+      color: var(--cwkb-accent);
+      text-transform: uppercase;
+    }
+    .cwkb-type-card-hint {
+      font-size: var(--cwkb-fs-meta);
+      line-height: var(--cwkb-lh-ui);
+      color: var(--cwkb-muted);
+    }
+    .cwkb-faq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--cwkb-s-3);
+    }
+    
     /* Notices. A notice is a sentence with a tone, not a banner. */
     .cwkb-notice,
     .cwkb-alert {
@@ -4643,6 +5226,9 @@ window.__ModuleLoader__.load({
     
     /* Motion. Only entrances, and only short ones. */
     @keyframes cwkb-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes cwkb-rotate { to { transform: rotate(360deg); } }
+    .cwkb-wiki-detail-loading { display: inline-flex; gap: 8px; align-items: center; }
+    .cwkb-wiki-detail-loading .cwkb-icon { animation: cwkb-rotate 1.1s linear infinite; }
     @keyframes cwkb-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     @keyframes cwkb-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
     @keyframes cwkb-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -4655,6 +5241,118 @@ window.__ModuleLoader__.load({
       .cwkb-panel-select, .cwkb-panel-search, .cwkb-chip, .cwkb-menu-item,
       .cwkb-modal-close, .cwkb-tab, .cwkb-row, .cwkb-card, .cwkb-kb-card,
       .cwkb-seg-item, .cwkb-filter-toggle, .cwkb-crumb-root { transition: none; }
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * Workshop Print — the plugin's own atmosphere layer.
+     *
+     * Everything here is scoped under .cwkb-panel, so the host chrome and any
+     * other plugin are untouched. Three ingredients, all cheap: a paper-grain
+     * veil over the panel, serif display faces on the few big words, and print
+     * details (double rules, ticket tags, wavy link underlines, numbered cards)
+     * that carry the handmade feel without adding weight.
+     * ------------------------------------------------------------------ */
+    
+    /* Paper grain. One fixed pseudo-element over the panel, pointer-transparent,
+       so light it only registers as texture. */
+    .cwkb-panel { position: relative; }
+    .cwkb-panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .cwkb-panel > *:not(.cwkb-modal-mask):not(.cwkb-lightbox):not(.cwkb-progress-stack):not(.cwkb-add-menu):not(.cwkb-row-menu):not(.cwkb-filter-panel) { position: relative; z-index: 1; }
+    
+    /* Serif display faces: the panel and detail titles, the overview figures and
+       the wiki article title are the print moments of the panel. */
+    .cwkb-panel-header h1,
+    .cwkb-panel-header [class*="title"]:first-child,
+    .cwkb-detail-title,
+    .cwkb-overview-num,
+    .cwkb-stat-value,
+    .cwkb-wiki-article-title h2 {
+      font-family: var(--cwkb-font-serif);
+      letter-spacing: 0.01em;
+    }
+    
+    /* Section headings read as print headers: a serif small head with a rule. */
+    .cwkb-section-head,
+    .cwkb-group-head {
+      border-bottom: 3px double var(--cwkb-line-strong);
+      padding-bottom: 6px;
+    }
+    
+    /* Ticket tags: the wiki type badge and chips read as punched tickets. */
+    .cwkb-wiki-type-badge,
+    .cwkb-chip {
+      font-family: var(--cwkb-font-mono);
+      letter-spacing: var(--cwkb-track-tag);
+      border-style: dashed;
+    }
+    
+    /* Wavy ink underline on wiki links, solid on hover. */
+    .cwkb-wiki-link {
+      text-decoration-line: underline;
+      text-decoration-style: wavy;
+      text-decoration-color: color-mix(in srgb, var(--cwkb-accent) 55%, transparent);
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    .cwkb-wiki-link:hover {
+      text-decoration-style: solid;
+      text-decoration-color: var(--cwkb-accent);
+    }
+    
+    /* The view-in-graph affordance: a ticket stub, not a plain grey button. */
+    .cwkb-wiki-graph-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px dashed var(--cwkb-accent-line);
+      border-radius: var(--cwkb-r-tag);
+      background: var(--cwkb-accent-soft);
+      color: var(--cwkb-accent);
+      font: inherit;
+      font-size: var(--cwkb-fs-tag);
+      font-family: var(--cwkb-font-mono);
+      letter-spacing: var(--cwkb-track-tag);
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease),
+        box-shadow var(--cwkb-dur) var(--cwkb-ease),
+        transform var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-wiki-graph-btn:hover {
+      background: color-mix(in srgb, var(--cwkb-accent) 18%, transparent);
+      box-shadow: var(--cwkb-shadow-card);
+      transform: translate(-1px, -1px);
+    }
+    .cwkb-wiki-graph-btn:active { transform: none; box-shadow: none; }
+    .cwkb-wiki-graph-btn:focus-visible {
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+      outline-offset: 1px;
+    }
+    
+    /* Cards lift like paper sheets. */
+    .cwkb-card, .cwkb-kb-card, .cwkb-doc-card { box-shadow: var(--cwkb-shadow-card); }
+    .cwkb-card:hover, .cwkb-kb-card:hover, .cwkb-doc-card:hover {
+      box-shadow: var(--cwkb-shadow-card-hover);
+      transform: translate(-1px, -1px);
+    }
+    .cwkb-card:active, .cwkb-kb-card:active, .cwkb-doc-card:active {
+      transform: none;
+      box-shadow: var(--cwkb-shadow-card);
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+      .cwkb-wiki-graph-btn, .cwkb-card, .cwkb-kb-card, .cwkb-doc-card { transition: none; }
+      .cwkb-card:hover, .cwkb-kb-card:hover, .cwkb-doc-card:hover { transform: none; }
     }
     `
     
@@ -4676,6 +5374,776 @@ window.__ModuleLoader__.load({
       tag.dataset.plugin = NS
       tag.dataset.pluginCss = tagId
       tag.textContent = DESIGN_CSS
+      document.head.appendChild(tag)
+    }
+    
+    /* ---- 03-refine.js ---- */
+    /**
+     * The refinement sheet: the last word on how the panel looks and feels.
+     *
+     * `01-styles.js` lays the panel out and `02-design.js` gives it a design
+     * system; this sheet is the polish that sits on top of both. It is injected
+     * last on purpose — every rule here wins against the sheet it refines, which
+     * is the only way to correct a rule without rewriting it in place.
+     *
+     * Three things live here.
+     *
+     * 1. The **amber scale**. The brand hue does three jobs and one value cannot do
+     *    all three: a graphic that only has to be *seen* (a rule, a dot, a tab
+     *    underline), a word that has to be *read* (a badge, a label, a link), and a
+     *    solid fill that has to carry a white label. At #D97A1F the brand amber
+     *    reaches 3.1:1 on paper — enough for a rule, not enough for a word — so the
+     *    scale is split into three ranks, and the readable one is dark enough to
+     *    clear 4.5:1 in both themes.
+     *
+     * 2. The **commitment ladder**. The host's own primary fill is the host's
+     *    colour: in the ink theme it is black, and a black button on a paper panel
+     *    reads as a hole rather than as a decision. The plugin's primary is the
+     *    brand amber instead, with the hard print shadow the cards already use, so
+     *    the one thing the panel wants done is the one thing the eye lands on.
+     *
+     * 3. The **states**. A control has more states than "idle" and "pressed": it
+     *    has hover, focus, disabled, busy and selected, and a panel that only
+     *    styles the first two of them feels unfinished at exactly the moment the
+     *    user is waiting — a submit that is already running, a row that is chosen.
+     */
+    
+    const REFINE_CSS = `
+    /* ------------------------------------------------------------------ *
+     * 1. The amber scale
+     *
+     * Three ranks, one hue. A rule can be bright; a word cannot; a fill must
+     * carry its label. Splitting the hue into a graphic amber, an ink amber and
+     * a fill amber is what lets the same brand colour appear as a tab underline
+     * and as a readable badge without either of them failing contrast.
+     * ------------------------------------------------------------------ */
+    body {
+      /* A word in amber. 5.5:1 on paper, 7.9:1 on the dark ground. */
+      --cwkb-accent-ink: #A2540A;
+      /* A solid fill with a label on it. 4.7:1 with white, 6.8:1 with the dark
+         label the dark theme puts on it. */
+      --cwkb-accent-strong: #B25E12;
+      --cwkb-on-strong: #FFFFFF;
+      /* The print shadow that belongs to a filled amber surface. */
+      --cwkb-accent-halo: color-mix(in srgb, #D97A1F 26%, transparent);
+      --cwkb-accent-wash: color-mix(in srgb, #D97A1F 8%, transparent);
+    
+      /* The ring a keyboard user sees. The host's ring is the host's colour;
+         ours follows the amber ink so the two never disagree. */
+      --cwkb-focus-ring: var(--dsw-focus-ring-color, #A2540A);
+    
+      /* Three speeds. A press answers in a frame, a hover settles in a beat, and
+         only an entrance is allowed to take its time. */
+      --cwkb-dur-fast: 110ms;
+      --cwkb-dur-slow: 240ms;
+    
+      /* The faintest ink there is: a placeholder, a rule label, a timestamp that
+         is not the point of the row. */
+      --cwkb-text-4: color-mix(in srgb, var(--cwkb-text-3) 74%, transparent);
+    
+      /* The paper the graph labels are written on. It is the colour of the page,
+         so a name that crosses an edge stays readable. */
+      --cwkb-graph-label-halo: rgba(255, 255, 255, .84);
+    }
+    body[data-ds-dark-theme] {
+      /* On the dark ground the brand amber is already legible as a word, so the
+         ink rank moves up the scale instead of moving down it. */
+      --cwkb-accent-ink: #E79A46;
+      --cwkb-accent-strong: #E08A34;
+      --cwkb-on-strong: #14161A;
+      --cwkb-accent-halo: color-mix(in srgb, #E79A46 24%, transparent);
+      --cwkb-accent-wash: color-mix(in srgb, #E79A46 10%, transparent);
+      --cwkb-focus-ring: var(--dsw-focus-ring-color, #E79A46);
+      --cwkb-graph-label-halo: rgba(20, 22, 26, .8);
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 2. The commitment ladder
+     *
+     * Four ranks, each one step further from "do this": the committing
+     * action, the ordinary one, the quiet one and the destructive one. A
+     * panel that shows the committing action in the same weight as "刷新"
+     * has no hierarchy at all.
+     * ------------------------------------------------------------------ */
+    .cwkb-panel-button,
+    .cwkb-btn {
+      transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        color var(--cwkb-dur-fast) var(--cwkb-ease),
+        box-shadow var(--cwkb-dur-fast) var(--cwkb-ease),
+        transform var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    .cwkb-panel-button:hover:not(:disabled),
+    .cwkb-btn:hover:not(:disabled) {
+      background: var(--cwkb-hover);
+      border-color: var(--cwkb-line-strong);
+    }
+    .cwkb-panel-button:active:not(:disabled),
+    .cwkb-btn:active:not(:disabled) { background: var(--cwkb-active); }
+    
+    /* The one that commits. The fill is the brand, the label is set heavier than
+       the rest of the panel, and the hard shadow gives it the same lift the cards
+       have — so the eye finds the action without reading it. */
+    .cwkb-panel-button-primary,
+    .cwkb-btn-primary {
+      border-color: transparent;
+      background: var(--cwkb-accent-strong);
+      color: var(--cwkb-on-strong);
+      font-weight: var(--cwkb-fw-semibold);
+      box-shadow: 2px 2px 0 var(--cwkb-accent-halo);
+    }
+    .cwkb-panel-button-primary:hover:not(:disabled),
+    .cwkb-btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--cwkb-accent-strong) 86%, #000);
+      border-color: transparent;
+      box-shadow: 3px 3px 0 var(--cwkb-accent-halo);
+      transform: translate(-1px, -1px);
+    }
+    .cwkb-panel-button-primary:active:not(:disabled),
+    .cwkb-btn-primary:active:not(:disabled) {
+      background: color-mix(in srgb, var(--cwkb-accent-strong) 80%, #000);
+      border-color: transparent;
+      box-shadow: none;
+      transform: translate(1px, 1px);
+    }
+    
+    /* The destructive one, solid: it only ever appears in the dialog that
+       confirms the deletion, where it is the only thing the user should be able
+       to hit by accident. */
+    .cwkb-panel-button-danger,
+    .cwkb-btn-danger {
+      background: var(--cwkb-error);
+      color: var(--cwkb-on-strong);
+      font-weight: var(--cwkb-fw-semibold);
+    }
+    .cwkb-panel-button-danger:hover:not(:disabled),
+    .cwkb-btn-danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--cwkb-error) 86%, #000);
+      border-color: transparent;
+    }
+    
+    /* The quiet one: no border until it is hovered, so a row of them does not
+       read as a row of boxes. */
+    .cwkb-panel-button-ghost,
+    .cwkb-btn-ghost { color: var(--cwkb-text-2); }
+    .cwkb-panel-button-ghost:hover:not(:disabled),
+    .cwkb-btn-ghost:hover:not(:disabled) {
+      background: var(--cwkb-hover);
+      border-color: transparent;
+      color: var(--cwkb-text);
+    }
+    
+    /* Two sizes. A toolbar of small buttons and a row of ordinary ones must not
+       share a height, or the toolbar reads as a shelf of mismatched tins. */
+    .cwkb-panel-button-sm,
+    .cwkb-btn-sm {
+      height: 26px;
+      padding: 0 9px;
+      gap: 5px;
+      font-size: var(--cwkb-fs-meta);
+    }
+    .cwkb-panel-button-lg,
+    .cwkb-btn-lg {
+      height: 36px;
+      padding: 0 14px;
+    }
+    
+    /* Disabled: visibly inert, and honest about being inert. A dimmed button
+       that still takes the click is worse than no button at all.
+    
+       The primary button is the one that used to go muddy: an amber fill faded
+       to 45 % with the saturation pulled out of it lands on a brown that looks
+       like a mistake rather than a state. So the disabled primary gives up its
+       fill altogether and keeps only its shape — a hairline box with quiet ink
+       in it. It still reads as "the committing action, and it is not available",
+       which is the whole truth of the button. */
+    .cwkb-panel-button:disabled,
+    .cwkb-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      filter: saturate(.4);
+      box-shadow: none;
+      transform: none;
+    }
+    .cwkb-panel-button-primary:disabled,
+    .cwkb-btn-primary:disabled,
+    .cwkb-panel-button-danger:disabled,
+    .cwkb-btn-danger:disabled {
+      border-color: var(--cwkb-line);
+      background: var(--cwkb-inset);
+      color: var(--cwkb-text-4);
+      filter: none;
+      opacity: 1;
+    }
+    
+    /* Busy: the label steps aside for a ring, so the button keeps its width and
+       the panel does not jump. The button is inert while it spins. */
+    .cwkb-panel-button[aria-busy="true"],
+    .cwkb-btn[aria-busy="true"] {
+      position: relative;
+      color: transparent;
+      cursor: progress;
+      pointer-events: none;
+      transform: none;
+    }
+    .cwkb-panel-button[aria-busy="true"]::after,
+    .cwkb-btn[aria-busy="true"]::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 13px;
+      height: 13px;
+      margin: -7px 0 0 -7px;
+      border: 2px solid var(--cwkb-spinner, var(--cwkb-text-3));
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: cwkb-spin 720ms linear infinite;
+    }
+    .cwkb-panel-button-primary[aria-busy="true"],
+    .cwkb-btn-primary[aria-busy="true"],
+    .cwkb-panel-button-danger[aria-busy="true"],
+    .cwkb-btn-danger[aria-busy="true"] { --cwkb-spinner: var(--cwkb-on-strong); }
+    @keyframes cwkb-spin { to { transform: rotate(360deg); } }
+    
+    /* ------------------------------------------------------------------ *
+     * 3. Focus, cursor and the keyboard
+     *
+     * A keyboard user has no other way to know where they are, so the ring is
+     * never removed — it is only ever made consistent. Everything that answers a
+     * click says so with a pointer, and everything that can be selected says so
+     * with a ring.
+     * ------------------------------------------------------------------ */
+    .cwkb-panel button,
+    .cwkb-panel [role="button"],
+    .cwkb-panel .cwkb-row,
+    .cwkb-panel .cwkb-type-card,
+    .cwkb-panel .cwkb-wiki-link { cursor: pointer; }
+    .cwkb-panel [aria-disabled="true"] { cursor: not-allowed; }
+    
+    .cwkb-panel :focus-visible {
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--cwkb-focus-ring);
+      outline-offset: 1px;
+    }
+    .cwkb-panel .cwkb-row:focus-visible,
+    .cwkb-panel .cwkb-chunk-card:focus-visible,
+    .cwkb-panel .cwkb-kb-card:focus-visible,
+    .cwkb-panel .cwkb-doc-card:focus-visible,
+    .cwkb-panel .cwkb-type-card:focus-visible,
+    .cwkb-panel .cwkb-wiki-link:focus-visible { outline-offset: 2px; }
+    
+    /* ------------------------------------------------------------------ *
+     * 4. The list row
+     *
+     * A row is scanned, not read: the type tile says what the file is, the
+     * title says which one, the meta says how big and how old, and the status
+     * says whether it is ready. The selected row is the only one with ink on
+     * it, so it has to carry the panel's amber.
+     * ------------------------------------------------------------------ */
+    .cwkb-row { transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease); }
+    .cwkb-row:hover { background: var(--cwkb-hover); }
+    .cwkb-row[aria-selected="true"],
+    .cwkb-row:has(.cwkb-row-open[aria-selected="true"]) { background: var(--cwkb-accent-wash); }
+    .cwkb-row[aria-selected="true"]::before,
+    .cwkb-row:has(.cwkb-row-open[aria-selected="true"])::before {
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--cwkb-accent);
+    }
+    .cwkb-row-title {
+      font-weight: var(--cwkb-fw-medium);
+      letter-spacing: -0.006em;
+    }
+    .cwkb-row-meta { color: var(--cwkb-text-4); }
+    .cwkb-row-meta > .cwkb-sep { color: var(--cwkb-text-4); opacity: .8; }
+    /* The type tile is the row's shape: it grows a hair on hover so the row
+       reads as being touched without the tile ever changing colour. */
+    .cwkb-row:hover .cwkb-type-tile {
+      border-color: color-mix(in srgb, var(--cwkb-fam) 42%, transparent);
+      transform: translateY(-1px);
+    }
+    .cwkb-type-tile {
+      transition: border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        transform var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 5. Tags, badges and status
+     *
+     * A tag is a word in a box, so the word has to be readable and the box has
+     * to be quiet. The mono face and the wide tracking are what make a run of
+     * tags read as labels rather than as text that happened to be coloured.
+     * ------------------------------------------------------------------ */
+    .cwkb-badge {
+      font-family: var(--cwkb-font-mono);
+      letter-spacing: var(--cwkb-track-tag);
+    }
+    .cwkb-badge[data-tone="info"] {
+      border-color: var(--cwkb-accent-line);
+      background: var(--cwkb-accent-wash);
+      color: var(--cwkb-accent-ink);
+    }
+    .cwkb-badge[data-tone="muted"] { color: var(--cwkb-text-4); }
+    .cwkb-chip[aria-pressed="true"],
+    .cwkb-chip[data-active="true"] {
+      border-color: var(--cwkb-accent-line);
+      background: var(--cwkb-accent-wash);
+      color: var(--cwkb-accent-ink);
+    }
+    
+    /* A status is a dot and a word. The dot carries the colour, the word carries
+       the meaning — so the dot gets a halo and the word gets the same ink as
+       everything else, which keeps a green dot from shouting over a black row. */
+    .cwkb-status { letter-spacing: .01em; }
+    .cwkb-status::before {
+      width: 7px;
+      height: 7px;
+      box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
+    }
+    .cwkb-status[data-tone="success"]::before { background: var(--cwkb-success); }
+    .cwkb-status[data-tone="info"]::before { background: var(--cwkb-accent); }
+    .cwkb-status[data-tone="info"] { color: var(--cwkb-accent-ink); }
+    .cwkb-status[data-tone="warning"]::before { background: var(--cwkb-warn); }
+    .cwkb-status[data-tone="error"]::before,
+    .cwkb-status[data-tone="danger"]::before { background: var(--cwkb-error); }
+    
+    /* ------------------------------------------------------------------ *
+     * 6. Tabs and the segmented control
+     *
+     * A tab row is one object with a position, not a row of buttons. The
+     * underline is the position; it grows from the left so the eye can follow
+     * it, and the count rides on the tab rather than beside it.
+     * ------------------------------------------------------------------ */
+    .cwkb-tab { transition: color var(--cwkb-dur-fast) var(--cwkb-ease); }
+    .cwkb-tab:hover { color: var(--cwkb-text); }
+    .cwkb-tab[aria-selected="true"] { color: var(--cwkb-text); }
+    .cwkb-tab[aria-selected="true"]::after {
+      height: 2px;
+      background: var(--cwkb-accent);
+      animation: cwkb-grow 180ms var(--cwkb-ease);
+    }
+    .cwkb-tab[aria-selected="true"] .cwkb-count {
+      background: var(--cwkb-accent-wash);
+      color: var(--cwkb-accent-ink);
+    }
+    .cwkb-seg {
+      background: var(--cwkb-inset);
+      transition: background-color var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    .cwkb-seg-item[aria-pressed="true"] {
+      background: var(--cwkb-surface);
+      color: var(--cwkb-text);
+      font-weight: var(--cwkb-fw-semibold);
+      box-shadow: var(--cwkb-shadow-card);
+    }
+    .cwkb-seg-item:hover:not(:disabled) { color: var(--cwkb-text); }
+    
+    /* The filter toggle, when it is doing something, says so with the same amber
+       the committing button uses — otherwise the reader has to open it to find
+       out that a filter is on. */
+    .cwkb-filter-toggle[data-active="true"] {
+      border-color: var(--cwkb-accent-line);
+      background: var(--cwkb-accent-wash);
+      color: var(--cwkb-accent-ink);
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 7. The chunk card
+     *
+     * A chunk is a piece of text with an address. The address is the index and
+     * the version; the text is the payload. So the payload is set for reading —
+     * a measure that stops the eye at a comfortable line length — and the
+     * address is set in mono, small, and quiet.
+     * ------------------------------------------------------------------ */
+    .cwkb-chunk-card {
+      transition: border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        box-shadow var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    .cwkb-chunk-card:hover {
+      border-left-color: var(--cwkb-accent);
+      background: var(--cwkb-surface-hover);
+    }
+    .cwkb-chunk-card-head { gap: var(--cwkb-s-2); }
+    .cwkb-chunk-card-body {
+      max-width: 68ch;
+      color: var(--cwkb-text);
+      font-size: var(--cwkb-fs-body);
+      line-height: var(--cwkb-lh-body);
+    }
+    .cwkb-chunk-index,
+    .cwkb-chunk-badge {
+      font-family: var(--cwkb-font-mono);
+      letter-spacing: var(--cwkb-track-tag);
+    }
+    /* The version of a chunk is bookkeeping: it belongs on the right, in the
+       faintest ink there is, and it must never be mistaken for a status. */
+    .cwkb-chunk-revision {
+      color: var(--cwkb-text-4);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-tag);
+      letter-spacing: var(--cwkb-track-tag);
+    }
+    /* The size of the chunk: a figure with its unit, set on the right so the
+       card's body keeps the left edge the reader is scanning along. */
+    .cwkb-chunk-count {
+      align-self: flex-end;
+      color: var(--cwkb-text-4);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-tag);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .01em;
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 8. Fields
+     *
+     * One height, one radius, one border — and a ring that says "you are
+     * here" without a second border colour.
+     * ------------------------------------------------------------------ */
+    .cwkb-input,
+    .cwkb-select,
+    .cwkb-textarea,
+    .cwkb-panel-select,
+    .cwkb-panel-search {
+      transition: border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        background-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        box-shadow var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    .cwkb-input:hover:not(:disabled),
+    .cwkb-select:hover:not(:disabled),
+    .cwkb-textarea:hover:not(:disabled),
+    .cwkb-panel-select:hover:not(:disabled),
+    .cwkb-panel-search:hover:not(:disabled) { border-color: var(--cwkb-line-strong); }
+    .cwkb-input:focus,
+    .cwkb-select:focus,
+    .cwkb-textarea:focus,
+    .cwkb-panel-select:focus,
+    .cwkb-panel-search:focus {
+      border-color: var(--cwkb-accent);
+      box-shadow: 0 0 0 3px var(--cwkb-accent-wash);
+    }
+    .cwkb-input::placeholder,
+    .cwkb-textarea::placeholder,
+    .cwkb-panel-search::placeholder { color: var(--cwkb-text-4); }
+    .cwkb-input:disabled,
+    .cwkb-select:disabled,
+    .cwkb-textarea:disabled { opacity: .5; cursor: not-allowed; }
+    
+    /* ------------------------------------------------------------------ *
+     * 9. Notices, empty states and the graph
+     * ------------------------------------------------------------------ */
+    .cwkb-notice { border-radius: var(--cwkb-r-card); }
+    .cwkb-notice-icon { flex: none; }
+    .cwkb-empty {
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-ui);
+      line-height: var(--cwkb-lh-body);
+    }
+    /* An empty state is an instruction, so it is given a frame that says
+       "this is a place, and it is waiting for something". The glyph gets a
+       circle of its own, because a bare icon floating above a sentence reads
+       like a rendering accident rather than a designed pause. */
+    .cwkb-empty-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--cwkb-s-3);
+      max-width: 48ch;
+      padding: var(--cwkb-s-6);
+      border: 1px dashed var(--cwkb-line-strong);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-inset);
+    }
+    .cwkb-empty-box .cwkb-empty-icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: 50%;
+      background: var(--cwkb-raised);
+      color: var(--cwkb-accent-ink);
+      opacity: 1;
+    }
+    .cwkb-empty-box .cwkb-empty-title { font-size: var(--cwkb-fs-title); }
+    /* The frame is the width of the text, so the sentence is not wrapped into a
+       narrow column in the middle of it. */
+    .cwkb-empty-hint { max-width: 46ch; text-wrap: pretty; }
+    .cwkb-empty-box { width: min(46ch, 100%); }
+    
+    /* The graph is a canvas, and a canvas is invisible to a screen reader: it
+       needs a name and a text equivalent, or the panel is a picture to anyone
+       who cannot see it. */
+    .cwkb-graph-canvas {
+      background: var(--cwkb-well);
+      border: 1px solid var(--cwkb-hairline);
+      border-radius: var(--cwkb-r-card);
+    }
+    .cwkb-graph-canvas:focus-visible {
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--cwkb-focus-ring);
+      outline-offset: 2px;
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 10. The search view
+     *
+     * A search box that is waiting for a query has to say so, and it has to
+     * say what a query may look like. The examples are built from the name
+     * of the knowledge base, so they ask about what is actually inside it
+     * instead of about nothing in particular.
+     * ------------------------------------------------------------------ */
+    .cwkb-search-field {
+      position: relative;
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      min-width: 0;
+    }
+    .cwkb-search-field .cwkb-panel-search { width: 100%; }
+    /* The magnifier sits inside the field, so the field itself says what it is
+       for and the eye does not have to read the placeholder to find out. */
+    .cwkb-search-field-icon {
+      position: absolute;
+      left: 10px;
+      display: flex;
+      align-items: center;
+      color: var(--cwkb-text-4);
+      pointer-events: none;
+      transition: color var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    .cwkb-search-field:focus-within .cwkb-search-field-icon { color: var(--cwkb-accent); }
+    .cwkb-search-field .cwkb-panel-search { padding-left: 30px; }
+    /* The keyboard shortcut is a key on a keyboard: it is drawn like one. */
+    .cwkb-kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid var(--cwkb-line-strong);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--cwkb-raised);
+      color: var(--cwkb-text-3);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-tag);
+      line-height: 1.4;
+    }
+    .cwkb-search-hint {
+      flex: none;
+      color: var(--cwkb-text-4);
+      font-size: var(--cwkb-fs-meta);
+      white-space: nowrap;
+    }
+    /* The run button is the only way to start a search, so it carries a glyph and
+       the glyph points the way the search goes. */
+    .cwkb-search-run { gap: 6px; }
+    .cwkb-search-run .cwkb-icon { flex: none; }
+    .cwkb-search-start {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--cwkb-s-4);
+      padding: var(--cwkb-s-6) var(--cwkb-s-4);
+      min-height: 0;
+    }
+    /* The empty state would otherwise take all the room it can get and push the
+       examples off the bottom of the pane. */
+    .cwkb-search-start > .cwkb-empty { flex: 0 0 auto; }
+    .cwkb-example-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--cwkb-s-2);
+      max-width: 62ch;
+    }
+    .cwkb-example-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-weight: var(--cwkb-fw-medium);
+    }
+    .cwkb-example-label .cwkb-icon { color: var(--cwkb-accent); }
+    /* An example is a query waiting to happen, so it is drawn like a chip with a
+       caret in it: the dashed edge says "not a real query", the caret says "and
+       this one runs when you touch it". */
+    .cwkb-example {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px 5px 11px;
+      border: 1px dashed var(--cwkb-line-strong);
+      border-radius: var(--cwkb-r-pill);
+      background: var(--cwkb-raised);
+      color: var(--cwkb-text-2);
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+      transition: border-color var(--cwkb-dur-fast) var(--cwkb-ease),
+        color var(--cwkb-dur-fast) var(--cwkb-ease),
+        background-color var(--cwkb-dur-fast) var(--cwkb-ease);
+    }
+    .cwkb-example .cwkb-icon { flex: none; color: var(--cwkb-text-4); transition: color var(--cwkb-dur-fast) var(--cwkb-ease); }
+    .cwkb-example:hover {
+      border-style: solid;
+      border-color: var(--cwkb-accent);
+      background: var(--cwkb-accent-wash);
+      color: var(--cwkb-accent-ink);
+    }
+    .cwkb-example:hover .cwkb-icon { color: var(--cwkb-accent); }
+    
+    /* A passage is a quotation: it is set in the mono face, the way quoted
+       matter is, so the eye can tell the words of the document from the words
+       of the panel. */
+    .cwkb-hit-content { font-family: var(--cwkb-font-mono); }
+    .cwkb-hit { border-radius: 0 var(--cwkb-r-control) var(--cwkb-r-control) 0; }
+    
+    /* ------------------------------------------------------------------ *
+     * 11. The scrim
+     *
+     * The mask under a dialog has to put the dialog in front of the page and
+     * the page behind the dialog. A pale veil does neither: the page keeps
+     * competing for attention, and the dialog reads as one more thing on the
+     * screen rather than the only thing.
+     * ------------------------------------------------------------------ */
+    .cwkb-modal-mask {
+      background: rgba(16, 18, 22, .46);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+    }
+    body[data-ds-dark-theme] .cwkb-modal-mask { background: rgba(0, 0, 0, .62); }
+    
+    /* ------------------------------------------------------------------ *
+     * 12. Degrees and tags
+     *
+     * A degree is a level of seriousness, and it has to be readable as one: the
+     * word carries the name, a mark carries the grade, and the two never fight
+     * over the same ink. The tags are set in the mono face with a wide tracking
+     * and a fixed height, so a run of them lines up like the labels on a form.
+     * ------------------------------------------------------------------ */
+    .cwkb-severity-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 1px 8px 1px 7px;
+      border-radius: var(--cwkb-r-tag);
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-tag);
+      font-weight: var(--cwkb-fw-semibold);
+      letter-spacing: var(--cwkb-track-tag);
+      line-height: 16px;
+      white-space: nowrap;
+    }
+    /* The mark is the grade, and it is drawn so the three degrees are told apart
+       even in a list of greys: a hollow ring for information, a filled disc for
+       a warning, and a filled disc inside a ring for an error. The ink changes
+       with it, but the shape carries the same message on its own. */
+    .cwkb-severity-badge::before {
+      content: "";
+      flex: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .cwkb-severity-badge[data-tone="info"] {
+      border: 1px solid color-mix(in srgb, var(--cwkb-degree-info) 34%, transparent);
+      background: color-mix(in srgb, var(--cwkb-degree-info) 9%, transparent);
+      color: var(--cwkb-degree-info);
+    }
+    .cwkb-severity-badge[data-tone="info"]::before {
+      background: transparent;
+      border: 1.5px solid var(--cwkb-degree-info);
+    }
+    .cwkb-severity-badge[data-tone="warning"] {
+      border: 1px solid color-mix(in srgb, var(--cwkb-degree-warning) 34%, transparent);
+      background: color-mix(in srgb, var(--cwkb-degree-warning) 9%, transparent);
+      color: var(--cwkb-degree-warning);
+    }
+    .cwkb-severity-badge[data-tone="warning"]::before { background: var(--cwkb-degree-warning); }
+    .cwkb-severity-badge[data-tone="error"] {
+      border: 1px solid color-mix(in srgb, var(--cwkb-degree-error) 38%, transparent);
+      background: color-mix(in srgb, var(--cwkb-degree-error) 10%, transparent);
+      color: var(--cwkb-degree-error);
+    }
+    .cwkb-severity-badge[data-tone="error"]::before {
+      background: var(--cwkb-degree-error);
+      box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cwkb-degree-error) 34%, transparent);
+    }
+    
+    /* One height for every tag in the panel: 20 px, one line, no exceptions. */
+    .cwkb-badge,
+    .cwkb-chip {
+      min-height: 20px;
+      padding: 1px 7px;
+      line-height: 18px;
+      white-space: nowrap;
+    }
+    .cwkb-chip { padding: 2px 9px; line-height: 16px; }
+    
+    .cwkb-chunk-index {
+      color: var(--cwkb-accent-ink);
+      font-weight: var(--cwkb-fw-semibold);
+      letter-spacing: var(--cwkb-track-tag);
+    }
+    .cwkb-chunk-type {
+      border-style: dashed;
+      letter-spacing: var(--cwkb-track-tag);
+    }
+    
+    /* ------------------------------------------------------------------ *
+     * 13. Less motion
+     *
+     * The panel animates entrances and nothing else. When the system asks for
+     * less motion, the entrances stop and the loops stop with them.
+     * ------------------------------------------------------------------ */
+    @media (prefers-reduced-motion: reduce) {
+      .cwkb-panel *,
+      .cwkb-panel *::before,
+      .cwkb-panel *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+      }
+      .cwkb-panel-button[aria-busy="true"]::after,
+      .cwkb-btn[aria-busy="true"]::after {
+        border-right-color: var(--cwkb-spinner, var(--cwkb-text-3));
+        animation: none;
+      }
+      .cwkb-panel-button-primary:hover:not(:disabled),
+      .cwkb-btn-primary:hover:not(:disabled),
+      .cwkb-card:hover,
+      .cwkb-kb-card:hover,
+      .cwkb-doc-card:hover,
+      .cwkb-wiki-graph-btn:hover { transform: none; }
+      .cwkb-panel-button-primary:active:not(:disabled),
+      .cwkb-btn-primary:active:not(:disabled) { transform: none; }
+    }
+    `
+    
+    /**
+     * Inject the refinement sheet after every other sheet of the plugin.
+     *
+     * The tag has to land last: the sheet corrects rules that live in the other
+     * sheets, and a correction that arrives earlier is a correction that loses.
+     * @returns {void} nothing.
+     */
+    function installRefineStyles() {
+      if (typeof document === 'undefined')
+        return
+      const tagId = `${NS}/refine.css`
+      if (document.querySelector(`style[data-plugin-css="${tagId}"]`))
+        return
+      const tag = document.createElement('style')
+      tag.dataset.plugin = NS
+      tag.dataset.pluginCss = tagId
+      tag.textContent = REFINE_CSS
       document.head.appendChild(tag)
     }
     
@@ -4720,6 +6188,8 @@ window.__ModuleLoader__.load({
       minus: [["path",{"d":"M5 12h14"}]],
       more: [["circle",{"cx":12,"cy":12,"r":1}],["circle",{"cx":19,"cy":12,"r":1}],["circle",{"cx":5,"cy":12,"r":1}]],
       search: [["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":11,"cy":11,"r":8}]],
+      zoomIn: [["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":11,"cy":11,"r":8}],["path",{"d":"M11 8v6"}],["path",{"d":"M8 11h6"}]],
+      zoomOut: [["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":11,"cy":11,"r":8}],["path",{"d":"M8 11h6"}]],
       filter: [["path",{"d":"M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"}]],
       refresh: [["path",{"d":"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"}],["path",{"d":"M21 3v5h-5"}],["path",{"d":"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"}],["path",{"d":"M8 16H3v5"}]],
       settings: [["path",{"d":"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}],["circle",{"cx":12,"cy":12,"r":3}]],
@@ -4814,6 +6284,7 @@ window.__ModuleLoader__.load({
       star: [["path",{"d":"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"}]],
       bookmark: [["path",{"d":"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"}]],
       pin: [["path",{"d":"M12 17v5"}],["path",{"d":"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"}]],
+      frame: [["path",{"d":"M7 3H5a2 2 0 0 0-2 2v2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}]],
     }
     
     /** The Lucide file each key was vendored from, kept for reference. */
@@ -4925,10 +6396,23 @@ window.__ModuleLoader__.load({
       star: "star",
       bookmark: "bookmark",
       pin: "pin",
+      frame: "frame",
     }
     
     /** The box an icon is drawn in when the caller names no size. */
     const ICON_SIZE = 16
+    
+    /**
+     * The four sizes an icon is allowed to be.
+     *
+     * An icon that is 15 pixels tall next to one that is 16 does not look like a
+     * mistake — it looks like the panel cannot make up its mind, and the eye reads
+     * the pair as two different weights. So the sizes are named rather than
+     * measured: a small icon rides on a label, the medium one is the size of a
+     * button's glyph, the large one heads a panel, and the extra-large one is
+     * only ever an empty state.
+     */
+    const ICON_SIZES = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24 }
     
     /**
      * The pen an icon is drawn with. Lucide's own default is 2 px, which is right
@@ -4938,9 +6422,27 @@ window.__ModuleLoader__.load({
     const ICON_PEN = 1.75
     
     /**
+     * The pixel box of an icon, from either a name or a number.
+     *
+     * A named size is the way the panel should ask for an icon; a number is still
+     * accepted, because a caller that measures something else — a glyph in a
+     * table cell of its own — has a reason of its own.
+     * @param {string|number} size - the name of a size, or its pixel box.
+     * @returns {number} the box in pixels.
+     */
+    function iconSize(size) {
+      if (typeof size === 'number')
+        return size
+      if (typeof size === 'string' && typeof ICON_SIZES[size] === 'number')
+        return ICON_SIZES[size]
+      return ICON_SIZE
+    }
+    
+    /**
      * One glyph of the icon set.
-     * @param {object} props - `name` picks the glyph, `size` its box in pixels,
-     * `strokeWidth` its pen, `className` the caller's own class.
+     * @param {object} props - `name` picks the glyph, `size` its box (a name such
+     * as `md` or a pixel count), `strokeWidth` its pen, `className` the caller's
+     * own class.
      * @returns {object} the React element of the glyph, or null for a name the set
      * does not have.
      */
@@ -4949,7 +6451,7 @@ window.__ModuleLoader__.load({
       const parts = ICON_DATA[name]
       if (parts === undefined)
         return null
-      const size = typeof props?.size === 'number' ? props.size : ICON_SIZE
+      const size = iconSize(props?.size)
       const pen = typeof props?.strokeWidth === 'number' ? props.strokeWidth : ICON_PEN
       const className = props?.className === undefined ? 'cwkb-icon' : `cwkb-icon ${props.className}`
       return h('svg', {
@@ -5066,7 +6568,16 @@ window.__ModuleLoader__.load({
         type: 'button',
         className: tone === 'danger' ? 'cwkb-menu-item cwkb-menu-item-danger' : 'cwkb-menu-item',
         disabled: disabled === true,
-        onClick,
+        // The menu lives inside the row it belongs to, so the click has to stop
+        // here instead of reaching the row behind it. The button does that itself
+        // rather than the menu around it: a container that swallows clicks is a
+        // click target of its own, and a keyboard user cannot reach it.
+        onClick: event => {
+          event?.stopPropagation?.()
+          if (disabled === true)
+            return
+          onClick?.(event)
+        },
       }, label)
     }
     
@@ -5082,7 +6593,11 @@ window.__ModuleLoader__.load({
         type: 'button',
         className: tone === 'danger' ? 'cwkb-chip cwkb-chip-danger' : 'cwkb-chip',
         disabled: disabled === true,
-        onClick,
+        onClick: event => {
+          if (disabled === true)
+            return
+          onClick?.(event)
+        },
       }, label)
     }
     
@@ -5167,6 +6682,8 @@ window.__ModuleLoader__.load({
       const [preview, setPreview] = useState(null)
       /** Which half of the detail pane is visible: the native preview, the source info or the chunks. */
       const [detailTab, setDetailTab] = useState('preview')
+      /** Preview magnification, 1 = fit width; reset whenever another document opens. */
+      const [zoom, setZoom] = useState(1)
       /** The chunk whose workspace is open, if any. */
       const [chunkOpen, setChunkOpen] = useState('')
       /** Bumped after a chunk changed, so the chunk list reads itself again. */
@@ -5623,7 +7140,7 @@ window.__ModuleLoader__.load({
        * knowledge base update that fails only warns: the upload goes on.
        */
       const confirmUpload = async () => {
-        if (pendingFiles.length === 0)
+        if (uploading !== null || pendingFiles.length === 0)
           return
         const files = pendingFiles
         const chosen = uploadTagChoice
@@ -5749,6 +7266,8 @@ window.__ModuleLoader__.load({
        * says so instead of dropping it.
        */
       const deleteDocuments = () => {
+        if (targets.length === 0)
+          return
         setUploadErrors([])
         const ids = [...targets]
         bridgeRead('documents-batch-delete', { knowledgeBaseId: base.id, knowledgeIds: ids })
@@ -5898,6 +7417,8 @@ window.__ModuleLoader__.load({
        * how many failed and the reason it gave.
        */
       const moveToBase = () => {
+        if (moveBaseChoice === '')
+          return
         setUploadErrors([])
         const ids = [...targets]
         const target = moveBaseChoice
@@ -6037,7 +7558,15 @@ window.__ModuleLoader__.load({
         setDetailError('')
         setDetail(null)
         setPreview(null)
-        setDetailTab('preview')
+        setZoom(1)
+        const path = document_.filePath ?? document_.file_path ?? ''
+        const kind = fileKind(document_.fileType)
+        const extension = fileExtension(document_.fileType)
+        const renderable = kind === 'image' || kind === 'pdf' || kind === 'text' || extension === 'docx'
+        // Without a stored original file (uploads excepted) there is nothing to
+        // preview natively, so the parsed chunks are the useful view: open on
+        // them directly instead of showing an empty preview notice.
+        setDetailTab(path !== '' && renderable ? 'preview' : 'chunks')
         setChunkOpen('')
         bridgeRead('document', { knowledgeId: document_.id })
           .then(value => {
@@ -6139,8 +7668,8 @@ window.__ModuleLoader__.load({
           : current.concat(id))
       }
     
-      /** The preview block of the detail pane. */
-      const previewPane = preview === null
+      /** The preview block of the detail pane, optionally magnified. */
+      const previewBody = preview === null
         ? null
         : preview.kind === 'loading'
           ? h('div', { className: 'cwkb-center' }, t('common.loading'))
@@ -6159,6 +7688,40 @@ window.__ModuleLoader__.load({
                   : preview.kind === 'text'
                     ? h('pre', { className: 'cwkb-preview-text' }, preview.text)
                     : h(Notice, null, t('docs.noNativePreview'))
+      const zoomable = preview !== null && ['image', 'pdf', 'docx', 'text'].includes(preview.kind)
+      const previewPane = previewBody === null
+        ? null
+        : h('div', { className: 'cwkb-preview-shell' },
+          zoomable
+            ? h('div', { className: 'cwkb-preview-toolbar' },
+              h('button', {
+                type: 'button',
+                className: 'cwkb-btn cwkb-btn-ghost',
+                'aria-label': t('docs.zoomOut'),
+                title: t('docs.zoomOut'),
+                onClick: () => setZoom(value => Math.max(0.5, Number(value.toFixed(2)) - 0.25)),
+              }, h(Icon, { name: 'zoomOut', size: 'md' })),
+              h('span', { className: 'cwkb-preview-zoom-label' }, `${Math.round(zoom * 100)}%`),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-btn cwkb-btn-ghost',
+                'aria-label': t('docs.zoomIn'),
+                title: t('docs.zoomIn'),
+                onClick: () => setZoom(value => Math.min(4, Number(value.toFixed(2)) + 0.25)),
+              }, h(Icon, { name: 'zoomIn', size: 'md' })),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-btn cwkb-btn-ghost',
+                onClick: () => setZoom(1),
+              }, t('docs.zoomFit')),
+            )
+            : null,
+          h('div', { className: 'cwkb-preview-zoomwrap' },
+            h('div', { className: 'cwkb-preview-zoominner', style: zoom !== 1 ? { transform: `scale(${zoom})` } : null },
+              previewBody,
+            ),
+          ),
+        )
     
       const list = documents ?? []
       const filtersActive = folderPath !== '' || tagId !== '' || parseStatus !== ''
@@ -6237,7 +7800,7 @@ window.__ModuleLoader__.load({
               setFolderTo('')
               setModal('folders')
             },
-          }, h(Icon, { name: 'folder', size: 15 }), t('docs.folders.manage')),
+          }, h(Icon, { name: 'folder', size: 'md' }), t('docs.folders.manage')),
         ),
       )
     
@@ -6255,10 +7818,10 @@ window.__ModuleLoader__.load({
           'data-active': filtersActive ? 'true' : 'false',
           onClick: () => setFiltersOpen(value => !value),
         },
-        h(Icon, { name: 'sliders', size: 14 }),
+        h(Icon, { name: 'sliders', size: 'sm' }),
         t('docs.filter.toggle'),
         filtersActive ? h('span', { key: 'n', className: 'cwkb-count' }, String(activeFilterCount)) : null,
-        h(Icon, { key: 'c', name: 'chevronDown', size: 13, className: 'cwkb-chevron' }),
+        h(Icon, { key: 'c', name: 'chevronDown', size: 'sm', className: 'cwkb-chevron' }),
         ),
         h('span', { key: 'gap', className: 'cwkb-panel-spacer' }),
         h('button', {
@@ -6268,7 +7831,7 @@ window.__ModuleLoader__.load({
           title: `${t('docs.sort')}: ${sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc')}`,
           'aria-label': `${t('docs.sort')}: ${sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc')}`,
           onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
-        }, h(Icon, { name: sortOrder === 'desc' ? 'arrowDownUp' : 'chevronUp', size: 15 })),
+        }, h(Icon, { name: sortOrder === 'desc' ? 'arrowDownUp' : 'chevronUp', size: 'md' })),
         h('div', {
           key: 'view',
           className: 'cwkb-seg',
@@ -6282,7 +7845,7 @@ window.__ModuleLoader__.load({
           title: t('docs.view.list'),
           'aria-label': t('docs.view.list'),
           onClick: () => setView('list'),
-        }, h(Icon, { name: 'list', size: 14 })),
+        }, h(Icon, { name: 'list', size: 'sm' })),
         h('button', {
           type: 'button',
           className: 'cwkb-seg-item',
@@ -6290,12 +7853,12 @@ window.__ModuleLoader__.load({
           title: t('docs.view.grid'),
           'aria-label': t('docs.view.grid'),
           onClick: () => setView('grid'),
-        }, h(Icon, { name: 'grid', size: 14 })),
+        }, h(Icon, { name: 'grid', size: 'sm' })),
         ),
       ]
     
       /** The action menu of one row. */
-      const rowMenuOf = item => h('div', { className: 'cwkb-row-menu', onClick: event => event.stopPropagation() },
+      const rowMenuOf = item => h('div', { className: 'cwkb-row-menu' },
         h(MenuButton, {
           label: t('docs.rename'),
           onClick: () => {
@@ -6372,7 +7935,7 @@ window.__ModuleLoader__.load({
       h(TypeTile, { fileType: item.fileType }),
       h('span', { className: 'cwkb-row-main' },
         h('span', { className: 'cwkb-row-title', title: item.title || item.fileName || '' }, item.title || item.fileName || '—'),
-        h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
+        h('span', { className: 'cwkb-row-meta' }, joinMeta([formatSizeOrNull(item.fileSize), formatTimeShort(item.updatedAt)])),
         item.parseStatus === 'failed' && item.errorMessage
           ? h('span', { className: 'cwkb-row-error', title: item.errorMessage }, item.errorMessage)
           : null,
@@ -6387,11 +7950,12 @@ window.__ModuleLoader__.load({
         type: 'button',
         className: 'cwkb-row-more',
         'aria-label': t('docs.more'),
+        title: t('docs.more'),
         onClick: event => {
           event.stopPropagation()
           setRowMenu(rowMenu === item.id ? '' : item.id)
         },
-      }, h(Icon, { name: 'more', size: 16 })),
+      }, h(Icon, { name: 'more', size: 'md' })),
       rowMenu === item.id ? rowMenuOf(item) : null,
       )
     
@@ -6410,7 +7974,7 @@ window.__ModuleLoader__.load({
         className: 'cwkb-card-title',
         onClick: () => open(item),
       }, item.title || item.fileName || '—'),
-      h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
+      h('div', { className: 'cwkb-card-meta' }, joinMeta([formatSizeOrNull(item.fileSize), formatTimeShort(item.updatedAt)])),
       item.parseStatus === 'failed' && item.errorMessage
         ? h('div', { className: 'cwkb-row-error', title: item.errorMessage }, item.errorMessage)
         : null,
@@ -6447,8 +8011,12 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'cwkb-panel-button cwkb-panel-button-primary',
                 disabled: uploading !== null,
-                onClick: () => setMenuOpen(value => !value),
-              }, h(Icon, { name: 'plus', size: 15 }), t('docs.add')),
+                onClick: () => {
+                  if (uploading !== null)
+                    return
+                  setMenuOpen(value => !value)
+                },
+              }, h(Icon, { name: 'plus', size: 'md' }), t('docs.add')),
               menuOpen
                 ? h('div', { className: 'cwkb-add-menu' },
                   h(MenuButton, {
@@ -6560,7 +8128,7 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'cwkb-panel-button',
                 disabled: page * 50 >= total,
-                onClick: () => setPage(current => current + 1),
+                onClick: () => setPage(current => Math.min(Math.max(1, Math.ceil(total / 50)), current + 1)),
               }, t('common.next')),
             )
             : null,
@@ -6583,14 +8151,16 @@ window.__ModuleLoader__.load({
                   h('h3', { className: 'cwkb-detail-title' }, detail.document.title || detail.document.fileName),
                   h('div', { className: 'cwkb-detail-meta' },
                     h(StatusBadge, { status: detail.document.parseStatus, t }),
-                    h('span', null, formatSize(detail.document.fileSize)),
+                    formatSizeOrNull(detail.document.fileSize)
+                      ? h('span', null, formatSizeOrNull(detail.document.fileSize))
+                      : null,
                     h('span', null, formatTime(detail.document.updatedAt)),
                     detail.document.folderPath ? h('span', { className: 'cwkb-row-folder' }, detail.document.folderPath) : null,
                   ),
                 ),
                 h('div', { className: 'cwkb-detail-actions' },
                   detail.document.filePath
-                    ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, h(Icon, { name: 'download', size: 15 }), t('common.download'))
+                    ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, h(Icon, { name: 'download', size: 'md' }), t('common.download'))
                     : null,
                 ),
               ),
@@ -6605,21 +8175,21 @@ window.__ModuleLoader__.load({
                   className: 'cwkb-tab',
                   'aria-selected': detailTab === 'preview' ? 'true' : 'false',
                   onClick: () => setDetailTab('preview'),
-                }, h(Icon, { name: 'eye', size: 15 }), t('docs.preview')),
+                }, h(Icon, { name: 'eye', size: 'md' }), t('docs.preview')),
                 h('button', {
                   type: 'button',
                   role: 'tab',
                   className: 'cwkb-tab',
                   'aria-selected': detailTab === 'sourceInfo' ? 'true' : 'false',
                   onClick: () => setDetailTab('sourceInfo'),
-                }, h(Icon, { name: 'fileSearch', size: 15 }), t('docs.info')),
+                }, h(Icon, { name: 'fileSearch', size: 'md' }), t('docs.info')),
                 h('button', {
                   type: 'button',
                   role: 'tab',
                   className: 'cwkb-tab',
                   'aria-selected': detailTab === 'chunks' ? 'true' : 'false',
                   onClick: () => setDetailTab('chunks'),
-                }, h(Icon, { name: 'boxes', size: 15 }), t('chunk.tab')),
+                }, h(Icon, { name: 'boxes', size: 'md' }), t('chunk.tab')),
               ),
               detailTab === 'preview'
                 ? h('div', { className: 'cwkb-detail-tab-body' },
@@ -6728,7 +8298,7 @@ window.__ModuleLoader__.load({
           ),
           h('section', { className: 'cwkb-upload-section' },
             h('h4', { className: 'cwkb-section-title' },
-              h(Icon, { name: 'sliders', size: 14 }),
+              h(Icon, { name: 'sliders', size: 'sm' }),
               t('docs.uploadConfig'),
             ),
             h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigIntro')),
@@ -6739,7 +8309,7 @@ window.__ModuleLoader__.load({
                   checked: uploadConfig.values.extract === true,
                   onChange: event => changeUploadConfig('extract', event.target.checked === true),
                 }),
-                h(Icon, { name: 'fileText', size: 14 }),
+                h(Icon, { name: 'fileText', size: 'sm' }),
                 h('span', null, t('docs.uploadExtract')),
               ),
               h('label', { className: 'cwkb-upload-check' },
@@ -6748,7 +8318,7 @@ window.__ModuleLoader__.load({
                   checked: uploadConfig.values.question === true,
                   onChange: event => changeUploadConfig('question', event.target.checked === true),
                 }),
-                h(Icon, { name: 'sparkles', size: 14 }),
+                h(Icon, { name: 'sparkles', size: 'sm' }),
                 h('span', null, t('docs.uploadQuestion')),
               ),
               h('label', { className: 'cwkb-upload-check' },
@@ -6757,7 +8327,7 @@ window.__ModuleLoader__.load({
                   checked: uploadConfig.values.ocr === true,
                   onChange: event => changeUploadConfig('ocr', event.target.checked === true),
                 }),
-                h(Icon, { name: 'scanSearch', size: 14 }),
+                h(Icon, { name: 'scanSearch', size: 'sm' }),
                 h('span', null, t('docs.uploadOcr')),
               ),
               h('label', { className: 'cwkb-upload-check' },
@@ -6766,7 +8336,7 @@ window.__ModuleLoader__.load({
                   checked: uploadConfig.values.asr === true,
                   onChange: event => changeUploadConfig('asr', event.target.checked === true),
                 }),
-                h(Icon, { name: 'mic', size: 14 }),
+                h(Icon, { name: 'mic', size: 'sm' }),
                 h('span', null, t('docs.uploadAsr')),
               ),
             ),
@@ -7256,8 +8826,15 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'cwkb-panel-button cwkb-panel-button-ghost',
             disabled: loading,
-            onClick: () => setReload(current => current + 1),
-          }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
+            // The ring says the work is running; the dimmed button only says it
+            // cannot be pressed again.
+            'aria-busy': loading ? 'true' : undefined,
+            onClick: () => {
+              if (loading)
+                return
+              setReload(current => current + 1)
+            },
+          }, h(Icon, { name: 'refresh', size: 'md' }), t('header.refresh')),
         ),
         error ? h(Notice, { kind: 'error' }, error) : null,
         loading && list.length === 0 ? h('p', { className: 'cwkb-hint' }, t('common.loading')) : null,
@@ -7276,14 +8853,15 @@ window.__ModuleLoader__.load({
             onClick: () => onOpen?.(chunk),
           },
           h('div', { className: 'cwkb-chunk-card-head' },
-            h('span', { className: 'cwkb-badge', 'data-tone': 'info' }, `#${chunk.index + 1}`),
-            h('span', { className: 'cwkb-badge', 'data-tone': 'muted' }, chunkTypeLabel(t, chunk.type)),
+            h('span', { className: 'cwkb-badge cwkb-chunk-index', 'data-tone': 'info' }, `#${chunk.index + 1}`),
+            h('span', { className: 'cwkb-badge cwkb-chunk-type', 'data-tone': 'muted' }, chunkTypeLabel(t, chunk.type)),
             h('span', { className: 'cwkb-panel-spacer' }),
             chunk.isEnabled ? null : h('span', { className: 'cwkb-badge', 'data-tone': 'warning' }, t('chunk.disabled')),
-            h('span', { className: 'cwkb-hit-score' }, `r${chunk.revision}`),
+            h('span', { className: 'cwkb-hit-score cwkb-chunk-revision', title: t('chunk.revision', { revision: chunk.revision }) },
+              Number(chunk.revision) > 0 ? `r${chunk.revision}` : t('chunk.firstRevision')),
           ),
           h('p', { className: 'cwkb-chunk-card-body' }, chunkPreview(chunk.content)),
-          h('span', { className: 'cwkb-hit-score' }, `${String(chunk.content ?? '').length} ${t('chunk.chars')}`),
+          h('span', { className: 'cwkb-hit-score cwkb-chunk-count' }, `${String(chunk.content ?? '').length} ${t('chunk.chars')}`),
           )),
         ),
         pages > 1
@@ -7299,7 +8877,7 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'cwkb-panel-button',
               disabled: page >= pages,
-              onClick: () => setPage(current => current + 1),
+              onClick: () => setPage(current => Math.min(pages, current + 1)),
             }, t('common.next')),
           )
           : null,
@@ -7395,7 +8973,7 @@ window.__ModuleLoader__.load({
        * refuses the write; the dialog says so instead of losing the edit.
        */
       const save = () => {
-        if (!chunk)
+        if (saving || !chunk)
           return
         setSaving(true)
         setError('')
@@ -7444,6 +9022,8 @@ window.__ModuleLoader__.load({
        * @param {number} revision - the revision to restore.
        */
       const revert = (revision) => {
+        if (historyBusy)
+          return
         setHistoryBusy(true)
         setError('')
         setNotice('')
@@ -7473,7 +9053,7 @@ window.__ModuleLoader__.load({
        */
       const saveQuestion = (questionId, text) => {
         const body = String(text ?? '').trim()
-        if (body === '')
+        if (questionBusy || body === '')
           return
         setQuestionBusy(true)
         setError('')
@@ -7501,6 +9081,8 @@ window.__ModuleLoader__.load({
        * @param {string} questionId - the question to remove.
        */
       const deleteQuestion = (questionId) => {
+        if (questionBusy)
+          return
         setQuestionBusy(true)
         setError('')
         bridgeRead('chunk-question-delete', { chunkId, questionId })
@@ -7522,6 +9104,8 @@ window.__ModuleLoader__.load({
        * Let the service write a fresh set of questions for the chunk.
        */
       const regenerate = () => {
+        if (questionBusy)
+          return
         setQuestionBusy(true)
         setError('')
         setNotice('')
@@ -7545,6 +9129,8 @@ window.__ModuleLoader__.load({
        * Delete the chunk itself.
        */
       const remove = () => {
+        if (saving || loading)
+          return
         setSaving(true)
         setError('')
         bridgeRead('chunk-delete', { knowledgeId, chunkId })
@@ -7573,10 +9159,10 @@ window.__ModuleLoader__.load({
         footer: h('div', { className: 'cwkb-chunk-foot' },
           h('button', {
             type: 'button',
-            className: 'cwkb-panel-button cwkb-panel-button-danger-quiet',
+            className: 'cwkb-panel-button cwkb-panel-button-danger',
             disabled: saving || loading,
             onClick: remove,
-          }, h(Icon, { name: 'trash', size: 14 }), t('chunk.delete')),
+          }, h(Icon, { name: 'trash', size: 'sm' }), t('chunk.delete')),
           h('span', { className: 'cwkb-panel-spacer' }),
           h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('common.close')),
         ),
@@ -7588,14 +9174,14 @@ window.__ModuleLoader__.load({
           className: 'cwkb-tab',
           'aria-selected': tab === 'content' ? 'true' : 'false',
           onClick: () => setTab('content'),
-        }, h(Icon, { name: 'fileText', size: 14 }), t('chunk.tab.content')),
+        }, h(Icon, { name: 'fileText', size: 'sm' }), t('chunk.tab.content')),
         h('button', {
           type: 'button',
           role: 'tab',
           className: 'cwkb-tab',
           'aria-selected': tab === 'questions' ? 'true' : 'false',
           onClick: () => setTab('questions'),
-        }, h(Icon, { name: 'quote', size: 14 }), t('chunk.tab.questions'),
+        }, h(Icon, { name: 'quote', size: 'sm' }), t('chunk.tab.questions'),
         questions.length > 0 ? h('span', { className: 'cwkb-count' }, String(questions.length)) : null),
         h('button', {
           type: 'button',
@@ -7603,7 +9189,7 @@ window.__ModuleLoader__.load({
           className: 'cwkb-tab',
           'aria-selected': tab === 'history' ? 'true' : 'false',
           onClick: openHistory,
-        }, h(Icon, { name: 'gitBranch', size: 14 }), t('chunk.tab.history')),
+        }, h(Icon, { name: 'gitBranch', size: 'sm' }), t('chunk.tab.history')),
       ),
       error ? h(Notice, { kind: 'error' }, error) : null,
       notice ? h(Notice, { kind: 'success' }, notice) : null,
@@ -7638,7 +9224,7 @@ window.__ModuleLoader__.load({
               className: 'cwkb-panel-button cwkb-panel-button-primary',
               disabled: saving,
               onClick: save,
-            }, h(Icon, { name: 'check', size: 14 }), t('chunk.save')),
+            }, h(Icon, { name: 'check', size: 'sm' }), t('chunk.save')),
           ),
         )
         : null,
@@ -7669,6 +9255,8 @@ window.__ModuleLoader__.load({
                       className: 'cwkb-panel-button',
                       disabled: questionBusy,
                       onClick: () => {
+                        if (questionBusy)
+                          return
                         setEditing(null)
                         setDraft('')
                       },
@@ -7682,16 +9270,18 @@ window.__ModuleLoader__.load({
                       className: 'cwkb-panel-button cwkb-panel-button-ghost',
                       disabled: questionBusy,
                       onClick: () => {
+                        if (questionBusy)
+                          return
                         setEditing(question.id)
                         setDraft(question.question)
                       },
-                    }, h(Icon, { name: 'edit', size: 14 }), t('chunk.questionEdit')),
+                    }, h(Icon, { name: 'edit', size: 'sm' }), t('chunk.questionEdit')),
                     h('button', {
                       type: 'button',
-                      className: 'cwkb-panel-button cwkb-panel-button-danger-quiet',
+                      className: 'cwkb-panel-button cwkb-panel-button-danger',
                       disabled: questionBusy,
                       onClick: () => deleteQuestion(question.id),
-                    }, h(Icon, { name: 'trash', size: 14 }), t('chunk.questionDelete')),
+                    }, h(Icon, { name: 'trash', size: 'sm' }), t('chunk.questionDelete')),
                   ),
               )),
             ),
@@ -7710,7 +9300,7 @@ window.__ModuleLoader__.load({
               className: 'cwkb-panel-button',
               disabled: questionBusy || editing !== null || draft.trim() === '',
               onClick: () => saveQuestion(undefined, draft),
-            }, h(Icon, { name: 'plus', size: 14 }), t('chunk.questionAdd')),
+            }, h(Icon, { name: 'plus', size: 'sm' }), t('chunk.questionAdd')),
           ),
           h('div', { className: 'cwkb-chunk-toolbar' },
             h('button', {
@@ -7718,7 +9308,7 @@ window.__ModuleLoader__.load({
               className: 'cwkb-panel-button',
               disabled: questionBusy,
               onClick: regenerate,
-            }, h(Icon, { name: 'sparkles', size: 14 }), t('chunk.questionsRegenerate')),
+            }, h(Icon, { name: 'sparkles', size: 'sm' }), t('chunk.questionsRegenerate')),
           ),
         )
         : null,
@@ -8116,7 +9706,7 @@ window.__ModuleLoader__.load({
     function Notice(props) {
       const kind = props?.kind ?? 'info'
       return h('div', { className: 'cwkb-notice', 'data-kind': kind },
-        h(Icon, { name: NOTICE_ICONS[kind] ?? 'info', size: 15, className: 'cwkb-notice-icon' }),
+        h(Icon, { name: NOTICE_ICONS[kind] ?? 'info', size: 'md', className: 'cwkb-notice-icon' }),
         props?.children)
     }
     
@@ -8125,7 +9715,7 @@ window.__ModuleLoader__.load({
       // The empty states speak of a "document"; the icon set calls that glyph
       // "file", so the name is translated here rather than duplicated there.
       const kind = props?.kind ?? 'folder'
-      return h(Icon, { name: kind === 'document' ? 'file' : kind, size: 20 })
+      return h(Icon, { name: kind === 'document' ? 'file' : kind, size: 'lg' })
     }
     
     /**
@@ -8137,10 +9727,12 @@ window.__ModuleLoader__.load({
     function EmptyState(props) {
       const { kind, title, hint, action } = props
       return h('div', { className: 'cwkb-empty' },
-        h('span', { className: 'cwkb-empty-icon' }, h(EmptyGlyph, { kind })),
-        h('span', { className: 'cwkb-empty-title' }, title),
-        hint ? h('span', { className: 'cwkb-empty-hint' }, hint) : null,
-        action ?? null,
+        h('div', { className: 'cwkb-empty-box' },
+          h('span', { className: 'cwkb-empty-icon' }, h(EmptyGlyph, { kind })),
+          h('span', { className: 'cwkb-empty-title' }, title),
+          hint ? h('span', { className: 'cwkb-empty-hint' }, hint) : null,
+          action ?? null,
+        ),
       )
     }
     
@@ -8191,9 +9783,37 @@ window.__ModuleLoader__.load({
      */
     function PanelModal(props) {
       const { title, onClose, children, footer } = props
+      const dialogRef = useRef(null)
+      // Escape closes the dialog. A dialog that can only be closed with the mouse
+      // is a dialog that keeps a keyboard reader inside it.
+      useEffect(() => {
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape')
+            return
+          event.stopPropagation()
+          onClose?.()
+        }
+        document.addEventListener('keydown', onKeyDown)
+        return () => document.removeEventListener('keydown', onKeyDown)
+      }, [onClose])
+      // The dialog takes the focus when it opens and gives it back when it closes,
+      // so the tab order starts inside the dialog and returns to the page after.
+      useEffect(() => {
+        const previous = document.activeElement
+        dialogRef.current?.focus()
+        return () => {
+          if (previous && typeof previous.focus === 'function')
+            previous.focus()
+        }
+      }, [])
       return h('div', { className: 'cwkb-modal-mask', onClick: onClose },
         h('div', {
+          ref: dialogRef,
           className: props.className === undefined ? 'cwkb-modal' : `cwkb-modal ${props.className}`,
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': title,
+          tabIndex: -1,
           onClick: event => event.stopPropagation(),
         },
           h('div', { className: 'cwkb-modal-head' },
@@ -8204,7 +9824,7 @@ window.__ModuleLoader__.load({
               title: props.t?.('common.close'),
               'aria-label': props.t?.('common.close'),
               onClick: onClose,
-            }, h(Icon, { name: 'close', size: 15 })),
+            }, h(Icon, { name: 'close', size: 'md' })),
           ),
           h('div', { className: 'cwkb-modal-body' }, children),
           footer ? h('div', { className: 'cwkb-modal-foot' }, footer) : null,
@@ -8226,8 +9846,8 @@ window.__ModuleLoader__.load({
               title: t('kb.back'),
               'aria-label': t('kb.back'),
               onClick: onBack,
-            }, h(Icon, { name: 'chevronLeft', size: 15 }), t('panel.label')),
-            h(Icon, { name: 'chevronRight', size: 14, className: 'cwkb-crumb-sep' }),
+            }, h(Icon, { name: 'chevronLeft', size: 'md' }), t('panel.label')),
+            h(Icon, { name: 'chevronRight', size: 'sm', className: 'cwkb-crumb-sep' }),
             h('select', {
               className: 'cwkb-panel-select cwkb-panel-select-heading',
               value: baseId,
@@ -8251,15 +9871,16 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'cwkb-panel-button cwkb-panel-button-ghost',
             disabled: loading,
+            'aria-busy': loading ? 'true' : undefined,
             onClick: onRefresh,
-          }, h(Icon, { name: 'refresh', size: 15 }), t('header.refresh')),
+          }, h(Icon, { name: 'refresh', size: 'md' }), t('header.refresh')),
         ),
       )
     }
     
     /** The folder glyph of a knowledge base card. */
     function FolderIcon(props) {
-      return h(Icon, { name: 'folder', size: props?.size ?? 20 })
+      return h(Icon, { name: props?.name ?? 'folder', size: props?.size ?? 20 })
     }
     
     /** The capability row of one knowledge base: an icon and a word per capability. */
@@ -8276,7 +9897,7 @@ window.__ModuleLoader__.load({
       return order
         .filter(([key]) => capabilities[key] === true)
         .map(([key, label, icon]) => h('span', { key, className: 'cwkb-cap', 'data-key': key, title: t(label) },
-          h(Icon, { name: icon, size: 12 }), t(label)))
+          h(Icon, { name: icon, size: 'xs' }), t(label)))
     }
     
     /**
@@ -8297,16 +9918,20 @@ window.__ModuleLoader__.load({
       const unready = list.filter(base => (base?.embeddingModelId ?? '') === '').length
       return h('div', { className: 'cwkb-overview' },
         h('div', { className: 'cwkb-stat' },
-          h('span', { className: 'cwkb-stat-label' }, t('kb.overview.bases')),
+          h('span', { className: 'cwkb-stat-icon', 'aria-hidden': true }, h(Icon, { name: 'library', size: 'sm' })),
           h('span', { className: 'cwkb-stat-value' }, String(list.length)),
+          h('span', { className: 'cwkb-stat-label' }, t('kb.overview.bases')),
         ),
         h('div', { className: 'cwkb-stat' },
-          h('span', { className: 'cwkb-stat-label' }, t('kb.overview.documents')),
+          h('span', { className: 'cwkb-stat-icon', 'aria-hidden': true }, h(Icon, { name: 'fileText', size: 'sm' })),
           h('span', { className: 'cwkb-stat-value' }, String(documents)),
+          h('span', { className: 'cwkb-stat-label' }, t('kb.overview.documents')),
         ),
-        h('div', { className: 'cwkb-stat', 'data-tone': unready > 0 ? 'warning' : undefined },
-          h('span', { className: 'cwkb-stat-label' }, unready > 0 ? t('kb.overview.unready') : t('kb.overview.ready')),
+        h('div', { className: 'cwkb-stat', 'data-tone': unready > 0 ? 'warning' : 'success' },
+          h('span', { className: 'cwkb-stat-icon', 'aria-hidden': true },
+            h(Icon, { name: unready > 0 ? 'triangleAlert' : 'circleCheck', size: 'sm' })),
           h('span', { className: 'cwkb-stat-value' }, String(unready > 0 ? unready : list.length - unready)),
+          h('span', { className: 'cwkb-stat-label' }, unready > 0 ? t('kb.overview.unready') : t('kb.overview.ready')),
           // The other two numbers explain themselves. This one does not: a base
           // without an embedding model cannot parse anything, and that is worth a
           // line of its own.
@@ -8334,7 +9959,7 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'cwkb-panel-button cwkb-panel-button-primary',
             onClick: onCreate,
-          }, h(Icon, { name: 'plus', size: 15 }), t('kb.new')),
+          }, h(Icon, { name: 'plus', size: 'md' }), t('kb.new')),
         ),
         list.length === 0
           ? h(EmptyState, {
@@ -8358,7 +9983,12 @@ window.__ModuleLoader__.load({
                 },
               },
                 h('div', { className: 'cwkb-kb-card-head' },
-                  h('span', { className: 'cwkb-kb-icon-tile' }, h(FolderIcon, { size: 18 })),
+                  h('span', {
+                    className: 'cwkb-kb-icon-tile',
+                    // The tile takes the colour of the kind of base, so the grid
+                    // can be read by shape and colour before any name is read.
+                    'data-base': String(base?.type ?? '') === 'faq' ? 'faq' : 'document',
+                  }, h(FolderIcon, { size: 'lg', name: String(base?.type ?? '') === 'faq' ? 'message' : 'library' })),
                   h('span', { className: 'cwkb-kb-name' }, base.name || base.id),
                 ),
                 // No description, no line: a placeholder costs a line on every
@@ -8375,7 +10005,7 @@ window.__ModuleLoader__.load({
               // whole card still opens.
               (base.embeddingModelId ?? '') === ''
                 ? h('div', { className: 'cwkb-kb-warn' },
-                  h(Icon, { name: 'triangleAlert', size: 14 }),
+                  h(Icon, { name: 'triangleAlert', size: 'sm' }),
                   h('span', null, t('kb.modelMissingShort')),
                   onRepair
                     ? h('button', {
@@ -8394,6 +10024,7 @@ window.__ModuleLoader__.load({
                 // A FAQ base keeps one pseudo record, so a document count would
                 // read as "1 document" and promise a file that is not there.
                 h('span', { className: 'cwkb-kb-count' },
+                  h(Icon, { name: String(base?.type ?? '') === 'faq' ? 'message' : 'fileText', size: 'xs' }),
                   String(base?.type ?? '') === 'faq' ? t('kb.faqType') : t('kb.documents', { count: base.knowledgeCount ?? 0 })),
                 h('span', { className: 'cwkb-panel-spacer' }),
                 h('span', { className: 'cwkb-kb-ops' }, h(CapabilityBadges, { base, t })),
@@ -8411,7 +10042,7 @@ window.__ModuleLoader__.load({
                     event.stopPropagation()
                     onSettings?.(base)
                   },
-                }, h(Icon, { name: 'settings', size: 15 })),
+                }, h(Icon, { name: 'settings', size: 'md' })),
                 h('button', {
                   type: 'button',
                   className: 'cwkb-row-more',
@@ -8420,7 +10051,7 @@ window.__ModuleLoader__.load({
                     event.stopPropagation()
                     onAction?.(base)
                   },
-                }, h(Icon, { name: 'more', size: 16 })),
+                }, h(Icon, { name: 'more', size: 'md' })),
               ),
             )),
           ),
@@ -8496,7 +10127,7 @@ window.__ModuleLoader__.load({
           className: 'cwkb-tab',
           'aria-selected': tab === id ? 'true' : 'false',
           onClick: () => onTab(id),
-        }, h(Icon, { name: icon, size: 15 }), label)),
+        }, h(Icon, { name: icon, size: 'md' }), label)),
       )
     }
     
@@ -8513,11 +10144,17 @@ window.__ModuleLoader__.load({
     function panelTabsOf(base, t) {
         if (String(base?.type ?? '') === 'faq')
             return [['faq', t('tab.faq'), 'textQuote'], ['faqSearch', t('tab.faqSearch'), 'search']]
+        // A tab the base cannot fill stays out of the row: a wiki tab on a
+        // base with wiki indexing off, a graph tab with no extractor, a gallery
+        // with no image pipeline — each is an empty page the reader has to
+        // discover is empty by opening it.
+        const caps = base?.capabilities ?? {}
+        const images = String(base?.imageProcessingConfig?.model_id ?? '') !== ''
         return [
             ['docs', t('tab.docs'), 'fileText'],
-            ['wiki', t('tab.wiki'), 'book'],
-            ['graph', t('tab.graph'), 'network'],
-            ['gallery', t('tab.gallery'), 'image'],
+            ...(caps.wiki === true ? [['wiki', t('tab.wiki'), 'book']] : []),
+            ...(caps.graph === true ? [['graph', t('tab.graph'), 'network']] : []),
+            ...(images ? [['gallery', t('tab.gallery'), 'image']] : []),
             ['search', t('tab.search'), 'search'],
         ]
     }
@@ -8755,22 +10392,27 @@ window.__ModuleLoader__.load({
               className: 'cwkb-wiki-index-entry' + (selected?.slug === 'index' ? ' active' : ''),
               onClick: () => openPage('index'),
             },
-              h('span', { className: 'cwkb-wiki-index-icon', 'aria-hidden': true }, '\u2630'),
+              h('span', { className: 'cwkb-wiki-index-icon', 'aria-hidden': true }, h(Icon, { name: 'listTree', size: 'sm' })),
               t('wiki.type.index'),
             ),
-            h('div', { className: 'cwkb-wiki-mode-tabs' },
+            h('div', { className: 'cwkb-wiki-mode-tabs', role: 'tablist' },
               h('button', {
                 type: 'button',
+                role: 'tab',
                 className: 'cwkb-wiki-mode-tab' + (viewMode === 'knowledge' ? ' active' : ''),
+                'aria-selected': viewMode === 'knowledge' ? 'true' : 'false',
                 onClick: () => setViewMode('knowledge'),
-              }, `${t('wiki.filter.knowledge')} ${knowledgeItems.length}`),
+              }, t('wiki.filter.knowledge'), h('span', { className: 'cwkb-count' }, String(knowledgeItems.length))),
               h('button', {
                 type: 'button',
+                role: 'tab',
                 className: 'cwkb-wiki-mode-tab' + (viewMode === 'summary' ? ' active' : ''),
+                'aria-selected': viewMode === 'summary' ? 'true' : 'false',
                 onClick: () => setViewMode('summary'),
-              }, `${t('wiki.type.summary')} ${summaryItems.length}`),
+              }, t('wiki.type.summary'), h('span', { className: 'cwkb-count' }, String(summaryItems.length))),
             ),
             h('div', { className: 'cwkb-wiki-search' },
+              h('span', { className: 'cwkb-wiki-search-icon', 'aria-hidden': true }, h(Icon, { name: 'search', size: 'sm' })),
               h('input', {
                 type: 'search',
                 value: keyword,
@@ -8825,7 +10467,8 @@ window.__ModuleLoader__.load({
                               return next
                             }),
                           },
-                            h('span', { className: 'cwkb-wiki-caret' }, open ? '\u25be' : '\u25b8'),
+                            h('span', { className: 'cwkb-wiki-caret' },
+                              h(Icon, { name: open ? 'chevronDown' : 'chevronRight', size: 'sm' })),
                             h('span', { className: 'cwkb-row-title' }, category),
                             h('span', { className: 'cwkb-row-meta' }, String(items.length)),
                           ),
@@ -8841,7 +10484,7 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'cwkb-detail-pane', 'aria-label': t('wiki.detail') },
             error
-              ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h(Button, { onClick: () => refresh() }, t('common.retry')) })
+              ? h(EmptyState, { kind: 'error', title: t('common.error'), text: error, action: h('button', { type: 'button', className: 'cwkb-panel-button', onClick: () => refresh() }, t('common.retry')) })
               : !index
                 ? h(EmptyState, { kind: 'document', title: t('wiki.empty'), text: t('wiki.notIndexed') })
                 : !selected
@@ -8849,7 +10492,8 @@ window.__ModuleLoader__.load({
                       h('p', t('wiki.selectHint')),
                     )
                   : loading
-                    ? h('div', { className: 'cwkb-wiki-detail-loading' }, h(Spinner, { label: t('common.loading') }))
+                    ? h('div', { className: 'cwkb-wiki-detail-loading cwkb-center', role: 'status' },
+                        h(Icon, { name: 'loader', size: 'lg' }), t('common.loading'))
                     : !selected
                       ? h(EmptyState, { kind: 'empty', title: t('wiki.pageEmpty'), text: t('wiki.pageEmptyHint') })
                       : h('article', { className: 'cwkb-wiki-article' },
@@ -8859,9 +10503,16 @@ window.__ModuleLoader__.load({
                               selected.subtitle ? h('p', { className: 'cwkb-wiki-article-subtitle' }, selected.subtitle) : null,
                             ),
                             h('div', { className: 'cwkb-wiki-article-meta' },
-                              h('span', { className: 'cwkb-wiki-type-badge' }, wikiTypeLabel(t, selected.type || (selected.slug || '').split('/')[0])),
+                              h('span', {
+                                className: 'cwkb-wiki-type-badge',
+                                // The badge wears the colour of its page type, the
+                                // same colour the type carries in the tree and in
+                                // the graph: one page type, one colour, everywhere.
+                                style: { '--cwkb-type-color': typeColor(selected.type || (selected.slug || '').split('/')[0]) },
+                              }, h(Icon, { name: wikiTypeIcon(selected.type || (selected.slug || '').split('/')[0]), size: 'xs' }),
+                                wikiTypeLabel(t, selected.type || (selected.slug || '').split('/')[0])),
                               h('span', { className: 'cwkb-wiki-article-path' }, selected.path),
-                              h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(selected.updated_at) })),
+                              h('span', { className: 'cwkb-wiki-article-updated' }, t('wiki.updatedAt', { time: formatTime(selected.updatedAt ?? selected.updated_at) })),
                               // The service keeps the index page off the graph
                               // canvas (it is a directory, not a subject), so
                               // the view-in-graph button only shows on pages
@@ -8869,10 +10520,10 @@ window.__ModuleLoader__.load({
                               selected.slug && selected.slug !== 'index'
                                 ? h('button', {
                                     type: 'button',
-                                    className: 'cwkb-panel-button',
+                                    className: 'cwkb-wiki-graph-btn',
                                     title: t('wiki.viewInGraph'),
                                     onClick: () => props.onViewGraph?.(selected.slug),
-                                  }, t('wiki.viewInGraph'))
+                                  }, h(Icon, { name: 'waypoints', size: 'sm' }), t('wiki.viewInGraph'))
                                 : null,
                             ),
                           ),
@@ -8980,7 +10631,8 @@ window.__ModuleLoader__.load({
         .force('center', D3_FORCE.forceCenter(width / 2, height / 2))
         .force('x', D3_FORCE.forceX(width / 2).strength(0.035))
         .force('y', D3_FORCE.forceY(height / 2).strength(0.035))
-        .alphaDecay(0.02)
+        .alphaDecay(0.05)
+        .alphaMin(0.015)
         .velocityDecay(0.42)
       return { simulation, simNodes, simLinks }
     }
@@ -9061,7 +10713,7 @@ window.__ModuleLoader__.load({
       return components
     }
     
-    function drawGraph(canvas, state, view, hover, showArrows) {
+    function drawGraph(canvas, state, view, hover, showArrows, highlight) {
       if (!canvas || !state)
         return
       const context = canvas.getContext('2d')
@@ -9129,7 +10781,9 @@ window.__ModuleLoader__.load({
           continue
         const sourceSlug = source.slug ?? source
         const targetSlug = target.slug ?? target
-        const lit = hover !== null && (sourceSlug === hover.slug || targetSlug === hover.slug)
+        const lit = (hover !== null && (sourceSlug === hover.slug || targetSlug === hover.slug))
+          || (highlight !== null
+            && (highlight.edges.has(`${sourceSlug}\u0019${targetSlug}`) || highlight.edges.has(`${targetSlug}\u0019${sourceSlug}`)))
         context.strokeStyle = lit ? edgeActiveColor : edgeColor
         context.beginPath()
         context.moveTo(source.x, source.y)
@@ -9160,15 +10814,27 @@ window.__ModuleLoader__.load({
       for (const node of simNodes) {
         if (node.x === undefined || node.y === undefined)
           continue
-        const lit = hover !== null && neighbours.has(node.slug)
-        const radius = nodeRadius(node) * (lit ? 1.35 : 1)
+        const lit = (hover !== null && neighbours.has(node.slug)) || (highlight !== null && highlight.nodes.has(node.slug))
+        const isCenter = highlight !== null && node.slug === highlight.center
+        const radius = nodeRadius(node) * (lit ? 1.35 : 1) + (isCenter ? 2 : 0)
         context.beginPath()
         context.fillStyle = typeColorResolved(canvas, node.page_type)
-        context.globalAlpha = hover === null || lit ? 1 : 0.35
+        // A lit picture dims the rest of the graph; hover alone only dims the
+        // unlit neighbours a little. Both effects never stack.
+        const dimmed = hover !== null ? !neighbours.has(node.slug) : (highlight !== null && !highlight.nodes.has(node.slug))
+        context.globalAlpha = dimmed ? 0.16 : 1
         context.arc(node.x, node.y, radius, 0, Math.PI * 2)
         context.fill()
         context.globalAlpha = 1
-        if (node.fx !== null && node.fx !== undefined) {
+        if (isCenter) {
+          // The focused page gets the amber ring, so the eye lands on it first.
+          context.strokeStyle = resolveCssColor(canvas, '--cwkb-accent', '#D97A1F')
+          context.lineWidth = 2 / view.scale
+          context.beginPath()
+          context.arc(node.x, node.y, radius + 4 / view.scale, 0, Math.PI * 2)
+          context.stroke()
+        }
+        else if (node.fx !== null && node.fx !== undefined) {
           context.strokeStyle = accentColor
           context.lineWidth = 1.5 / view.scale
           context.beginPath()
@@ -9177,17 +10843,62 @@ window.__ModuleLoader__.load({
         }
       }
       const maxLinks = simNodes.reduce((max, node) => Math.max(max, Number(node.link_count ?? 0)), 1)
-      context.font = `${11 / view.scale}px system-ui, -apple-system, sans-serif`
+      const labelSize = 11 / view.scale
+      context.font = `${labelSize}px system-ui, -apple-system, sans-serif`
       context.textAlign = 'center'
-      for (const node of simNodes) {
+      context.textBaseline = 'alphabetic'
+      const haloColor = resolveCssColor(canvas, '--cwkb-graph-label-halo', 'rgba(255, 255, 255, .82)')
+      // The labels are drawn in the order of their importance, and a label that
+      // would land on another one is left out. A name under another name is
+      // noise, and the node it belongs to is still a dot the reader can click.
+      const ordered = [...simNodes].sort((left, right) => {
+        const leftCenter = highlight !== null && left.slug === highlight.center ? 1 : 0
+        const rightCenter = highlight !== null && right.slug === highlight.center ? 1 : 0
+        if (leftCenter !== rightCenter)
+          return rightCenter - leftCenter
+        return Number(right.link_count ?? 0) - Number(left.link_count ?? 0)
+      })
+      const placed = []
+      for (const node of ordered) {
         if (node.x === undefined || node.y === undefined)
           continue
         // The official wiki labels every node, so we do too: the degree only
         // dims the label of a peripheral node, it never hides it.
         const ratio = Number(node.link_count ?? 0) / Math.max(1, maxLinks)
+        const dimmedLabel = hover !== null
+          ? !neighbours.has(node.slug)
+          : (highlight !== null && !highlight.nodes.has(node.slug))
+        const isCenter = highlight !== null && node.slug === highlight.center
+        const isHovered = hover !== null && hover.slug === node.slug
+        // Zoomed far out, the names would be a fog; only the page in focus keeps
+        // its name, and the rest of the cloud is read as shapes.
+        if (view.scale < 0.55 && !isCenter && !isHovered)
+          continue
+        const text = node.title ?? node.slug
+        const width = context.measureText(text).width
+        const baseline = node.y + nodeRadius(node) + 12 / view.scale
+        const box = {
+          left: node.x - width / 2,
+          right: node.x + width / 2,
+          top: baseline - labelSize,
+          bottom: baseline + labelSize * 0.32,
+        }
+        const clash = placed.some(other => !(box.right < other.left
+          || box.left > other.right
+          || box.bottom < other.top
+          || box.top > other.bottom))
+        if (clash && !isCenter)
+          continue
+        placed.push(box)
+        context.globalAlpha = dimmedLabel ? 0.16 : (ratio < 0.45 ? 0.72 : 1)
+        // A halo of the page colour keeps the name readable where it crosses an
+        // edge or a neighbouring node.
+        context.lineJoin = 'round'
+        context.lineWidth = 3 / view.scale
+        context.strokeStyle = haloColor
+        context.strokeText(text, node.x, baseline)
         context.fillStyle = labelColor
-        context.globalAlpha = ratio < 0.45 ? 0.72 : 1
-        context.fillText(node.title ?? node.slug, node.x, node.y + nodeRadius(node) + 12 / view.scale)
+        context.fillText(text, node.x, baseline)
         context.globalAlpha = 1
       }
       context.restore()
@@ -9196,8 +10907,13 @@ window.__ModuleLoader__.load({
     /** The graph canvas: the wiki's link graph, drawn and explorable. */
     function GraphCanvas(props) {
       const { nodes, edges, onSelect, apiRef, showArrows, overlay, t } = props
+      /** The lit neighbourhood, kept in a ref so every repaint sees the newest. */
+      const highlightRef = useRef(null)
+      highlightRef.current = props.highlight ?? null
       const canvasRef = useRef(null)
       const viewRef = useRef({ scale: 1, x: 0, y: 0 })
+      /** True once the reader pans or zooms by hand: the framing is theirs then. */
+      const userMovedRef = useRef(false)
       const dragRef = useRef(null)
       const stateRef = useRef(null)
       const hoverRef = useRef(null)
@@ -9228,10 +10944,60 @@ window.__ModuleLoader__.load({
           return undefined
         const state = createSimulation(nodes, edges, size.width, size.height)
         stateRef.current = state
-        const paint = () => drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
+        const paint = () => drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
         state.simulation.on('tick', paint)
         state.simulation.alpha(1).restart()
         paint()
+        /** Frame every node inside the viewport, with a margin around the cloud. */
+        const fit = () => {
+          const target = stateRef.current
+          const view = viewRef.current
+          if (!target || !target.simNodes?.length)
+            return
+          // The canvas is measured now, not when the effect ran: the pane may have
+          // been resized since, and a cloud framed for the wrong width either
+          // overflows the page or huddles in the middle of it.
+          const canvas = canvasRef.current
+          const width = canvas?.clientWidth || size.width
+          const height = canvas?.clientHeight || size.height
+          let left = Infinity
+          let top = Infinity
+          let right = -Infinity
+          let bottom = -Infinity
+          for (const node of target.simNodes) {
+            if (node.x === undefined || node.y === undefined)
+              continue
+            left = Math.min(left, node.x)
+            top = Math.min(top, node.y)
+            right = Math.max(right, node.x)
+            bottom = Math.max(bottom, node.y)
+          }
+          if (!isFinite(left))
+            return
+          const spanX = Math.max(1, right - left)
+          const spanY = Math.max(1, bottom - top)
+          const scale = Math.min(4, Math.max(0.2, Math.min((width - 48) / spanX, (height - 48) / spanY)))
+          view.scale = scale
+          view.x = width / 2 - ((left + right) / 2) * scale
+          view.y = height / 2 - ((top + bottom) / 2) * scale
+          drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
+        }
+        // The cloud is framed once it has settled: a graph that arrives in the
+        // middle of a wide canvas, with half the page empty around it, reads as
+        // a picture that lost its way.
+        let settled = false
+        let timer = 0
+        const onSettle = () => {
+          settled = true
+          window.clearTimeout(timer)
+          if (!userMovedRef.current)
+            fit()
+        }
+        state.simulation.on('end', onSettle)
+        timer = window.setTimeout(() => {
+          if (!settled)
+            fit()
+        }, 2400)
         if (apiRef)
           apiRef.current = {
             reheat: () => {
@@ -9240,37 +11006,12 @@ window.__ModuleLoader__.load({
             stop: () => {
               state.simulation.stop()
             },
-            /** Frame every node inside the viewport, with a margin around the cloud. */
-            fitToView: () => {
-              const target = stateRef.current
-              const view = viewRef.current
-              if (!target || !target.simNodes?.length)
-                return
-              let left = Infinity
-              let top = Infinity
-              let right = -Infinity
-              let bottom = -Infinity
-              for (const node of target.simNodes) {
-                if (node.x === undefined || node.y === undefined)
-                  continue
-                left = Math.min(left, node.x)
-                top = Math.min(top, node.y)
-                right = Math.max(right, node.x)
-                bottom = Math.max(bottom, node.y)
-              }
-              if (!isFinite(left))
-                return
-              const width = Math.max(1, right - left)
-              const height = Math.max(1, bottom - top)
-              const scale = Math.min(4, Math.max(0.2, Math.min((size.width - 48) / width, (size.height - 48) / height)))
-              view.scale = scale
-              view.x = size.width / 2 - ((left + right) / 2) * scale
-              view.y = size.height / 2 - ((top + bottom) / 2) * scale
-              drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
-            },
+            fitToView: fit,
           }
         return () => {
+          window.clearTimeout(timer)
           state.simulation.on('tick', null)
+          state.simulation.on('end', null)
           state.simulation.stop()
           stateRef.current = null
           if (apiRef && apiRef.current)
@@ -9307,7 +11048,7 @@ window.__ModuleLoader__.load({
         if (typeof MutationObserver === 'undefined' || typeof document === 'undefined')
           return undefined
         const observer = new MutationObserver(() => {
-          drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
+          drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
         })
         observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'class'] })
         return () => observer.disconnect()
@@ -9351,7 +11092,7 @@ window.__ModuleLoader__.load({
       }
     
       const refresh = () => {
-        drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current)
+        drawGraph(canvasRef.current, stateRef.current, viewRef.current, hoverRef.current, arrowsRef.current, highlightRef.current)
       }
     
       return h('div', { className: 'cwkb-graph-wrap' },
@@ -9364,6 +11105,7 @@ window.__ModuleLoader__.load({
           'aria-label': t('graph.canvasLabel', { nodes: nodes.length, edges: edges.length }),
           onWheel: (event) => {
             event.preventDefault()
+            userMovedRef.current = true
             const view = viewRef.current
             const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
             const scale = Math.min(4, Math.max(0.2, view.scale * factor))
@@ -9404,6 +11146,7 @@ window.__ModuleLoader__.load({
               drag.x = event.clientX
               drag.y = event.clientY
               drag.moved = true
+              userMovedRef.current = true
               refresh()
               return
             }
@@ -9472,21 +11215,24 @@ window.__ModuleLoader__.load({
       const [notFound, setNotFound] = useState(false)
       /** The page types the legend still shows: clicking a legend row hides that type. */
       const [legend, setLegend] = useState(() => new Set(WIKI_TYPES))
-      /** overview = whole graph; ego = BFS neighbourhood of one page. */
-      const [mode, setMode] = useState('overview')
-      const [center, setCenter] = useState('')
-      const [depth, setDepth] = useState(1)
+      /**
+       * Highlight focus, the official wiki's way of "seeing a page in the graph":
+       * the whole graph stays on the canvas, the focused page's neighbourhood
+       * lights up and everything else dims. depth is how many hops stay lit:
+       * 0 = the page alone (概览), 1, 2, or Infinity = the whole graph.
+       */
+      const [focusNode, setFocusNode] = useState('')
+      const [focusDepth, setFocusDepth] = useState(1)
       /** The running simulation, so the toolbar can reheat it. */
       const simApi = useRef(null)
     
-      // A wiki page asked to be seen in the graph: focus its neighbourhood. The
+      // A wiki page asked to be seen in the graph: light up its neighbourhood. The
       // index page never sits on the canvas, so a focus on it stays an overview.
       useEffect(() => {
         const slug = String(props.focus?.slug ?? '').trim()
         if (slug === '' || slug === 'index')
           return
-        setMode('ego')
-        setCenter(slug)
+        setFocusNode(slug)
       }, [props.focus?.n])
     
       const typesParam = useMemo(() => {
@@ -9498,16 +11244,10 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!base?.id)
           return undefined
-        // The service needs a centre page before it can expand a neighbourhood;
-        // asking without one is a guaranteed 400, so the tab waits for the user
-        // to pick one (the hint above the canvas says so).
-        if (mode === 'ego' && !center)
-          return undefined
         let cancelled = false
         setLoading(true)
         bridgeRead('wiki-graph', {
           knowledgeBaseId: base.id,
-          ...mode === 'ego' ? { mode: 'ego', center, depth } : {},
           ...typesParam ? { types: typesParam } : {},
         })
           .then(value => {
@@ -9527,7 +11267,7 @@ window.__ModuleLoader__.load({
               setLoading(false)
           })
         return () => { cancelled = true }
-      }, [base?.id, mode, center, depth, typesParam])
+      }, [base?.id, typesParam])
     
       const searchEntity = () => {
         if (query.trim() === '')
@@ -9535,8 +11275,7 @@ window.__ModuleLoader__.load({
         const needle = query.trim().toLowerCase()
         const hit = (graph?.nodes ?? []).find(node => String(node.title ?? '').toLowerCase().includes(needle) || String(node.slug ?? '').toLowerCase().includes(needle))
         if (hit && hit.slug !== 'index') {
-          setMode('ego')
-          setCenter(hit.slug)
+          setFocusNode(hit.slug)
           setQuery('')
           setNotFound(false)
         }
@@ -9546,6 +11285,8 @@ window.__ModuleLoader__.load({
     
       const nodes = graph?.nodes ?? []
       const edges = graph?.edges ?? []
+      /** Degree of a page: how many relations touch it. The hub when no page is focused. */
+      const degreeOf = (slug) => edges.reduce((sum, e) => sum + (e.source === slug || e.target === slug ? 1 : 0), 0)
       const filter = String(props.search ?? '').trim().toLowerCase()
       // The filtered graph is memoised: the simulation is rebuilt whenever these
       // arrays change, so they must keep their identity between renders.
@@ -9558,6 +11299,45 @@ window.__ModuleLoader__.load({
         const slugs = new Set(shown.map(node => node.slug))
         return edges.filter(edge => slugs.has(edge.source) && slugs.has(edge.target))
       }, [edges, shown])
+      /**
+       * The lit neighbourhood, computed on the client so the whole graph stays
+       * mounted: a breadth-first walk from the focused page, collecting the nodes
+       * and the edges that survive the depth cut.
+       */
+      const highlight = useMemo(() => {
+        if (focusNode === '')
+          return null
+        const adjacency = new Map()
+        for (const edge of edges) {
+          const source = String(edge.source ?? '')
+          const target = String(edge.target ?? '')
+          if (!adjacency.has(source))
+            adjacency.set(source, [])
+          if (!adjacency.has(target))
+            adjacency.set(target, [])
+          adjacency.get(source).push({ edge, other: target })
+          adjacency.get(target).push({ edge, other: source })
+        }
+        const litNodes = new Set([focusNode])
+        const litEdges = new Set()
+        let frontier = [focusNode]
+        const hops = focusDepth === Infinity ? Number.MAX_SAFE_INTEGER : focusDepth
+        for (let depth = 0; depth < hops && frontier.length > 0; depth += 1) {
+          const next = []
+          for (const slug of frontier) {
+            for (const { edge, other } of adjacency.get(slug) ?? []) {
+              litEdges.add(`${String(edge.source)}\u0019${String(edge.target)}`)
+              if (!litNodes.has(other)) {
+                litNodes.add(other)
+                next.push(other)
+              }
+            }
+          }
+          frontier = next
+        }
+        return { center: focusNode, nodes: litNodes, edges: litEdges }
+      }, [edges, focusNode, focusDepth])
+    
       // Without wiki pages there is no graph to lay out, and a red banner plus an
       // empty canvas would read as two different problems. One explanation only.
       if (featureDisabled(error))
@@ -9582,17 +11362,51 @@ window.__ModuleLoader__.load({
                 searchEntity()
             },
           }),
-          mode === 'ego'
+          focusNode !== ''
             ? h('button', {
                 type: 'button',
                 className: 'cwkb-panel-button',
-                onClick: () => { setMode('overview'); setCenter('') },
+                onClick: () => setFocusNode(''),
               }, t('graph.backToOverview'))
             : null,
+          h('button', {
+            type: 'button',
+            className: 'cwkb-panel-button cwkb-panel-button-icon',
+            title: t('graph.fitView'),
+            'aria-label': t('graph.fitView'),
+            onClick: () => simApi.current?.fitToView?.(),
+          }, h(Icon, { name: 'frame', size: 'sm' })),
+          h('div', { className: 'cwkb-seg', role: 'group', 'aria-label': t('graph.scope') },
+            [
+              [0, 'graph.scope.overview'],
+              [1, 'graph.scope.d1'],
+              [2, 'graph.scope.d2'],
+              [Infinity, 'graph.scope.all'],
+            ].map(([value, key]) => h('button', {
+              key,
+              type: 'button',
+              className: 'cwkb-seg-item',
+              'aria-pressed': focusDepth === value,
+              onClick: () => {
+                setFocusDepth(value)
+                // Picking a depth without a focus lights the busiest page, so
+                // the segmented control always answers with a visible change.
+                if (value > 0 && focusNode === '') {
+                  const hub = [...shown]
+                    .map(node => node.slug)
+                    .sort((x, y) => degreeOf(y) - degreeOf(x))[0]
+                  if (hub)
+                    setFocusNode(hub)
+                }
+              },
+            }, t(key))),
+          ),
           h('span', { className: 'cwkb-row-meta cwkb-graph-counts' },
-            `${t('graph.nodes', { count: shown.length })} · ${t('graph.edges', { count: shownEdges.length })}`),
-        ),
-        error
+            h('span', null, h('span', { className: 'cwkb-graph-count-num' }, String(shown.length)), ' ', t('graph.nodesUnit')),
+            h('span', { className: 'cwkb-graph-count-sep', 'aria-hidden': true }, '·'),
+            h('span', null, h('span', { className: 'cwkb-graph-count-num' }, String(shownEdges.length)), ' ', t('graph.edgesUnit')),
+          ),
+        ),    error
           ? h(Notice, { kind: 'error' }, error)
           : null,
         notFound
@@ -9624,15 +11438,16 @@ window.__ModuleLoader__.load({
                   }),
                 },
                 h('span', { className: 'cwkb-graph-dot', style: { background: typeColor(type) } }),
+                h(Icon, { name: wikiTypeIcon(type), size: 'xs', className: 'cwkb-graph-legend-icon' }),
                 h('span', null, t(`graph.legend.${type}`)),
                 )),
                 h('span', { className: 'cwkb-row-meta cwkb-graph-hint' }, t('graph.hint')),
               ),
+              highlight,
               onSelect: (slug) => {
-                // In ego mode a click re-centres the picture on that page, so
-                // the neighbourhood can be explored without leaving the canvas.
-                if (mode === 'ego')
-                  setCenter(slug)
+                // Clicking a node lights its neighbourhood right away, so the
+                // depth control always has something to act on.
+                setFocusNode(slug)
                 props.onSelectNode?.(slug)
               },
             }),
@@ -9778,7 +11593,7 @@ window.__ModuleLoader__.load({
     function ConnectionError(props) {
       const { message, onRetry, onConfigure, retrying, t } = props
       return h('div', { className: 'cwkb-conn' },
-        h('div', { className: 'cwkb-conn-icon' }, h(Icon, { name: 'wifiOff', size: 22 })),
+        h('div', { className: 'cwkb-conn-icon' }, h(Icon, { name: 'wifiOff', size: 'xl' })),
         h('h3', { className: 'cwkb-conn-title' }, t('conn.title')),
         h('p', { className: 'cwkb-conn-hint' }, t('conn.hint')),
         message ? h('pre', { className: 'cwkb-conn-detail' }, message) : null,
@@ -9789,13 +11604,13 @@ window.__ModuleLoader__.load({
             disabled: retrying === true,
             onClick: onRetry,
           },
-          h(Icon, { name: 'refresh', size: 14 }),
+          h(Icon, { name: 'refresh', size: 'sm' }),
           retrying === true ? t('common.loading') : t('common.retry')),
           h('button', {
             type: 'button',
             className: 'cwkb-panel-button cwkb-panel-button-primary',
             onClick: onConfigure,
-          }, h(Icon, { name: 'settings', size: 14 }), t('conn.configure'))),
+          }, h(Icon, { name: 'settings', size: 'sm' }), t('conn.configure'))),
       )
     }
     
@@ -10038,13 +11853,15 @@ window.__ModuleLoader__.load({
         setSearch('')
       }
       // Switching between a document base and a FAQ base changes what the tabs
-      // are, so a tab that the new base does not offer is left behind.
+      // are, so a tab that the new base does not offer is left behind. The
+      // capabilities travel in the list too: turning a pipeline off in the
+      // settings leaves its tab behind the same way a type change does.
       useEffect(() => {
         if (base === null)
           return
         if (!tabs.some(([id]) => id === tab))
           setTab(tabs[0][0])
-      }, [base?.id, base?.type, tab])
+      }, [base?.id, base?.type, base?.capabilities, base?.imageProcessingConfig?.model_id, tab])
       /** Leaving a knowledge base returns to the folder list. */
       const closeBase = () => {
         setBaseId('')
@@ -10110,7 +11927,7 @@ window.__ModuleLoader__.load({
                 setKbTarget(base)
                 setKbAction('settings')
               },
-            }, h(Icon, { name: 'settings', size: 15 }), t('kbSettings.entry')),
+            }, h(Icon, { name: 'settings', size: 'md' }), t('kbSettings.entry')),
           t,
         }),
         base === null || error ? null : h(PanelTabs, { tab, onTab: setTab, tabs, t }),
@@ -10360,7 +12177,7 @@ window.__ModuleLoader__.load({
             onChange: event => onChange({ ...value, [option.key]: event.target.checked === true }),
           }),
           h('span', { className: 'cwkb-type-card-head' },
-            h(Icon, { name: option.icon, size: 16 }),
+            h(Icon, { name: option.icon, size: 'md' }),
             h('span', { className: 'cwkb-type-card-name' }, option.label),
             option.badge ? h('span', { className: 'cwkb-type-card-badge' }, option.badge) : null,
           ),
@@ -10433,6 +12250,8 @@ window.__ModuleLoader__.load({
        * @param {Function} [follow] - runs after the operation and may add a note.
        */
       const run = (endpoint, body, note, follow) => {
+        if (busy)
+          return
         setBusy(true)
         onError?.('')
         bridgeRead(endpoint, body)
@@ -10448,6 +12267,8 @@ window.__ModuleLoader__.load({
       }
     
       const create = () => {
+        if (busy)
+          return
         const title = name.trim()
         if (title === '') {
           onError?.(t('kb.emptyName'))
@@ -10473,6 +12294,8 @@ window.__ModuleLoader__.load({
       }
     
       const save = () => {
+        if (busy)
+          return
         const title = name.trim()
         if (title === '') {
           onError?.(t('kb.emptyName'))
@@ -10584,6 +12407,7 @@ window.__ModuleLoader__.load({
     
       return h(PanelModal, {
         title: t('kb.editTitle'),
+        className: 'cwkb-modal-wide',
         onClose,
         t,
         footer: h('div', { className: 'cwkb-modal-actions' },
@@ -10630,48 +12454,60 @@ window.__ModuleLoader__.load({
         h('button', {
           type: 'button',
           className: 'cwkb-panel-button',
+          title: t('kb.duplicateHint'),
           disabled: busy,
           onClick: () => run('knowledge-base-duplicate', { knowledgeBaseId: base.id }, t('kb.duplicated')),
         }, t('kb.duplicate')),
         h('button', {
           type: 'button',
           className: 'cwkb-panel-button',
+          title: t('kb.copyContentHint'),
           disabled: busy,
           onClick: copyContent,
         }, t('kb.copyContent')),
         h('button', {
           type: 'button',
           className: 'cwkb-panel-button',
+          title: t('kb.rebuildHint'),
           disabled: busy,
           onClick: () => run('knowledge-base-rebuild', { knowledgeBaseId: base.id }, t('kb.rebuildDone')),
         }, t('kb.rebuild')),
         h('button', {
           type: 'button',
           className: 'cwkb-panel-button',
+          title: t('kb.profileHint'),
           disabled: busy,
           onClick: () => run('knowledge-base-profile', { knowledgeBaseId: base.id }, t('kb.profileDone')),
         }, t('kb.profile')),
-        confirmDelete
-          ? h('span', { className: 'cwkb-inline-confirm' },
-            h('span', null, t('kb.deleteConfirm', { name: base.name || base.id })),
-            h('button', {
-              type: 'button',
-              className: 'cwkb-panel-button cwkb-panel-button-danger',
-              disabled: busy,
-              onClick: () => run('knowledge-base-delete', { knowledgeBaseId: base.id }, t('kb.deleted')),
-            }, t('common.confirm')),
-            h('button', {
-              type: 'button',
-              className: 'cwkb-panel-button',
-              onClick: () => setConfirmDelete(false),
-            }, t('common.close')),
-          )
-          : h('button', {
+        h('span', { className: 'cwkb-kb-ops-del-group' },
+          h('button', {
             type: 'button',
             className: 'cwkb-panel-button cwkb-panel-button-danger',
+            title: t('kb.deleteHint'),
             disabled: busy,
-            onClick: () => setConfirmDelete(true),
+            onClick: () => {
+              if (busy)
+                return
+              setConfirmDelete(true)
+            },
           }, t('kb.delete')),
+          confirmDelete
+            ? h('span', { className: 'cwkb-inline-confirm' },
+              h('span', null, t('kb.deleteConfirm', { name: base.name || base.id })),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button cwkb-panel-button-danger',
+                disabled: busy,
+                onClick: () => run('knowledge-base-delete', { knowledgeBaseId: base.id }, t('kb.deleted')),
+              }, t('common.confirm')),
+              h('button', {
+                type: 'button',
+                className: 'cwkb-panel-button',
+                onClick: () => setConfirmDelete(false),
+              }, t('common.close')),
+            )
+            : null,
+        ),
         ),
         h(TaskProgressCard, { task, t, onClose: dismissTask }),
       )
@@ -10710,12 +12546,12 @@ window.__ModuleLoader__.load({
       }
     
       /** Run the search and show the chunks the service found. */
-      const run = () => {
-        const text = query.trim()
-        if (text === '')
+      const run = (text) => {
+        const needle = (text ?? query).trim()
+        if (needle === '' || loading)
           return
-        patch({ loading: true, error: '' })
-        bridgeRead('hybrid-search', { knowledgeBaseId: base.id, query: text, topK: 20 })
+        patch({ loading: true, error: '', query: needle })
+        bridgeRead('hybrid-search', { knowledgeBaseId: base.id, query: needle, topK: 20 })
           .then(value => {
             patch({
               hits: Array.isArray(value.hits) ? value.hits : [],
@@ -10728,34 +12564,70 @@ window.__ModuleLoader__.load({
           })
       }
     
+      // A starter query is worth more than a blank screen: the examples are built
+      // from the name of the knowledge base, so they ask about what is actually
+      // inside it instead of about nothing in particular.
+      const examples = [
+        t('search.exampleScope', { name: base.name || base.id }),
+        t('search.exampleWho', { name: base.name || base.id }),
+        t('search.exampleWhen', { name: base.name || base.id }),
+        t('search.exampleWhat', { name: base.name || base.id }),
+      ]
+    
       return h('div', { className: 'cwkb-panel-body cwkb-panel-body-single cwkb-search-view' },
         h('div', { className: 'cwkb-search-bar' },
-          h('input', {
-            className: 'cwkb-panel-search cwkb-panel-search-wide',
-            type: 'search',
-            value: query,
-            placeholder: t('search.placeholder'),
-            'aria-label': t('search.placeholder'),
-            onChange: event => patch({ query: event.target.value }),
-            onKeyDown: event => {
-              if (event.key === 'Enter')
-                run()
-            },
-          }),
+          h('div', { className: 'cwkb-search-field' },
+            h('span', { className: 'cwkb-search-field-icon', 'aria-hidden': true },
+              h(Icon, { name: 'search', size: 'sm' })),
+            h('input', {
+              className: 'cwkb-panel-search cwkb-panel-search-wide',
+              type: 'search',
+              value: query,
+              placeholder: t('search.placeholder'),
+              'aria-label': t('search.placeholder'),
+              onChange: event => patch({ query: event.target.value }),
+              onKeyDown: event => {
+                if (event.key === 'Enter')
+                  run()
+              },
+            }),
+          ),
+          h('span', { className: 'cwkb-search-hint' },
+            h('kbd', { className: 'cwkb-kbd' }, 'Enter'),
+            ' ', t('search.enterHint')),
           h('button', {
             type: 'button',
-            className: 'cwkb-panel-button cwkb-panel-button-primary',
-            disabled: loading,
-            onClick: run,
-          }, t('search.run')),
+            className: 'cwkb-panel-button cwkb-panel-button-primary cwkb-search-run',
+            disabled: loading || query.trim() === '',
+            onClick: () => run(),
+          }, h(Icon, { name: 'send', size: 'sm' }), t('search.run')),
         ),
-        h('p', { className: 'cwkb-hint' }, t('search.hint')),
         error ? h(Notice, { kind: 'error' }, error) : null,
         loading ? h(Notice, null, t('common.loading')) : null,
         hits !== null && !loading && hits.length === 0
           ? h(Notice, null, t('search.empty'))
           : null,
-        hits !== null && hits.length > 0
+        hits === null && !loading && !error
+          ? h('div', { className: 'cwkb-search-start' },
+            h(EmptyState, {
+              kind: 'search',
+              title: t('search.startTitle'),
+              hint: t('search.startHint'),
+            }),
+            h('div', { className: 'cwkb-example-row' },
+              h('span', { className: 'cwkb-example-label' },
+                h(Icon, { name: 'lightbulb', size: 'xs' }),
+                t('search.examples')),
+              examples.map(example => h('button', {
+                key: example,
+                type: 'button',
+                className: 'cwkb-example',
+                onClick: () => run(example),
+              }, h('span', null, example),
+                h(Icon, { name: 'chevronRight', size: 'xs' }))),
+            ),
+          )
+          : null,    hits !== null && hits.length > 0
           ? h('div', { className: 'cwkb-hit-list' },
             h('div', { className: 'cwkb-hit-count' },
               t('search.hitsGrouped', { hits: hits.length, documents: groups.length })),
@@ -10772,13 +12644,21 @@ window.__ModuleLoader__.load({
                     // The chunk number anchors the passage in the document: without
                     // it a run of passages read as one undivided text.
                     typeof hit.chunkIndex === 'number' && hit.chunkIndex > 0
-                      ? h('span', { className: 'cwkb-hit-chunk' }, t('search.chunkNo', { index: hit.chunkIndex + 1 }))
+                      ? h('span', { className: 'cwkb-hit-chunk' },
+                        h(Icon, { name: 'hash', size: 'xs' }),
+                        t('search.chunkNo', { index: hit.chunkIndex + 1 }))
                       : null,
                     h('span', { className: 'cwkb-panel-spacer' }),
                     h('span', { className: 'cwkb-hit-meta' },
-                      h('span', { 'data-tone': hit.matchType === 1 ? 'warning' : undefined },
+                      h('span', {
+                        className: 'cwkb-hit-match',
+                        'data-tone': hit.matchType === 1 ? 'warning' : 'info',
+                      },
+                        h(Icon, { name: hit.matchType === 1 ? 'hash' : 'sparkles', size: 'xs' }),
                         hit.matchType === 1 ? t('search.match.keyword') : t('search.match.vector')),
-                      h('span', { className: 'cwkb-hit-score' }, `${t('search.score')} ${(Number(hit.score) || 0).toFixed(3)}`),
+                      h('span', { className: 'cwkb-hit-score' },
+                        h('span', { className: 'cwkb-hit-score-num' }, (Number(hit.score) || 0).toFixed(3)),
+                        h('span', null, t('search.score'))),
                     ),
                   ),
                   h('pre', { className: 'cwkb-hit-content' }, hit.content || ''),
@@ -10879,36 +12759,9 @@ window.__ModuleLoader__.load({
     .cwkb-faq-list-row > .cwkb-textarea { flex: 1 1 auto; min-width: 0; }
     .cwkb-faq-list-row > .cwkb-panel-button { flex: none; }
     .cwkb-faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cwkb-s-3); min-width: 0; }
-    /* The type picker of the create dialog: one card per base type, so the icon
-       and the one-line explanation sit with the choice they describe. */
-    .cwkb-type-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--cwkb-s-2); min-width: 0; }
-    .cwkb-type-card {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: var(--cwkb-s-3);
-      border: 1px solid var(--cwkb-hairline);
-      border-radius: var(--cwkb-r-card);
-      background: var(--cwkb-surface);
-      cursor: pointer;
-      transition: border-color 120ms ease, background 120ms ease;
-    }
-    .cwkb-type-card:hover { border-color: var(--cwkb-text-3); }
-    .cwkb-type-card.is-active { border-color: var(--cwkb-primary, var(--cwkb-text)); background: var(--cwkb-inset); }
-    .cwkb-type-card > input { position: absolute; opacity: 0; pointer-events: none; }
-    .cwkb-type-card-head { display: flex; align-items: center; gap: 6px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-semibold, 600); }
-    .cwkb-type-card.is-active .cwkb-type-card-head { color: var(--cwkb-primary, var(--cwkb-text)); }
-    .cwkb-type-card-name { white-space: nowrap; }
-    .cwkb-type-card-badge {
-      padding: 1px 5px;
-      border-radius: 999px;
-      background: var(--cwkb-accent-soft);
-      color: var(--cwkb-primary, var(--cwkb-text-2));
-      font-size: var(--cwkb-fs-tag);
-      font-weight: 600;
-      letter-spacing: .3px;
-    }
-    .cwkb-type-card-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+    /* The type picker of the create dialog is styled by 02-design.js
+       (the ticket-stub .cwkb-type-card set) — no local duplicate here, the
+       design sheet loads first and a second copy would win by source order. */
     .cwkb-faq-checks { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-3) var(--cwkb-s-5); min-width: 0; }
     .cwkb-faq-check { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
     .cwkb-faq-check .cwkb-hint { flex: none; }
@@ -11073,7 +12926,7 @@ window.__ModuleLoader__.load({
                         onChange: () => onTypeChange(option),
                     }),
                     h('span', { className: 'cwkb-type-card-head' },
-                        h(Icon, { name: KB_TYPE_ICONS[option] ?? 'fileText', size: 16 }),
+                        h(Icon, { name: KB_TYPE_ICONS[option] ?? 'fileText', size: 'md' }),
                         h('span', { className: 'cwkb-type-card-name' }, t(`kb.type.${option}`)),
                     ),
                     h('span', { className: 'cwkb-type-card-hint' }, t(`kb.type.${option}Hint`)),
@@ -11156,13 +13009,13 @@ window.__ModuleLoader__.load({
                   title: removeLabel,
                   'aria-label': removeLabel,
                   onClick: () => onChange(items.filter((_, position) => position !== index)),
-                }, h(Icon, { name: 'close', size: 14 })),
+                }, h(Icon, { name: 'close', size: 'sm' })),
               )),
               h('button', {
                 type: 'button',
                 className: 'cwkb-panel-button cwkb-panel-button-ghost',
                 onClick: () => onChange([...items, '']),
-              }, h(Icon, { name: 'plus', size: 14 }), addLabel),
+              }, h(Icon, { name: 'plus', size: 'sm' }), addLabel),
             ),
             hint ? h('span', { className: 'cwkb-hint' }, hint) : null,
         )
@@ -11213,13 +13066,13 @@ window.__ModuleLoader__.load({
                       title: t('faq.removeLine'),
                       'aria-label': t('faq.removeLine'),
                       onClick: () => patch({ answers: draft.answers.filter((_, position) => position !== index) }),
-                    }, h(Icon, { name: 'close', size: 14 })),
+                    }, h(Icon, { name: 'close', size: 'sm' })),
                   )),
                   h('button', {
                     type: 'button',
                     className: 'cwkb-panel-button cwkb-panel-button-ghost',
                     onClick: () => patch({ answers: [...draft.answers, ''] }),
-                  }, h(Icon, { name: 'plus', size: 14 }), t('faq.addAnswer')),
+                  }, h(Icon, { name: 'plus', size: 'sm' }), t('faq.addAnswer')),
                 ),
             ),
             h(FaqTextList, {
@@ -11300,7 +13153,11 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className: 'cwkb-panel-button',
                     disabled: busy,
-                    onClick: onCancel,
+                    onClick: () => {
+                        if (busy)
+                            return
+                        onCancel()
+                    },
                 }, t('common.cancel')),
                 h('button', {
                     type: 'button',
@@ -11324,7 +13181,7 @@ window.__ModuleLoader__.load({
         const [phrasing, setPhrasing] = useState('')
         /** Add the phrasing that was typed, and let the field go empty again. */
         const addPhrasing = () => {
-            if (phrasing.trim() === '')
+            if (busy || phrasing.trim() === '')
                 return
             onAddSimilar(phrasing)
             setPhrasing('')
@@ -11351,13 +13208,13 @@ window.__ModuleLoader__.load({
                             className: 'cwkb-panel-button',
                             disabled: busy,
                             onClick: onEdit,
-                        }, h(Icon, { name: 'edit', size: 14 }), t('faq.edit')),
+                        }, h(Icon, { name: 'edit', size: 'sm' }), t('faq.edit')),
                         h('button', {
                             type: 'button',
-                            className: 'cwkb-panel-button cwkb-panel-button-danger-quiet',
+                            className: 'cwkb-panel-button cwkb-panel-button-danger',
                             disabled: busy,
                             onClick: onDelete,
-                        }, h(Icon, { name: 'trash', size: 14 }), t('faq.delete')),
+                        }, h(Icon, { name: 'trash', size: 'sm' }), t('faq.delete')),
                     ),
                 ),
                 h('div', { className: 'cwkb-detail-tab-body' },
@@ -11382,7 +13239,7 @@ window.__ModuleLoader__.load({
                                         'aria-label': t('faq.removeSimilar'),
                                         disabled: busy,
                                         onClick: () => onRemoveSimilar(index),
-                                    }, h(Icon, { name: 'close', size: 14 })),
+                                    }, h(Icon, { name: 'close', size: 'sm' })),
                                 ))),
                         // Adding a phrasing is the one write that leaves the rest
                         // of the entry alone: the service appends, it does not
@@ -11406,7 +13263,7 @@ window.__ModuleLoader__.load({
                                 className: 'cwkb-panel-button cwkb-panel-button-ghost',
                                 disabled: busy || phrasing.trim() === '',
                                 onClick: addPhrasing,
-                            }, h(Icon, { name: 'plus', size: 14 }), t('faq.addSimilar')),
+                            }, h(Icon, { name: 'plus', size: 'sm' }), t('faq.addSimilar')),
                         ),
                         h('span', { className: 'cwkb-hint' }, t('faq.similarQuestionsHint')),
                     ),
@@ -11511,9 +13368,9 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className: 'cwkb-panel-button',
                     onClick: () => picker.current?.click(),
-                }, h(Icon, { name: 'upload', size: 15 }), t('faq.importPick'))
+                }, h(Icon, { name: 'upload', size: 'md' }), t('faq.importPick'))
                 : h('div', { className: 'cwkb-faq-import-file' },
-                    h(Icon, { name: 'fileText', size: 15 }),
+                    h(Icon, { name: 'fileText', size: 'md' }),
                     h('span', { className: 'cwkb-upload-file-name' }, file.name),
                     h('span', { className: 'cwkb-upload-file-size' }, formatSize(file.size)),
                     h('button', {
@@ -11522,7 +13379,7 @@ window.__ModuleLoader__.load({
                         title: t('faq.importChange'),
                         'aria-label': t('faq.importChange'),
                         onClick: () => picker.current?.click(),
-                    }, h(Icon, { name: 'refresh', size: 14 })),
+                    }, h(Icon, { name: 'refresh', size: 'sm' })),
                 ),
             h('label', { className: 'cwkb-field' },
                 h('span', { className: 'cwkb-field-label' }, t('faq.importMode')),
@@ -11672,7 +13529,7 @@ window.__ModuleLoader__.load({
     
         /** Write the draft of the editor back to the service. */
         const save = () => {
-            if (draft === null)
+            if (busy || draft === null)
                 return
             setBusy(true)
             setDetailError('')
@@ -11706,7 +13563,7 @@ window.__ModuleLoader__.load({
     
         /** Remove the entries the user picked, or the one that is open. */
         const remove = (ids) => {
-            if (ids.length === 0)
+            if (busy || ids.length === 0)
                 return
             setBusy(true)
             setError('')
@@ -11727,7 +13584,7 @@ window.__ModuleLoader__.load({
     
         /** Change the state of the entries the user picked. */
         const changeFields = (change) => {
-            if (checked.length === 0)
+            if (busy || checked.length === 0)
                 return
             setBusy(true)
             setError('')
@@ -11746,7 +13603,7 @@ window.__ModuleLoader__.load({
     
         /** Move the entries the user picked to a tag, or off every tag. */
         const changeTags = (tagId) => {
-            if (checked.length === 0)
+            if (busy || checked.length === 0)
                 return
             setBusy(true)
             setError('')
@@ -11769,7 +13626,7 @@ window.__ModuleLoader__.load({
     
         /** Add one phrasing to the open entry and keep the rest of it. */
         const addSimilar = (question) => {
-            if (detail === null || question.trim() === '')
+            if (busy || detail === null || question.trim() === '')
                 return
             setBusy(true)
             setDetailError('')
@@ -11798,7 +13655,7 @@ window.__ModuleLoader__.load({
          * @param {number} index - the position of the phrasing.
          */
         const removeSimilar = (index) => {
-            if (detail === null)
+            if (busy || detail === null)
                 return
             const similarQuestions = (detail.similarQuestions ?? []).filter((_, position) => position !== index)
             setBusy(true)
@@ -11832,7 +13689,7 @@ window.__ModuleLoader__.load({
     
         /** Send the import file to the host and follow the task it answers with. */
         const startImport = () => {
-            if (importFile === null)
+            if (busy || importFile === null)
                 return
             setBusy(true)
             setImportError('')
@@ -11992,7 +13849,7 @@ window.__ModuleLoader__.load({
                         'aria-expanded': filtersOpen ? 'true' : 'false',
                         'data-active': filtersActive ? 'true' : 'false',
                         onClick: () => setFiltersOpen(value => !value),
-                    }, h(Icon, { name: 'filter', size: 14 }), t('docs.filter.toggle'), h(Icon, { name: 'chevronDown', size: 13, className: 'cwkb-chevron' })),
+                    }, h(Icon, { name: 'filter', size: 'sm' }), t('docs.filter.toggle'), h(Icon, { name: 'chevronDown', size: 'sm', className: 'cwkb-chevron' })),
                 ),
                 h('div', { className: 'cwkb-list-tools' },
                     h('button', {
@@ -12004,22 +13861,24 @@ window.__ModuleLoader__.load({
                             setDetailError('')
                             setError('')
                         },
-                    }, h(Icon, { name: 'plus', size: 14 }), t('faq.newEntry')),
+                    }, h(Icon, { name: 'plus', size: 'sm' }), t('faq.newEntry')),
                     h('button', {
                         type: 'button',
                         className: 'cwkb-panel-button',
                         disabled: busy,
                         onClick: () => {
+                            if (busy)
+                                return
                             setImportError('')
                             setImportOpen(true)
                         },
-                    }, h(Icon, { name: 'upload', size: 14 }), t('faq.import')),
+                    }, h(Icon, { name: 'upload', size: 'sm' }), t('faq.import')),
                     h('button', {
                         type: 'button',
                         className: 'cwkb-panel-button',
                         disabled: exporting,
                         onClick: exportEntries,
-                    }, h(Icon, { name: 'download', size: 14 }), exporting ? t('common.loading') : t('faq.export')),
+                    }, h(Icon, { name: 'download', size: 'sm' }), exporting ? t('common.loading') : t('faq.export')),
                 ),
                 filtersOpen
                     ? h('div', { className: 'cwkb-filter-panel' },
@@ -12088,7 +13947,7 @@ window.__ModuleLoader__.load({
                                 event.stopPropagation()
                                 setBulkMenuOpen(value => !value)
                             },
-                        }, h(Icon, { name: 'more', size: 15 })),
+                        }, h(Icon, { name: 'more', size: 'md' })),
                         h('button', {
                             type: 'button',
                             className: 'cwkb-panel-button cwkb-panel-button-icon',
@@ -12096,12 +13955,14 @@ window.__ModuleLoader__.load({
                             'aria-label': t('docs.bulk.clear'),
                             disabled: busy,
                             onClick: () => {
+                                if (busy)
+                                    return
                                 setChecked([])
                                 setBulkMenuOpen(false)
                             },
-                        }, h(Icon, { name: 'close', size: 15 })),
+                        }, h(Icon, { name: 'close', size: 'md' })),
                         bulkMenuOpen
-                            ? h('div', { className: 'cwkb-row-menu cwkb-faq-bulk-menu', onClick: event => event.stopPropagation() },
+                            ? h('div', { className: 'cwkb-row-menu cwkb-faq-bulk-menu' },
                                 h(MenuButton, {
                                     label: t('faq.bulkEnable'),
                                     disabled: busy,
@@ -12166,7 +14027,7 @@ window.__ModuleLoader__.load({
                                 title: t('docs.filter.clear'),
                                 'aria-label': t('docs.filter.clear'),
                                 onClick: filter.clear,
-                            }, h(Icon, { name: 'close', size: 12 })),
+                            }, h(Icon, { name: 'close', size: 'xs' })),
                         )),
                     ),
                 h('div', { className: 'cwkb-list-scroll' },
@@ -12218,7 +14079,7 @@ window.__ModuleLoader__.load({
                         'aria-selected': detail?.id === entry.id ? 'true' : 'false',
                         onClick: () => open(entry),
                     },
-                    h('span', { className: 'cwkb-faq-glyph' }, h(Icon, { name: 'textQuote', size: 15 })),
+                    h('span', { className: 'cwkb-faq-glyph' }, h(Icon, { name: 'textQuote', size: 'md' })),
                     h('span', { className: 'cwkb-row-main' },
                         h('span', { className: 'cwkb-row-title', title: entry.standardQuestion || '' }, entry.standardQuestion || '—'),
                         h('span', { className: 'cwkb-row-meta' },
@@ -12288,10 +14149,16 @@ window.__ModuleLoader__.load({
                     : h(FaqEntryDetail, {
                         entry: detail,
                         onEdit: () => {
+                            if (busy)
+                                return
                             setDetailError('')
                             setDraft(faqEntryDraft(detail))
                         },
-                        onDelete: () => setDeleteIds([detail.id]),
+                        onDelete: () => {
+                            if (busy)
+                                return
+                            setDeleteIds([detail.id])
+                        },
                         onAddSimilar: addSimilar,
                         onRemoveSimilar: removeSimilar,
                         busy,
@@ -12388,7 +14255,7 @@ window.__ModuleLoader__.load({
         /** Ask the knowledge base and show the entries that answered. */
         const run = () => {
             const text = query.trim()
-            if (text === '')
+            if (text === '' || loading)
                 return
             setLoading(true)
             setError('')
@@ -13533,6 +15400,18 @@ window.__ModuleLoader__.load({
     }
     
     /**
+     * 问题的严重程度标签：服务端给的是英文枚举，界面上说的是人话。
+     * @param {function} t - 翻译函数。
+     * @param {string} severity - 服务端给出的严重程度。
+     * @returns {string} 标签上的文字。
+     */
+    function wikiSeverityLabel(t, severity) {
+      const key = `wiki.severity.${String(severity ?? '').toLowerCase()}`
+      const label = t(key)
+      return label === key ? String(severity ?? 'info') : label
+    }
+    
+    /**
      * 新建或编辑一个 Wiki 页面：标题、slug、正文、类型与状态。
      *
      * 编辑时把页面的版本号一起送回服务端，服务端拿它做乐观锁：别人先改了
@@ -13557,6 +15436,8 @@ window.__ModuleLoader__.load({
        * 保存当前页面：新建走创建，编辑走更新并带上版本号做乐观锁。
        */
       const save = () => {
+        if (saving)
+          return
         const name = slug.trim()
         if (!editing && !/^[a-z0-9-]+$/.test(name)) {
           const message = t('wiki.slugHint')
@@ -13601,7 +15482,7 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'cwkb-panel-button', onClick: onClose }, t('wiki.cancel')),
           h('button', {
             type: 'button',
-            className: 'cwkb-panel-button',
+            className: 'cwkb-panel-button cwkb-panel-button-primary',
             disabled: saving,
             onClick: save,
           }, t('wiki.save')),
@@ -13727,6 +15608,8 @@ window.__ModuleLoader__.load({
        * @param {number} version - 要恢复的版本号。
        */
       const revert = (version) => {
+        if (busy)
+          return
         setBusy(true)
         setError('')
         bridgeRead('wiki-revert', { knowledgeBaseId: base.id, slug, version })
@@ -13823,6 +15706,8 @@ window.__ModuleLoader__.load({
        * 自动修复能修的问题，然后重新巡检一次。
        */
       const autoFix = () => {
+        if (fixing || loading)
+          return
         setFixing(true)
         setError('')
         bridgeRead('wiki-autofix', { knowledgeBaseId: base.id })
@@ -13886,7 +15771,7 @@ window.__ModuleLoader__.load({
       h('div', { className: 'cwkb-hit-list' },
         issues.map((issue, index) => h('div', { key: `issue-${index}`, className: 'cwkb-hit' },
           h('div', { className: 'cwkb-hit-head' },
-            h('span', { className: 'cwkb-badge', 'data-tone': wikiSeverityTone(issue.severity) }, String(issue.severity ?? 'info')),
+            h('span', { className: 'cwkb-badge cwkb-severity-badge', 'data-tone': wikiSeverityTone(issue.severity) }, wikiSeverityLabel(t, issue.severity)),
             h('span', { className: 'cwkb-hit-title' }, String(issue.type ?? '')),
             h('span', { className: 'cwkb-panel-spacer' }),
             issue.page_slug || issue.pageSlug ? h('span', { className: 'cwkb-hit-score' }, String(issue.page_slug ?? issue.pageSlug)) : null,
@@ -13912,6 +15797,8 @@ window.__ModuleLoader__.load({
        * 确认删除这个页面。
        */
       const remove = () => {
+        if (busy)
+          return
         setBusy(true)
         setError('')
         bridgeRead('wiki-page-delete', { knowledgeBaseId: base.id, slug: page.slug })
@@ -14267,8 +16154,19 @@ window.__ModuleLoader__.load({
             setDraft(previous => ({ ...(previous ?? {}), [key]: value }))
         }
     
-        /** The fields of one group, in the order the contract declares them. */
-        const fieldsOf = group => KB_SETTING_UI_SCHEMA.fields.filter(field => field.group === group)
+        /** The fields of one group, in the order the contract declares them.
+         *
+         * The summary model leads the model group: every other model in the
+         * base follows it, so the reader meets the one that decides the rest
+         * first instead of last. */
+        const fieldsOf = group => {
+            const fields = KB_SETTING_UI_SCHEMA.fields.filter(field => field.group === group)
+            if (group !== 'models')
+                return fields
+            const summary = fields.filter(field => field.key === 'summaryModelId')
+            const rest = fields.filter(field => field.key !== 'summaryModelId')
+            return [...summary, ...rest]
+        }
     
         // The advanced chunking knobs start collapsed: the service's defaults are
         // tuned, and a number the user cannot judge is a number that gets set to
@@ -14288,9 +16186,17 @@ window.__ModuleLoader__.load({
         const save = () => {
             if (busy || draft === null)
                 return
+            // Without a summary model the wiki pipeline cannot run, so the four
+            // switches that need it go off with the summary model: the panel
+            // hides them, and the service must not keep a half-built pipeline
+            // alive behind the reader's back.
+            const sending = String(draft.summaryModelId ?? '') === ''
+                ? Object.fromEntries(Object.entries(draft).map(([key, value]) =>
+                    [key, WIKI_DEPENDENT_KEYS.has(key) ? false : value]))
+                : draft
             setBusy(true)
             onError?.('')
-            bridgeRead('knowledge-base-settings-save', { knowledgeBaseId: base.id, draft })
+            bridgeRead('knowledge-base-settings-save', { knowledgeBaseId: base.id, draft: sending })
                 .then(value => {
                     setBusy(false)
                     const view = value?.base ?? {}
@@ -14310,12 +16216,31 @@ window.__ModuleLoader__.load({
             setDraft(baseline ?? {})
         }
     
+        // The four pipeline switches that need a summary model: without one
+        // the wiki cannot write, so the panel hides them and the service
+        // holds them off. The vector and keyword pipelines do not need a
+        // model and stay visible.
+        const WIKI_DEPENDENT_KEYS = new Set([
+            'wikiEnabled',
+            'graphEnabled',
+            'autoGenerate',
+            'extractionGranularity',
+        ])
+    
         /**
          * One field of the panel.
          * @param {object} field - the field of the contract.
          * @returns {object} the rendered field.
          */
         const renderField = field => {
+            // The wiki pipeline runs on the summary model: without one it
+            // cannot write pages, extract graphs or auto-generate, so the four
+            // switches that need it stay out of the panel and the service
+            // holds them off. The plain index pipelines stay visible: they
+            // do not need a model at all.
+            if (WIKI_DEPENDENT_KEYS.has(field.key)
+                && String(draft?.summaryModelId ?? '') === '')
+                return null
             const value = draft?.[field.key]
             const disabled = field.dependsOn !== '' && draft?.[field.dependsOn] !== true
             const label = h('div', { className: 'cwkb-kbset-label' },
@@ -14359,6 +16284,13 @@ window.__ModuleLoader__.load({
                 )
             }
             if (field.type === 'model') {
+                // A model that follows the summary model has nothing to say
+                // while the summary model is unset: the picker would offer an
+                // inherit option the base cannot honour, so the row waits until a
+                // summary model is picked instead of showing a dead control.
+                if (field.key !== 'summaryModelId' && field.key !== 'embeddingModelId'
+                    && String(draft?.summaryModelId ?? '') === '')
+                    return null
                 const role = field.role === 'embedding' ? 'embedding' : 'chat'
                 const options = modelsOfKind(models, role === 'embedding'
                     ? EMBEDDING_MODEL_TYPES
@@ -14976,10 +16908,11 @@ window.__ModuleLoader__.load({
           'data-error': error ? 'true' : 'false',
           'aria-expanded': open ? 'true' : 'false',
           'aria-haspopup': 'dialog',
+          'aria-label': tx('scope.picker', '选择本对话使用的知识库'),
           title: error ? error : tx('scope.picker', '选择本对话使用的知识库'),
           onClick: toggle,
         },
-        h(Icon, { name: off ? 'ban' : 'library', size: 14 }),
+        h(Icon, { name: off ? 'ban' : 'library', size: 'sm' }),
         h('span', { className: 'cwkb-scope-prefix' }, tx('scope.label', '知识库')),
         h('span', null, label),
         h('svg', {
@@ -15088,6 +17021,7 @@ window.__ModuleLoader__.load({
     const MEETING_CSS = `
     .cwkb-mic { position: relative; display: inline-flex; align-items: center; }
     .cwkb-mic-btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -15173,6 +17107,136 @@ window.__ModuleLoader__.load({
     
     /* Title + knowledge base row. */
     .cwkb-mic-row { display: flex; align-items: center; gap: var(--cwkb-s-2); width: 100%; min-width: 0; }
+    /* The report-type toolbar: one row of choices above the report body.
+       The label says what the row is; the buttons say what the report
+       covers. */
+    .cwkb-mic-period { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cwkb-s-2); padding-bottom: var(--cwkb-s-2); border-bottom: 1px solid var(--cwkb-hairline); }
+    .cwkb-mic-period-label {
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      font-weight: var(--cwkb-fw-medium);
+    }
+    /* The type buttons read as one segmented control: the chosen one is
+       filled, the others stay quiet. */
+    .cwkb-mic-type-btn {
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+      transition: background-color var(--cwkb-dur) var(--cwkb-ease), border-color var(--cwkb-dur) var(--cwkb-ease), color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-type-btn:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    .cwkb-mic-type-btn:focus-visible {
+      border-color: var(--cwkb-accent);
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+      outline-offset: 1px;
+    }
+    .cwkb-mic-type-btn[data-active='true'] {
+      border-color: var(--cwkb-accent);
+      background: var(--cwkb-accent-soft);
+      color: var(--cwkb-accent);
+      font-weight: var(--cwkb-fw-medium);
+    }
+    /* The report type as a dropdown: the list grows with the reader's own
+       templates, so the choice cannot stay a row of buttons. It reuses the
+       knowledge-base picker's look and opens upward, like it does. */
+    .cwkb-mic-type { position: relative; display: inline-flex; min-width: 0; }
+    /* The template list: one card per template, each with a name, a prompt
+       and the two things a reader does with it — use it, drop it. */
+    .cwkb-mic-templates { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+    .cwkb-mic-template-list { display: flex; flex-direction: column; gap: var(--cwkb-s-2); }
+    .cwkb-mic-template-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cwkb-s-2);
+      padding: var(--cwkb-s-3);
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--cwkb-inset);
+    }
+    .cwkb-mic-template-card[data-selected='true'] {
+      border-color: var(--cwkb-accent);
+      background: var(--cwkb-accent-soft);
+    }
+    .cwkb-mic-template-head { display: flex; align-items: center; gap: var(--cwkb-s-2); }
+    .cwkb-mic-template-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-field);
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+    }
+    .cwkb-mic-template-name:focus-visible {
+      border-color: var(--cwkb-accent);
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+      outline-offset: 1px;
+    }
+    .cwkb-mic-template-use {
+      flex: 0 0 auto;
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-2);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+    }
+    .cwkb-mic-template-use:hover { background: var(--cwkb-hover); color: var(--cwkb-text); }
+    .cwkb-mic-template-use[data-kind='primary'] {
+      border-color: var(--cwkb-accent);
+      background: var(--cwkb-accent);
+      color: var(--cwkb-on-accent, #fff);
+    }
+    .cwkb-mic-template-delete {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      border: 1px solid transparent;
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text-3);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      line-height: 1;
+      cursor: pointer;
+    }
+    .cwkb-mic-template-delete:hover {
+      border-color: var(--cwkb-danger, var(--cwkb-text-3));
+      color: var(--cwkb-danger, var(--cwkb-text-3));
+    }
+    .cwkb-mic-template-prompt {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 72px;
+      padding: var(--cwkb-s-2);
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-field);
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      line-height: var(--cwkb-lh-ui);
+      resize: vertical;
+    }
+    .cwkb-mic-template-prompt:focus-visible {
+      border-color: var(--cwkb-accent);
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+      outline-offset: 1px;
+    }
     .cwkb-mic-input,
     .cwkb-mic-select {
       box-sizing: border-box;
@@ -15372,6 +17436,163 @@ window.__ModuleLoader__.load({
     .cwkb-md-pre code { font-family: var(--cwkb-font-mono); font-size: var(--cwkb-fs-meta); }
     .cwkb-md a { color: var(--dsw-alias-link, var(--cwkb-accent)); text-decoration: none; }
     .cwkb-md a:hover { text-decoration: underline; }
+    
+    /* The veil under the bubble: a click anywhere outside the bubble
+       closes it, the way a lightbox does, instead of forcing the reader
+       back through the header button. */
+    .cwkb-meeting-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 2499;
+    }
+    
+    /* The recording button turns into a pill while the mic is live: the
+       dot alone said "recording" but not "for how long", so the elapsed
+       time rides on the button itself. The pill grows out of the button
+       rather than pushing the rest of the composer row, so nothing in
+       the dock shifts while the meeting runs. */
+    .cwkb-mic-btn[data-recording='true'] {
+      width: auto;
+      min-width: 26px;
+      padding: 0 9px;
+      gap: 6px;
+      border-radius: 13px;
+    }
+    .cwkb-mic-time {
+      font-family: var(--cwkb-font-mono);
+      font-size: var(--cwkb-fs-meta);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+    
+    /* The equalizer: three bars breathing while the mic is live. One
+       animated element on the button, nothing else on the page moves. */
+    .cwkb-mic-bars {
+      display: inline-flex;
+      gap: 2px;
+      align-items: flex-end;
+      height: 12px;
+    }
+    .cwkb-mic-bar {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 1px;
+      background: currentColor;
+      animation: cwkb-mic-bar 900ms ease-in-out infinite;
+    }
+    .cwkb-mic-bar:nth-child(2) { animation-delay: 150ms; }
+    .cwkb-mic-bar:nth-child(3) { animation-delay: 300ms; }
+    @keyframes cwkb-mic-bar {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+    
+    /* The knowledge base picker in the report row: a labelled select
+       sitting right of the save button, so the save target is chosen
+       in the same breath as the save. */
+    .cwkb-mic-kb {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--cwkb-s-2);
+      color: var(--cwkb-text-muted);
+      font-size: var(--cwkb-fs-ui);
+      white-space: nowrap;
+    }
+    
+    /* The picker is a button, not a native select: the native dropdown
+       opens downward and the bubble scrolls, so the list would be cut
+       off. This one opens upward, out of the bubble's reach. */
+    .cwkb-mic-kb-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      max-width: 200px;
+      padding: 0 8px 0 10px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-control);
+      background: var(--cwkb-field);
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-meta);
+      cursor: pointer;
+      transition: border-color var(--cwkb-dur) var(--cwkb-ease), background-color var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-kb-trigger:hover { border-color: var(--cwkb-line-strong); background: var(--cwkb-hover); }
+    .cwkb-mic-kb-trigger:focus-visible {
+      border-color: var(--cwkb-accent);
+      outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--cwkb-accent));
+      outline-offset: 1px;
+    }
+    .cwkb-mic-kb-trigger[data-open='true'] { border-color: var(--cwkb-accent); }
+    .cwkb-mic-kb-value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cwkb-mic-kb-caret {
+      flex: 0 0 auto;
+      color: var(--cwkb-text-3);
+      transition: transform var(--cwkb-dur) var(--cwkb-ease);
+    }
+    .cwkb-mic-kb-trigger[data-open='true'] .cwkb-mic-kb-caret { transform: rotate(180deg); }
+    
+    /* The list: anchored above the trigger, so it never hides under the
+       bubble's bottom edge. */
+    .cwkb-mic-kb-menu {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      left: 0;
+      z-index: 40;
+      min-width: 100%;
+      max-height: 220px;
+      overflow: auto;
+      padding: 4px;
+      border: 1px solid var(--cwkb-line);
+      border-radius: var(--cwkb-r-card);
+      background: var(--dsw-specific-menu, var(--dsw-menu-surface-fill, var(--cwkb-raised)));
+      -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+      backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+      box-shadow: var(--cwkb-shadow-menu);
+      animation: cwkb-pop 120ms var(--cwkb-ease);
+    }
+    .cwkb-mic-kb-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 30px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--cwkb-r-control);
+      background: transparent;
+      color: var(--cwkb-text);
+      font: inherit;
+      font-size: var(--cwkb-fs-ui);
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 100ms var(--cwkb-ease);
+    }
+    .cwkb-mic-kb-menu-item:hover { background: var(--cwkb-hover); }
+    .cwkb-mic-kb-menu-item[aria-selected='true'] {
+      background: var(--cwkb-accent-soft);
+      color: var(--cwkb-accent);
+      font-weight: var(--cwkb-fw-medium);
+    }
+    .cwkb-mic-kb-menu-empty {
+      padding: 8px;
+      color: var(--cwkb-text-3);
+      font-size: var(--cwkb-fs-meta);
+      white-space: nowrap;
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+      .cwkb-mic-bars,
+      .cwkb-mic-bar { animation: none; }
+      .cwkb-mic-bar { height: 8px; }
+    }
     `
     /** Inject the meeting styles once, tagged for the plugin's own teardown. */
     function installMeetingStyles() {
@@ -15602,6 +17823,251 @@ window.__ModuleLoader__.load({
     }
     
     /**
+     * The key the reader's report templates are kept under.
+     *
+     * The templates are the reader's own words, so they stay in the reader's
+     * browser: no host round trip, and they survive a reload of the panel.
+     */
+    const TEMPLATE_STORAGE_KEY = 'dsh-cntokenworld-kb:report-templates'
+    
+    /**
+     * Read the stored templates.
+     *
+     * A browser that refuses the storage (private mode) simply has none:
+     * the panel then keeps them for the run only.
+     * @returns {Array<{id: string, name: string, prompt: string}>} the templates.
+     */
+    function readStoredTemplates() {
+        try {
+            if (typeof localStorage === 'undefined')
+                return []
+            const raw = localStorage.getItem(TEMPLATE_STORAGE_KEY)
+            if (typeof raw !== 'string' || raw === '')
+                return []
+            const parsed = JSON.parse(raw)
+            if (!Array.isArray(parsed))
+                return []
+            return parsed
+                .filter(entry => entry && typeof entry.id === 'string' && entry.id !== '')
+                .map(entry => ({
+                    id: entry.id,
+                    name: typeof entry.name === 'string' ? entry.name : '',
+                    prompt: typeof entry.prompt === 'string' ? entry.prompt : '',
+                }))
+        }
+        catch {
+            return []
+        }
+    }
+    
+    /**
+     * Store the templates.
+     * @param {Array<object>} list - the templates to keep.
+     * @returns {void}
+     */
+    function writeStoredTemplates(list) {
+        try {
+            if (typeof localStorage === 'undefined')
+                return
+            localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(list))
+        }
+        catch {
+            // A browser that refuses the storage keeps the templates in memory.
+        }
+    }
+    
+    /**
+     * The report type picker.
+     *
+     * A dropdown, not a row of buttons: the list grows with the reader's own
+     * templates, and a row would push the report body off the bubble. It
+     * opens upward, like the knowledge base picker, because the bubble sits
+     * at the bottom of the screen.
+     * @param {object} props - the picker's props.
+     * @returns {object} the rendered picker.
+     */
+    function ReportTypePicker(props) {
+        const { reportType, templates, onChange, labels } = props
+        const [open, setOpen] = useState(false)
+        const rootRef = useRef(null)
+    
+        useEffect(() => {
+            if (!open)
+                return undefined
+            const close = event => {
+                if (rootRef.current && !rootRef.current.contains(event.target))
+                    setOpen(false)
+            }
+            const onKey = event => {
+                if (event.key === 'Escape')
+                    setOpen(false)
+            }
+            document.addEventListener('mousedown', close)
+            document.addEventListener('keydown', onKey)
+            return () => {
+                document.removeEventListener('mousedown', close)
+                document.removeEventListener('keydown', onKey)
+            }
+        }, [open])
+    
+        // The three built-in kinds, then the reader's own templates.
+        const kinds = [
+            { id: 'meeting', name: labels.meeting },
+            { id: 'weekly', name: labels.weekly },
+            { id: 'monthly', name: labels.monthly },
+        ]
+        const current = kinds.find(kind => kind.id === reportType)
+            ?? templates.find(template => template.id === reportType)
+        const currentName = current ? current.name : labels.meeting
+    
+        return h('div', { className: 'cwkb-mic-type', ref: rootRef },
+            h('button', {
+                type: 'button',
+                className: 'cwkb-mic-kb-trigger',
+                'data-open': open ? 'true' : 'false',
+                'aria-haspopup': 'listbox',
+                'aria-expanded': open ? 'true' : 'false',
+                'aria-label': labels.meeting,
+                onClick: () => setOpen(current => !current),
+            },
+                h('span', { className: 'cwkb-mic-kb-value' }, currentName),
+                h('svg', {
+                    className: 'cwkb-mic-kb-caret',
+                    width: 10,
+                    height: 10,
+                    viewBox: '0 0 16 16',
+                    fill: 'none',
+                    'aria-hidden': true,
+                },
+                    h('path', {
+                        d: 'M4 6.5 8 10.5 12 6.5',
+                        stroke: 'currentColor',
+                        strokeWidth: '1.4',
+                        strokeLinecap: 'round',
+                        strokeLinejoin: 'round',
+                    }),
+                ),
+            ),
+            open
+                ? h('div', { className: 'cwkb-mic-kb-menu', role: 'listbox' },
+                    kinds.map(kind => h('button', {
+                        key: kind.id,
+                        type: 'button',
+                        role: 'option',
+                        className: 'cwkb-mic-kb-menu-item',
+                        'aria-selected': kind.id === reportType ? 'true' : 'false',
+                        onClick: () => {
+                            onChange(kind.id)
+                            setOpen(false)
+                        },
+                    }, kind.name)),
+                    templates.length === 0
+                        ? h('div', { className: 'cwkb-mic-kb-menu-empty' }, labels.empty)
+                        : null,
+                    templates.map(template => h('button', {
+                        key: template.id,
+                        type: 'button',
+                        role: 'option',
+                        className: 'cwkb-mic-kb-menu-item',
+                        'aria-selected': template.id === reportType ? 'true' : 'false',
+                        onClick: () => {
+                            onChange(template.id)
+                            setOpen(false)
+                        },
+                    }, template.name)),
+                )
+                : null,
+        )
+    }
+    
+    /**
+     * The knowledge base picker.
+     *
+     * It is a button with its own list, not a native select: the native
+     * dropdown opens downward, and the meeting bubble sits at the bottom
+     * of the screen and scrolls, so the list would open into the clip.
+     * This list opens upward instead, out of the bubble's reach.
+     * @param {object} props - the picker's props.
+     * @returns {object} the rendered picker.
+     */
+    function KnowledgeBasePicker(props) {
+      const { bases, value, onChange, label } = props
+      const [open, setOpen] = useState(false)
+      const rootRef = useRef(null)
+    
+      // A click anywhere else closes the list; a click inside keeps it open.
+      useEffect(() => {
+        if (!open)
+          return undefined
+        const close = event => {
+          if (rootRef.current && !rootRef.current.contains(event.target))
+            setOpen(false)
+        }
+        const onKey = event => {
+          if (event.key === 'Escape')
+            setOpen(false)
+        }
+        document.addEventListener('mousedown', close)
+        document.addEventListener('keydown', onKey)
+        return () => {
+          document.removeEventListener('mousedown', close)
+          document.removeEventListener('keydown', onKey)
+        }
+      }, [open])
+    
+      const current = bases.find(base => base.id === value)
+      const currentName = current ? (current.name || current.id) : ''
+    
+      return h('div', { className: 'cwkb-mic-kb', ref: rootRef },
+        h('span', null, label),
+        h('button', {
+          type: 'button',
+          className: 'cwkb-mic-kb-trigger',
+          'data-open': open ? 'true' : 'false',
+          'aria-haspopup': 'listbox',
+          'aria-expanded': open ? 'true' : 'false',
+          'aria-label': label,
+          onClick: () => setOpen(current => !current),
+        },
+          h('span', { className: 'cwkb-mic-kb-value' }, currentName === '' ? label : currentName),
+          h('svg', {
+            className: 'cwkb-mic-kb-caret',
+            width: 10,
+            height: 10,
+            viewBox: '0 0 16 16',
+            fill: 'none',
+            'aria-hidden': true,
+          },
+            h('path', {
+              d: 'M4 6.5 8 10.5 12 6.5',
+              stroke: 'currentColor',
+              strokeWidth: '1.4',
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            }),
+          ),
+        ),
+        open
+          ? h('div', { className: 'cwkb-mic-kb-menu', role: 'listbox' },
+              bases.length === 0
+                ? h('div', { className: 'cwkb-mic-kb-menu-empty' }, props.emptyText)
+                : bases.map(base => h('button', {
+                    key: base.id,
+                    type: 'button',
+                    role: 'option',
+                    className: 'cwkb-mic-kb-menu-item',
+                    'aria-selected': base.id === value ? 'true' : 'false',
+                    onClick: () => {
+                      onChange(base.id)
+                      setOpen(false)
+                    },
+                  }, base.name || base.id)),
+            )
+          : null,
+      )
+    }
+    
+    /**
      * The microphone button under the composer.
      *
      * Clicking the button only opens the panel; recording starts when the user
@@ -15633,9 +18099,15 @@ window.__ModuleLoader__.load({
       const [stack, setStack] = useState('')
       const [report, setReport] = useState('')
       const [reporting, setReporting] = useState(false)
-      // The period report: weekly or monthly, off until the user picks one.
-      const [period, setPeriod] = useState('')
+      // The report type: this meeting, or the roll-up of the week or the
+      // month, or one of the reader's own templates. One choice, one button —
+      // the type decides what the report covers, the button always says
+      // "generate report".
+      const [reportType, setReportType] = useState('meeting')
       const [perioding, setPerioding] = useState(false)
+      // The reader's own report templates: their own prompt to the model.
+      const [templates, setTemplates] = useState([])
+      const [templateBusy, setTemplateBusy] = useState(false)
       const [activeTab, setActiveTab] = useState('transcript')
       const [position, setPosition] = useState(null)
       const buttonRef = useRef(null)
@@ -15680,9 +18152,12 @@ window.__ModuleLoader__.load({
           .then(value => {
             const current = value?.session
             if (!current) {
+              // The host restarted under an open recording: say so instead of
+              // dropping back to idle as if the user had stopped it.
               forgetLive()
               setState('idle')
               setSessionId('')
+              setError(tx('meeting.hostGone', '录音服务已重启或会话已失效，录音已中断'))
               return
             }
             setOnline(current.online ?? '')
@@ -15711,13 +18186,24 @@ window.__ModuleLoader__.load({
           bridgeRead('meeting-state', { sessionId })
             .then(value => {
               const current = value?.session
-              if (!current)
+              if (!current) {
+                // The session vanished between frames: the host restarted (an
+                // app update kills the in-memory session) or disposed it. The
+                // microphone must stop here — recording into a session nobody
+                // reads is a recording that silently loses everything it
+                // records after this point.
+                abandonRecording(tx('meeting.hostGone', '录音服务已重启或会话已失效，录音已中断'))
                 return
+              }
               setOnline(current.online ?? '')
               setText(current.text ?? '')
               setSpeakers(Array.isArray(current.speakers) ? current.speakers : [])
             })
-            .catch(() => { })
+            .catch(() => {
+              // The host is unreachable: same answer as above, so the recorder
+              // stops instead of capturing into the void.
+              abandonRecording(tx('meeting.hostGone', '录音服务已重启或会话已失效，录音已中断'))
+            })
         }
         const timer = setInterval(refresh, 500)
         return () => clearInterval(timer)
@@ -15807,6 +18293,75 @@ window.__ModuleLoader__.load({
         return () => { mounted = false }
       }, [panelOpen, bases.length])
     
+      // The reader's own templates. They live in the browser, not in the host:
+      // a prompt the reader is halfway through writing must survive a reload
+      // of the panel, and the report request carries the prompt text itself,
+      // so the host never has to know about a template id.
+      useEffect(() => {
+        if (!panelOpen)
+          return undefined
+        const list = readStoredTemplates()
+        setTemplates(list)
+        // A template that vanished (deleted in another window) must not stay
+        // selected: the report would fall back to the built-in one without the
+        // reader noticing.
+        setReportType(current => list.some(template => template.id === current)
+            ? current
+            : (current === 'meeting' || current === 'weekly' || current === 'monthly' ? current : 'meeting'))
+        return undefined
+      }, [panelOpen])
+    
+      /** Write the templates to the browser and keep the panel in step. */
+      const saveTemplates = list => {
+        setTemplates(list)
+        setTemplateBusy(true)
+        writeStoredTemplates(list)
+        setTemplateBusy(false)
+      }
+    
+      /** Add an empty template and start editing it. */
+      const addTemplate = () => {
+        const id = `tpl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+        saveTemplates([...templates, { id, name: tx('meeting.templateNew', '新模板'), prompt: '' }])
+      }
+    
+      /** Change one field of one template. */
+      const updateTemplate = (id, patch) => {
+        saveTemplates(templates.map(template => (template.id === id ? { ...template, ...patch } : template)))
+      }
+    
+      /** Drop one template, and the selection that pointed at it. */
+      const removeTemplate = id => {
+        saveTemplates(templates.filter(template => template.id !== id))
+        setReportType(current => (current === id ? 'meeting' : current))
+      }
+    
+      /**
+       * The template id the report route should use.
+       *
+       * The three built-in kinds carry no template: the route writes its own
+       * prompt for them. Only one of the reader's own templates carries an
+       * id, and that id is what the host resolves into the prompt.
+       * @returns {string} the template id, or an empty string.
+       */
+      const templateIdFor = type => (
+        type === 'meeting' || type === 'weekly' || type === 'monthly'
+          ? ''
+          : type)
+    
+      /**
+       * The prompt text the report route should write with.
+       *
+       * The prompt travels with the request rather than as an id: the
+       * templates live in the reader's browser, and a prompt the reader just
+       * typed must be honoured on the very next click.
+       * @returns {string} the prompt, or an empty string.
+       */
+      const templatePromptFor = type => {
+        const found = templates.find(template => template.id === type)
+        return found ? found.prompt : ''
+      }
+    
       useEffect(() => {
         if (typeof window === 'undefined')
           return undefined
@@ -15844,6 +18399,8 @@ window.__ModuleLoader__.load({
     
       /** The explicit start button: opening the panel never turns on the mic. */
       const start = async () => {
+        if (busy || !versionAvailable)
+          return
         setError('')
         setNotice('')
         setStack('')
@@ -15886,6 +18443,8 @@ window.__ModuleLoader__.load({
     
       /** Continue a finished meeting: reconnect and keep recording into it. */
       const resume = async () => {
+        if (busy)
+          return
         const id = live.sessionId || sessionId
         if (id === '') {
           setError(tx('meeting.noSession', '录音会话已结束，无法继续录制'))
@@ -15928,6 +18487,8 @@ window.__ModuleLoader__.load({
     
       /** Discard the current meeting and start a fresh recording from scratch. */
       const rerecord = async () => {
+        if (busy)
+          return
         forgetLive()
         setSessionId('')
         setText('')
@@ -15941,7 +18502,22 @@ window.__ModuleLoader__.load({
         await start()
       }
     
+      /** The session died under a running recording (host restart, dispose):
+       * stop the microphone, drop the session and say so. Without this the
+       * recorder keeps capturing into a session nobody reads. */
+      const abandonRecording = message => {
+        if (live.sessionId === '' && sessionId === '')
+          return
+        live.recorder?.stop()
+        forgetLive()
+        setSessionId('')
+        setState('idle')
+        setError(message)
+      }
+    
       const stop = async () => {
+        if (state !== 'recording')
+          return
         const recorder = live.recorder
         live.recorder = null
         recorder?.stop()
@@ -15973,6 +18549,8 @@ window.__ModuleLoader__.load({
       }
     
       const generateReport = async () => {
+        if (reporting)
+          return
         const id = live.sessionId || sessionId
         if (id === '') {
           // No session to write a report for: surface it instead of silently
@@ -15988,7 +18566,13 @@ window.__ModuleLoader__.load({
         setReport('')
         setReporting(true)
         try {
-          const value = await bridgeRead('meeting-report', { sessionId: id, title, dshSessionId })
+          const value = await bridgeRead('meeting-report', {
+            sessionId: id,
+            title,
+            dshSessionId,
+            template: templatePromptFor(reportType),
+            templateId: templateIdFor(reportType),
+          })
           setReport(value?.report ?? '')
         }
         catch (reportError) {
@@ -16002,8 +18586,7 @@ window.__ModuleLoader__.load({
       // never guesses a timezone; Monday 00:00 for a week, the 1st 00:00 for a
       // month, both ending right now.
       const generatePeriodReport = async () => {
-        if (period === '') {
-          setError(tx('meeting.periodPick', '请先选择「本周」或「本月」'))
+        if (perioding) {
           return
         }
         const conversation = buttonRef.current?.closest?.('[data-conversation-session]')
@@ -16011,14 +18594,21 @@ window.__ModuleLoader__.load({
         const now = Date.now()
         const day = new Date(now)
         day.setHours(0, 0, 0, 0)
-        const from = period === 'weekly'
+        const from = reportType === 'weekly'
           ? day.getTime() - ((day.getDay() + 6) % 7) * 86_400_000
           : day.getTime() - (day.getDate() - 1) * 86_400_000
         setError('')
         setReport('')
         setPerioding(true)
         try {
-          const value = await bridgeRead('meeting-period-report', { kind: period, from, to: now, dshSessionId })
+          const value = await bridgeRead('meeting-period-report', {
+            kind: reportType,
+            from,
+            to: now,
+            dshSessionId,
+            template: templatePromptFor(reportType),
+            templateId: templateIdFor(reportType),
+          })
           setReport(value?.report ?? '')
         }
         catch (periodError) {
@@ -16086,10 +18676,12 @@ window.__ModuleLoader__.load({
       // plain transcript once they arrive.
       const showSpeakers = version === 'meeting' && speakers.length > 0
     
-      // Two tabs share the pane: the raw transcript and the finished report.
-      // Each tab owns the actions that make sense for it, so the panel reads as a
-      // simple two-step flow: record → read → report → save.
+      // Three tabs share the pane: the raw transcript, the finished report, and
+      // the reader's own report templates. Each tab owns the actions that make
+      // sense for it, so the panel reads as a simple flow: record → read →
+      // report → save.
       const onTranscript = activeTab === 'transcript'
+      const onTemplates = activeTab === 'templates'
       const tabs = h('div', { className: 'cwkb-mic-tabs', role: 'tablist' },
         h('button', {
           type: 'button',
@@ -16105,9 +18697,16 @@ window.__ModuleLoader__.load({
           type: 'button',
           role: 'tab',
           className: 'cwkb-mic-tab',
-          'data-active': onTranscript ? 'false' : 'true',
+          'data-active': activeTab === 'report' ? 'true' : 'false',
           onClick: () => setActiveTab('report'),
         }, tx('meeting.tabReport', '会议报告')),
+        h('button', {
+          type: 'button',
+          role: 'tab',
+          className: 'cwkb-mic-tab',
+          'data-active': onTemplates ? 'true' : 'false',
+          onClick: () => setActiveTab('templates'),
+        }, tx('meeting.tabTemplates', '报告模板')),
       )
     
       const pane = onTranscript
@@ -16131,34 +18730,92 @@ window.__ModuleLoader__.load({
                   : h('span', null, text, h('span', { className: 'cwkb-mic-live' }, online)),
             ),
           )
-        : h('div', { className: 'cwkb-mic-pane' },
-            h('div', { className: 'cwkb-mic-period' },
-              h('select', {
-                className: 'cwkb-mic-select',
-                value: period,
-                onChange: event => setPeriod(event.target.value),
-                'aria-label': tx('meeting.periodLabel', '周期报告'),
-              },
-                h('option', { value: '' }, tx('meeting.periodNone', '周期报告')),
-                h('option', { value: 'weekly' }, tx('meeting.periodWeekly', '本周')),
-                h('option', { value: 'monthly' }, tx('meeting.periodMonthly', '本月')),
+        : onTemplates
+          ? h('div', { className: 'cwkb-mic-pane' },
+              h('div', { className: 'cwkb-mic-pane-body cwkb-mic-templates' },
+                templates.length === 0
+                  ? h('span', { 'data-empty': 'true' },
+                      tx('meeting.templateEmpty', '还没有自己的报告模板。写一段提示词，报告就会按它来写。'))
+                  : h('div', { className: 'cwkb-mic-template-list' },
+                      templates.map(template => h('div', {
+                        key: template.id,
+                        className: 'cwkb-mic-template-card',
+                        'data-selected': reportType === template.id ? 'true' : 'false',
+                      },
+                        h('div', { className: 'cwkb-mic-template-head' },
+                          h('input', {
+                            className: 'cwkb-mic-template-name',
+                            type: 'text',
+                            value: template.name,
+                            'aria-label': tx('meeting.templateName', '模板名称'),
+                            onChange: event => updateTemplate(template.id, { name: event.target.value }),
+                          }),
+                          h('button', {
+                            type: 'button',
+                            className: 'cwkb-mic-template-use',
+                            'data-kind': reportType === template.id ? 'primary' : 'plain',
+                            onClick: () => {
+                              setReportType(template.id)
+                              setActiveTab('report')
+                            },
+                          }, reportType === template.id
+                            ? tx('meeting.templateUsing', '使用中')
+                            : tx('meeting.templateUse', '用它生成')),
+                          h('button', {
+                            type: 'button',
+                            className: 'cwkb-mic-template-delete',
+                            title: tx('meeting.templateDelete', '删除模板'),
+                            'aria-label': tx('meeting.templateDelete', '删除模板'),
+                            onClick: () => removeTemplate(template.id),
+                          }, '✕'),
+                        ),
+                        h('textarea', {
+                          className: 'cwkb-mic-template-prompt',
+                          value: template.prompt,
+                          rows: 4,
+                          placeholder: tx('meeting.templatePromptHint', '例如：把这次讨论整理成客户拜访纪要，只保留需求、报价和下一步。'),
+                          'aria-label': tx('meeting.templatePrompt', '提示词'),
+                          onChange: event => updateTemplate(template.id, { prompt: event.target.value }),
+                        }),
+                      ))),
               ),
-              h('button', {
-                type: 'button',
-                className: 'cwkb-mic-btn-text',
-                'data-kind': 'primary',
-                disabled: period === '' || perioding,
-                onClick: generatePeriodReport,
-              }, perioding
-                ? tx('meeting.periodGenerateBusy', '正在生成周期报告…')
-                : tx('meeting.periodGenerate', '生成周期报告')),
+              h('div', { className: 'cwkb-mic-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'cwkb-mic-btn-text',
+                  onClick: addTemplate,
+                }, tx('meeting.templateAdd', '新建模板')),
+              ),
+            )
+          : h('div', { className: 'cwkb-mic-pane' },
+            // The type picker: a dropdown, because the list grows with the
+            // reader's own templates. It opens upward, out of the bubble's
+            // reach.
+            h('div', { className: 'cwkb-mic-period' },
+              h('span', { className: 'cwkb-mic-period-label' }, tx('meeting.reportType', '报告类型')),
+              h(ReportTypePicker, {
+                reportType,
+                templates,
+                onChange: setReportType,
+                labels: {
+                  meeting: tx('meeting.reportTypeMeeting', '本次会议'),
+                  weekly: tx('meeting.reportTypeWeekly', '本周汇总'),
+                  monthly: tx('meeting.reportTypeMonthly', '本月汇总'),
+                  template: tx('meeting.reportTypeTemplate', '我的模板'),
+                  empty: tx('meeting.templateNone', '还没有自己的模板'),
+                },
+              }),
             ),
             h('div', { className: 'cwkb-mic-pane-body' },
               report === ''
                 ? h('span', { 'data-empty': 'true' },
-                    period === ''
-                      ? tx('meeting.reportEmpty', '录音结束后点「生成会议报告」，报告会显示在这里')
-                      : tx('meeting.periodEmpty', '点「生成周期报告」，把这段周期里的全部录音汇总成一份报告'))
+                    templateIdFor(reportType) !== ''
+                      ? tx('meeting.templateEmptyReport', '点「生成报告」，按你选的模板写这份报告')
+                      : reportType === 'meeting'
+                          ? tx('meeting.reportEmpty', '录音结束后点「生成报告」，报告会显示在这里')
+                          : reportType === 'weekly'
+                              ? tx('meeting.weekEmpty', '点「生成报告」，把本周的全部录音汇总成一份报告')
+                              : tx('meeting.monthEmpty', '点「生成报告」，把本月的全部录音汇总成一份报告'))
                 : h(MarkdownView, { text: report }),
             ),
           )
@@ -16195,22 +18852,48 @@ window.__ModuleLoader__.load({
             )
     
       const reportActions = h('div', { className: 'cwkb-mic-actions' },
+        // One button for every report kind: the type chosen above says what
+        // the report covers, the button just says "generate report".
         h('button', {
           type: 'button',
           className: 'cwkb-mic-btn-text',
           'data-kind': 'primary',
-          disabled: transcript === '' || reporting,
-          onClick: generateReport,
-        }, reporting ? tx('meeting.reporting', '正在生成会议报告…') : tx('meeting.report', '生成会议报告')),
+          disabled: reporting || perioding || (reportType === 'meeting' && transcript === ''),
+          onClick: reportType === 'meeting' || templateIdFor(reportType) !== ''
+            ? generateReport
+            : generatePeriodReport,
+        }, reporting || perioding
+          ? tx('meeting.reporting', '正在生成报告…')
+          : tx('meeting.report', '生成报告')),
         h('button', {
           type: 'button',
           className: 'cwkb-mic-btn-text',
-          disabled: knowledgeBaseId === '' || transcript === '',
+          // The save lands the report, not the raw transcript: it stays dark
+          // until the report exists, so a click cannot store a meeting the
+          // reader never read.
+          disabled: knowledgeBaseId === '' || report === '',
           onClick: save,
         }, tx('meeting.save', '存入知识库')),
+        // The save target sits right of the save button: choosing the base
+        // and storing the meeting happen in the same breath. The list opens
+        // upward, because the bubble sits at the bottom of the screen.
+        h(KnowledgeBasePicker, {
+          bases,
+          value: knowledgeBaseId,
+          onChange: setKnowledgeBaseId,
+          label: tx('meeting.kbLabel', '知识库：'),
+          emptyText: tx('meeting.noBases', '没有可选知识库'),
+        }),
       )
     
-      const bubble = h('div', { className: 'cwkb-mic-bubble', style: position ? { left: position.left, bottom: position.bottom } : undefined },
+      const bubble = h('div', {
+        className: 'cwkb-mic-bubble',
+        style: position ? { left: position.left, bottom: position.bottom } : undefined,
+        // Clicks inside the bubble stay inside: the veil under it closes the
+        // panel, so the reader can put the mic away by clicking anywhere
+        // outside instead of hunting for the header button.
+        onClick: event => event.stopPropagation(),
+      },
         h('div', { className: 'cwkb-mic-head' },
           h('h3', { className: 'cwkb-mic-title' },
             inSession ? h('span', { className: 'cwkb-mic-live-dot' }) : null,
@@ -16248,7 +18931,11 @@ window.__ModuleLoader__.load({
                 title: personalAvailable
                   ? tx('meeting.versionPersonalHint', '个人录音：边说边出实时字幕')
                   : tx('meeting.versionPersonalUnavailable', '语音识别服务未启用，请先在插件设置里开启'),
-                onClick: () => setVersion('personal'),
+                onClick: () => {
+                  if (!personalAvailable)
+                    return
+                  setVersion('personal')
+                },
               }, tx('meeting.versionPersonal', '个人录音')),
               h('button', {
                 type: 'button',
@@ -16259,7 +18946,11 @@ window.__ModuleLoader__.load({
                 title: meetingAvailable
                   ? tx('meeting.versionMeetingHint', '会议录音：录音结束后统一转写，并区分说话人')
                   : tx('meeting.versionUnavailable', '会议识别服务未启用，请先在插件设置里开启'),
-                onClick: () => setVersion('meeting'),
+                onClick: () => {
+                  if (!meetingAvailable)
+                    return
+                  setVersion('meeting')
+                },
               }, tx('meeting.versionMeeting', '会议录音')),
             )
           : null,
@@ -16276,15 +18967,6 @@ window.__ModuleLoader__.load({
             placeholder: tx('meeting.title', '会议标题'),
             onChange: event => setTitle(event.target.value),
           }),
-          h('select', {
-            className: 'cwkb-mic-select',
-            value: knowledgeBaseId,
-            onChange: event => setKnowledgeBaseId(event.target.value),
-          },
-            bases.length === 0
-              ? h('option', { value: '' }, tx('meeting.noBases', '没有可选知识库'))
-              : bases.map(base => h('option', { key: base.id, value: base.id }, base.name || base.id)),
-          ),
         ),
         tabs,
         pane,
@@ -16309,12 +18991,25 @@ window.__ModuleLoader__.load({
             : (statusDetail || tx('meeting.versionUnavailable', '语音识别服务未启用，请先在插件设置里开启')),
           'aria-label': tx('meeting.hint', '会议录音：录音后文字实时转写，可存入知识库'),
           onClick: () => {
+            if (!anyVersionAvailable)
+              return
             placeBubble()
             setPanelOpen(current => !current)
           },
         }, recording
-          ? h('span', { className: 'cwkb-mic-dot' })
-          : h('svg', {
+          ? [
+              h('span', { className: 'cwkb-mic-bars', 'aria-hidden': true },
+                h('span', { className: 'cwkb-mic-bar' }),
+                h('span', { className: 'cwkb-mic-bar' }),
+                h('span', { className: 'cwkb-mic-bar' }),
+              ),
+              // The elapsed time rides the button itself: the reader checks
+              // how long the meeting ran without opening the panel.
+              h('span', { className: 'cwkb-mic-time' }, clock),
+            ]
+          : busy && !recording
+            ? h('span', { className: 'cwkb-mic-dot' })
+            : h('svg', {
             width: 13,
             height: 13,
             viewBox: '0 0 16 16',
@@ -16335,7 +19030,13 @@ window.__ModuleLoader__.load({
           )),
         panelOpen && typeof document !== 'undefined'
           ? (typeof ReactDOM !== 'undefined' && ReactDOM !== null && typeof ReactDOM.createPortal === 'function'
-            ? ReactDOM.createPortal(bubble, document.body)
+            ? ReactDOM.createPortal(
+                h('div', {
+                  className: 'cwkb-meeting-veil',
+                  onClick: () => setPanelOpen(false),
+                }, bubble),
+                document.body,
+              )
             : bubble)
           : null,
       )
@@ -16368,6 +19069,9 @@ window.__ModuleLoader__.load({
       installFaqStyles()
       installScopeStyles()
       installMeetingStyles()
+      // The refinement sheet corrects the sheets above, so it has to be injected
+      // after all of them: a correction that arrives earlier is one that loses.
+      installRefineStyles()
       setHostContext(ctx)
       ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-cntokenworld-kb: dictionary')
       const bound = ctx.locale.bind(NS)

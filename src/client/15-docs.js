@@ -32,7 +32,16 @@ function MenuButton(props) {
     type: 'button',
     className: tone === 'danger' ? 'cwkb-menu-item cwkb-menu-item-danger' : 'cwkb-menu-item',
     disabled: disabled === true,
-    onClick,
+    // The menu lives inside the row it belongs to, so the click has to stop
+    // here instead of reaching the row behind it. The button does that itself
+    // rather than the menu around it: a container that swallows clicks is a
+    // click target of its own, and a keyboard user cannot reach it.
+    onClick: event => {
+      event?.stopPropagation?.()
+      if (disabled === true)
+        return
+      onClick?.(event)
+    },
   }, label)
 }
 
@@ -48,7 +57,11 @@ function BulkChip(props) {
     type: 'button',
     className: tone === 'danger' ? 'cwkb-chip cwkb-chip-danger' : 'cwkb-chip',
     disabled: disabled === true,
-    onClick,
+    onClick: event => {
+      if (disabled === true)
+        return
+      onClick?.(event)
+    },
   }, label)
 }
 
@@ -591,7 +604,7 @@ function DocsTab(props) {
    * knowledge base update that fails only warns: the upload goes on.
    */
   const confirmUpload = async () => {
-    if (pendingFiles.length === 0)
+    if (uploading !== null || pendingFiles.length === 0)
       return
     const files = pendingFiles
     const chosen = uploadTagChoice
@@ -717,6 +730,8 @@ function DocsTab(props) {
    * says so instead of dropping it.
    */
   const deleteDocuments = () => {
+    if (targets.length === 0)
+      return
     setUploadErrors([])
     const ids = [...targets]
     bridgeRead('documents-batch-delete', { knowledgeBaseId: base.id, knowledgeIds: ids })
@@ -866,6 +881,8 @@ function DocsTab(props) {
    * how many failed and the reason it gave.
    */
   const moveToBase = () => {
+    if (moveBaseChoice === '')
+      return
     setUploadErrors([])
     const ids = [...targets]
     const target = moveBaseChoice
@@ -1147,7 +1164,7 @@ function DocsTab(props) {
             'aria-label': t('docs.zoomOut'),
             title: t('docs.zoomOut'),
             onClick: () => setZoom(value => Math.max(0.5, Number(value.toFixed(2)) - 0.25)),
-          }, h(Icon, { name: 'zoomOut', size: 15 })),
+          }, h(Icon, { name: 'zoomOut', size: 'md' })),
           h('span', { className: 'cwkb-preview-zoom-label' }, `${Math.round(zoom * 100)}%`),
           h('button', {
             type: 'button',
@@ -1155,7 +1172,7 @@ function DocsTab(props) {
             'aria-label': t('docs.zoomIn'),
             title: t('docs.zoomIn'),
             onClick: () => setZoom(value => Math.min(4, Number(value.toFixed(2)) + 0.25)),
-          }, h(Icon, { name: 'zoomIn', size: 15 })),
+          }, h(Icon, { name: 'zoomIn', size: 'md' })),
           h('button', {
             type: 'button',
             className: 'cwkb-btn cwkb-btn-ghost',
@@ -1247,7 +1264,7 @@ function DocsTab(props) {
           setFolderTo('')
           setModal('folders')
         },
-      }, h(Icon, { name: 'folder', size: 15 }), t('docs.folders.manage')),
+      }, h(Icon, { name: 'folder', size: 'md' }), t('docs.folders.manage')),
     ),
   )
 
@@ -1265,10 +1282,10 @@ function DocsTab(props) {
       'data-active': filtersActive ? 'true' : 'false',
       onClick: () => setFiltersOpen(value => !value),
     },
-    h(Icon, { name: 'sliders', size: 14 }),
+    h(Icon, { name: 'sliders', size: 'sm' }),
     t('docs.filter.toggle'),
     filtersActive ? h('span', { key: 'n', className: 'cwkb-count' }, String(activeFilterCount)) : null,
-    h(Icon, { key: 'c', name: 'chevronDown', size: 13, className: 'cwkb-chevron' }),
+    h(Icon, { key: 'c', name: 'chevronDown', size: 'sm', className: 'cwkb-chevron' }),
     ),
     h('span', { key: 'gap', className: 'cwkb-panel-spacer' }),
     h('button', {
@@ -1278,7 +1295,7 @@ function DocsTab(props) {
       title: `${t('docs.sort')}: ${sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc')}`,
       'aria-label': `${t('docs.sort')}: ${sortOrder === 'desc' ? t('docs.order.desc') : t('docs.order.asc')}`,
       onClick: () => setSortOrder(current => (current === 'desc' ? 'asc' : 'desc')),
-    }, h(Icon, { name: sortOrder === 'desc' ? 'arrowDownUp' : 'chevronUp', size: 15 })),
+    }, h(Icon, { name: sortOrder === 'desc' ? 'arrowDownUp' : 'chevronUp', size: 'md' })),
     h('div', {
       key: 'view',
       className: 'cwkb-seg',
@@ -1292,7 +1309,7 @@ function DocsTab(props) {
       title: t('docs.view.list'),
       'aria-label': t('docs.view.list'),
       onClick: () => setView('list'),
-    }, h(Icon, { name: 'list', size: 14 })),
+    }, h(Icon, { name: 'list', size: 'sm' })),
     h('button', {
       type: 'button',
       className: 'cwkb-seg-item',
@@ -1300,12 +1317,12 @@ function DocsTab(props) {
       title: t('docs.view.grid'),
       'aria-label': t('docs.view.grid'),
       onClick: () => setView('grid'),
-    }, h(Icon, { name: 'grid', size: 14 })),
+    }, h(Icon, { name: 'grid', size: 'sm' })),
     ),
   ]
 
   /** The action menu of one row. */
-  const rowMenuOf = item => h('div', { className: 'cwkb-row-menu', onClick: event => event.stopPropagation() },
+  const rowMenuOf = item => h('div', { className: 'cwkb-row-menu' },
     h(MenuButton, {
       label: t('docs.rename'),
       onClick: () => {
@@ -1382,7 +1399,7 @@ function DocsTab(props) {
   h(TypeTile, { fileType: item.fileType }),
   h('span', { className: 'cwkb-row-main' },
     h('span', { className: 'cwkb-row-title', title: item.title || item.fileName || '' }, item.title || item.fileName || '—'),
-    h('span', { className: 'cwkb-row-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
+    h('span', { className: 'cwkb-row-meta' }, joinMeta([formatSizeOrNull(item.fileSize), formatTimeShort(item.updatedAt)])),
     item.parseStatus === 'failed' && item.errorMessage
       ? h('span', { className: 'cwkb-row-error', title: item.errorMessage }, item.errorMessage)
       : null,
@@ -1397,11 +1414,12 @@ function DocsTab(props) {
     type: 'button',
     className: 'cwkb-row-more',
     'aria-label': t('docs.more'),
+    title: t('docs.more'),
     onClick: event => {
       event.stopPropagation()
       setRowMenu(rowMenu === item.id ? '' : item.id)
     },
-  }, h(Icon, { name: 'more', size: 16 })),
+  }, h(Icon, { name: 'more', size: 'md' })),
   rowMenu === item.id ? rowMenuOf(item) : null,
   )
 
@@ -1420,7 +1438,7 @@ function DocsTab(props) {
     className: 'cwkb-card-title',
     onClick: () => open(item),
   }, item.title || item.fileName || '—'),
-  h('div', { className: 'cwkb-card-meta' }, `${formatSize(item.fileSize)} · ${formatTimeShort(item.updatedAt)}`),
+  h('div', { className: 'cwkb-card-meta' }, joinMeta([formatSizeOrNull(item.fileSize), formatTimeShort(item.updatedAt)])),
   item.parseStatus === 'failed' && item.errorMessage
     ? h('div', { className: 'cwkb-row-error', title: item.errorMessage }, item.errorMessage)
     : null,
@@ -1457,8 +1475,12 @@ function DocsTab(props) {
             type: 'button',
             className: 'cwkb-panel-button cwkb-panel-button-primary',
             disabled: uploading !== null,
-            onClick: () => setMenuOpen(value => !value),
-          }, h(Icon, { name: 'plus', size: 15 }), t('docs.add')),
+            onClick: () => {
+              if (uploading !== null)
+                return
+              setMenuOpen(value => !value)
+            },
+          }, h(Icon, { name: 'plus', size: 'md' }), t('docs.add')),
           menuOpen
             ? h('div', { className: 'cwkb-add-menu' },
               h(MenuButton, {
@@ -1570,7 +1592,7 @@ function DocsTab(props) {
             type: 'button',
             className: 'cwkb-panel-button',
             disabled: page * 50 >= total,
-            onClick: () => setPage(current => current + 1),
+            onClick: () => setPage(current => Math.min(Math.max(1, Math.ceil(total / 50)), current + 1)),
           }, t('common.next')),
         )
         : null,
@@ -1593,14 +1615,16 @@ function DocsTab(props) {
               h('h3', { className: 'cwkb-detail-title' }, detail.document.title || detail.document.fileName),
               h('div', { className: 'cwkb-detail-meta' },
                 h(StatusBadge, { status: detail.document.parseStatus, t }),
-                h('span', null, formatSize(detail.document.fileSize)),
+                formatSizeOrNull(detail.document.fileSize)
+                  ? h('span', null, formatSizeOrNull(detail.document.fileSize))
+                  : null,
                 h('span', null, formatTime(detail.document.updatedAt)),
                 detail.document.folderPath ? h('span', { className: 'cwkb-row-folder' }, detail.document.folderPath) : null,
               ),
             ),
             h('div', { className: 'cwkb-detail-actions' },
               detail.document.filePath
-                ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, h(Icon, { name: 'download', size: 15 }), t('common.download'))
+                ? h('button', { type: 'button', className: 'cwkb-panel-button', onClick: download }, h(Icon, { name: 'download', size: 'md' }), t('common.download'))
                 : null,
             ),
           ),
@@ -1615,21 +1639,21 @@ function DocsTab(props) {
               className: 'cwkb-tab',
               'aria-selected': detailTab === 'preview' ? 'true' : 'false',
               onClick: () => setDetailTab('preview'),
-            }, h(Icon, { name: 'eye', size: 15 }), t('docs.preview')),
+            }, h(Icon, { name: 'eye', size: 'md' }), t('docs.preview')),
             h('button', {
               type: 'button',
               role: 'tab',
               className: 'cwkb-tab',
               'aria-selected': detailTab === 'sourceInfo' ? 'true' : 'false',
               onClick: () => setDetailTab('sourceInfo'),
-            }, h(Icon, { name: 'fileSearch', size: 15 }), t('docs.info')),
+            }, h(Icon, { name: 'fileSearch', size: 'md' }), t('docs.info')),
             h('button', {
               type: 'button',
               role: 'tab',
               className: 'cwkb-tab',
               'aria-selected': detailTab === 'chunks' ? 'true' : 'false',
               onClick: () => setDetailTab('chunks'),
-            }, h(Icon, { name: 'boxes', size: 15 }), t('chunk.tab')),
+            }, h(Icon, { name: 'boxes', size: 'md' }), t('chunk.tab')),
           ),
           detailTab === 'preview'
             ? h('div', { className: 'cwkb-detail-tab-body' },
@@ -1738,7 +1762,7 @@ function DocsTab(props) {
       ),
       h('section', { className: 'cwkb-upload-section' },
         h('h4', { className: 'cwkb-section-title' },
-          h(Icon, { name: 'sliders', size: 14 }),
+          h(Icon, { name: 'sliders', size: 'sm' }),
           t('docs.uploadConfig'),
         ),
         h('p', { className: 'cwkb-hint' }, t('docs.uploadConfigIntro')),
@@ -1749,7 +1773,7 @@ function DocsTab(props) {
               checked: uploadConfig.values.extract === true,
               onChange: event => changeUploadConfig('extract', event.target.checked === true),
             }),
-            h(Icon, { name: 'fileText', size: 14 }),
+            h(Icon, { name: 'fileText', size: 'sm' }),
             h('span', null, t('docs.uploadExtract')),
           ),
           h('label', { className: 'cwkb-upload-check' },
@@ -1758,7 +1782,7 @@ function DocsTab(props) {
               checked: uploadConfig.values.question === true,
               onChange: event => changeUploadConfig('question', event.target.checked === true),
             }),
-            h(Icon, { name: 'sparkles', size: 14 }),
+            h(Icon, { name: 'sparkles', size: 'sm' }),
             h('span', null, t('docs.uploadQuestion')),
           ),
           h('label', { className: 'cwkb-upload-check' },
@@ -1767,7 +1791,7 @@ function DocsTab(props) {
               checked: uploadConfig.values.ocr === true,
               onChange: event => changeUploadConfig('ocr', event.target.checked === true),
             }),
-            h(Icon, { name: 'scanSearch', size: 14 }),
+            h(Icon, { name: 'scanSearch', size: 'sm' }),
             h('span', null, t('docs.uploadOcr')),
           ),
           h('label', { className: 'cwkb-upload-check' },
@@ -1776,7 +1800,7 @@ function DocsTab(props) {
               checked: uploadConfig.values.asr === true,
               onChange: event => changeUploadConfig('asr', event.target.checked === true),
             }),
-            h(Icon, { name: 'mic', size: 14 }),
+            h(Icon, { name: 'mic', size: 'sm' }),
             h('span', null, t('docs.uploadAsr')),
           ),
         ),

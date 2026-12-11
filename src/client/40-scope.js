@@ -538,10 +538,11 @@ function KnowledgeScopePicker(props) {
       'data-error': error ? 'true' : 'false',
       'aria-expanded': open ? 'true' : 'false',
       'aria-haspopup': 'dialog',
+      'aria-label': tx('scope.picker', '选择本对话使用的知识库'),
       title: error ? error : tx('scope.picker', '选择本对话使用的知识库'),
       onClick: toggle,
     },
-    h(Icon, { name: off ? 'ban' : 'library', size: 14 }),
+    h(Icon, { name: off ? 'ban' : 'library', size: 'sm' }),
     h('span', { className: 'cwkb-scope-prefix' }, tx('scope.label', '知识库')),
     h('span', null, label),
     h('svg', {

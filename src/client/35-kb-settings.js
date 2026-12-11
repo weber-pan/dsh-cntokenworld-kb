@@ -315,8 +315,19 @@ function KnowledgeBaseSettingsDialog(props) {
         setDraft(previous => ({ ...(previous ?? {}), [key]: value }))
     }
 
-    /** The fields of one group, in the order the contract declares them. */
-    const fieldsOf = group => KB_SETTING_UI_SCHEMA.fields.filter(field => field.group === group)
+    /** The fields of one group, in the order the contract declares them.
+     *
+     * The summary model leads the model group: every other model in the
+     * base follows it, so the reader meets the one that decides the rest
+     * first instead of last. */
+    const fieldsOf = group => {
+        const fields = KB_SETTING_UI_SCHEMA.fields.filter(field => field.group === group)
+        if (group !== 'models')
+            return fields
+        const summary = fields.filter(field => field.key === 'summaryModelId')
+        const rest = fields.filter(field => field.key !== 'summaryModelId')
+        return [...summary, ...rest]
+    }
 
     // The advanced chunking knobs start collapsed: the service's defaults are
     // tuned, and a number the user cannot judge is a number that gets set to
@@ -336,9 +347,17 @@ function KnowledgeBaseSettingsDialog(props) {
     const save = () => {
         if (busy || draft === null)
             return
+        // Without a summary model the wiki pipeline cannot run, so the four
+        // switches that need it go off with the summary model: the panel
+        // hides them, and the service must not keep a half-built pipeline
+        // alive behind the reader's back.
+        const sending = String(draft.summaryModelId ?? '') === ''
+            ? Object.fromEntries(Object.entries(draft).map(([key, value]) =>
+                [key, WIKI_DEPENDENT_KEYS.has(key) ? false : value]))
+            : draft
         setBusy(true)
         onError?.('')
-        bridgeRead('knowledge-base-settings-save', { knowledgeBaseId: base.id, draft })
+        bridgeRead('knowledge-base-settings-save', { knowledgeBaseId: base.id, draft: sending })
             .then(value => {
                 setBusy(false)
                 const view = value?.base ?? {}
@@ -358,12 +377,31 @@ function KnowledgeBaseSettingsDialog(props) {
         setDraft(baseline ?? {})
     }
 
+    // The four pipeline switches that need a summary model: without one
+    // the wiki cannot write, so the panel hides them and the service
+    // holds them off. The vector and keyword pipelines do not need a
+    // model and stay visible.
+    const WIKI_DEPENDENT_KEYS = new Set([
+        'wikiEnabled',
+        'graphEnabled',
+        'autoGenerate',
+        'extractionGranularity',
+    ])
+
     /**
      * One field of the panel.
      * @param {object} field - the field of the contract.
      * @returns {object} the rendered field.
      */
     const renderField = field => {
+        // The wiki pipeline runs on the summary model: without one it
+        // cannot write pages, extract graphs or auto-generate, so the four
+        // switches that need it stay out of the panel and the service
+        // holds them off. The plain index pipelines stay visible: they
+        // do not need a model at all.
+        if (WIKI_DEPENDENT_KEYS.has(field.key)
+            && String(draft?.summaryModelId ?? '') === '')
+            return null
         const value = draft?.[field.key]
         const disabled = field.dependsOn !== '' && draft?.[field.dependsOn] !== true
         const label = h('div', { className: 'cwkb-kbset-label' },
@@ -407,6 +445,13 @@ function KnowledgeBaseSettingsDialog(props) {
             )
         }
         if (field.type === 'model') {
+            // A model that follows the summary model has nothing to say
+            // while the summary model is unset: the picker would offer an
+            // inherit option the base cannot honour, so the row waits until a
+            // summary model is picked instead of showing a dead control.
+            if (field.key !== 'summaryModelId' && field.key !== 'embeddingModelId'
+                && String(draft?.summaryModelId ?? '') === '')
+                return null
             const role = field.role === 'embedding' ? 'embedding' : 'chat'
             const options = modelsOfKind(models, role === 'embedding'
                 ? EMBEDDING_MODEL_TYPES

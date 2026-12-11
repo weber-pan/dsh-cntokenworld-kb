@@ -187,6 +187,39 @@ body {
   --cwkb-fam-audio:  #0e9aa7;
   --cwkb-fam-archive:#8a6d3b;
   --cwkb-fam-other:  #8b93a7;
+
+  /* What a knowledge base can do. Each capability gets one hue, so the row of
+     capabilities on a card is a legend the eye can read instead of four
+     identical grey words. The scale avoids the amber band — that is the
+     brand, it belongs to actions — and avoids red, which belongs to danger. */
+  --cwkb-cap-wiki:    #8b5cf6;
+  --cwkb-cap-graph:   #0e9aa7;
+  --cwkb-cap-vector:  #2f6fed;
+  --cwkb-cap-keyword: #059669;
+  --cwkb-cap-faq:     #db2777;
+
+  /* What a knowledge base *is*. A base is either a pile of documents or a pile
+     of answers, and the two are told apart by colour everywhere they meet:
+     the tile on the card, the tag on the settings page, the icon in the row. */
+  --cwkb-base-doc: #2f6fed;
+  --cwkb-base-faq: #db2777;
+
+  /* How serious a thing is. Three named degrees, and the ink that carries each
+     one — a ladder the reader can climb without being told the order. */
+  --cwkb-degree-info:    #2f6fed;
+  --cwkb-degree-warning: #b45309;
+  --cwkb-degree-error:   #c0392b;
+
+  /* The type ramp for figures: a number that is compared with another number
+     has to line up, so every figure in the panel uses the same numerals. */
+  --cwkb-num: tabular-nums;
+  --cwkb-num-prop: "tnum" 1, "lnum" 1;
+
+  /* Tracking for the two ends of the type scale: display text is set a hair
+     tight, a tag is set a hair loose, and the gap between them is what makes
+     a label look like a label. */
+  --cwkb-track-tight: -0.02em;
+  --cwkb-track-wide:  0.08em;
 }
 
 /* The family a tile is tinted with. A tile is a tinted label on a hairline, so
@@ -363,19 +396,37 @@ body {
 }
 
 /* The capability row of a knowledge base card: an icon and a word for each
-   thing the base can do. They are labels, so they carry no border and no
-   fill — a card of four grey chips reads as four disabled buttons. */
+   thing the base can do.
+
+   Four identical grey words are four identical grey words, and the reader has
+   to open the base to find out what it can do. So each capability carries its
+   own hue — the same hue it wears everywhere else in the panel — and the chip
+   is tinted with it: a soft ground, a hairline of the same hue, and the icon
+   in the hue at full strength. The row then reads as a key the eye can take
+   in at a glance, and the label is still a label rather than a button. */
 .cwkb-cap {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex: none;
-  color: var(--cwkb-text-3);
-  font-size: var(--cwkb-fs-meta);
+  height: 20px;
+  padding: 0 8px 0 6px;
+  border: 1px solid color-mix(in srgb, var(--cwkb-cap-hue, var(--cwkb-text-3)) 26%, transparent);
+  border-radius: var(--cwkb-r-tag);
+  background: color-mix(in srgb, var(--cwkb-cap-hue, var(--cwkb-text-3)) 8%, transparent);
+  color: var(--cwkb-text-2);
+  font-size: var(--cwkb-fs-tag);
+  font-weight: var(--cwkb-fw-medium);
+  letter-spacing: .01em;
   line-height: 1;
   white-space: nowrap;
 }
-.cwkb-cap svg { flex: none; opacity: .85; }
+.cwkb-cap svg { flex: none; color: var(--cwkb-cap-hue, var(--cwkb-text-3)); }
+.cwkb-cap[data-key="wiki"]    { --cwkb-cap-hue: var(--cwkb-cap-wiki); }
+.cwkb-cap[data-key="graph"]   { --cwkb-cap-hue: var(--cwkb-cap-graph); }
+.cwkb-cap[data-key="vector"]  { --cwkb-cap-hue: var(--cwkb-cap-vector); }
+.cwkb-cap[data-key="keyword"] { --cwkb-cap-hue: var(--cwkb-cap-keyword); }
+.cwkb-cap[data-key="faq"]     { --cwkb-cap-hue: var(--cwkb-cap-faq); }
 
 /* The overview strip above the knowledge base grid. It answers "how much is in
    here" before the grid answers "which one do I want". It is one row, not a
@@ -403,6 +454,17 @@ body {
   padding-left: var(--cwkb-s-4);
   border-left: 1px solid var(--cwkb-hairline);
 }
+/* The mark of each figure: a small glyph that says what is being counted, so
+   the three numbers are read as three different things and not as one row of
+   digits with three captions. */
+.cwkb-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  color: var(--cwkb-text-4);
+}
+.cwkb-stat[data-tone="warning"] .cwkb-stat-icon { color: var(--dsw-alias-state-warn-label, var(--cwkb-warn)); }
+.cwkb-stat[data-tone="success"] .cwkb-stat-icon { color: var(--cwkb-success); }
 .cwkb-stat-label { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
 .cwkb-stat-value {
   color: var(--cwkb-text);
@@ -1109,7 +1171,7 @@ body {
   opacity: 0.03;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.cwkb-panel > * { position: relative; z-index: 1; }
+.cwkb-panel > *:not(.cwkb-modal-mask):not(.cwkb-lightbox):not(.cwkb-progress-stack):not(.cwkb-add-menu):not(.cwkb-row-menu):not(.cwkb-filter-panel) { position: relative; z-index: 1; }
 
 /* Serif display faces: the panel and detail titles, the overview figures and
    the wiki article title are the print moments of the panel. */
@@ -1156,7 +1218,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  min-height: 28px;
   padding: 0 10px;
   border: 1px dashed var(--cwkb-accent-line);
   border-radius: var(--cwkb-r-tag);

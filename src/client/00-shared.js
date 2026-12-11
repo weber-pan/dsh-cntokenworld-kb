@@ -63,16 +63,20 @@ const DICT = {
     'kb.created': '知识库已创建',
     'kb.updated': '知识库已更新',
     'kb.duplicate': '复制设置',
+    'kb.duplicateHint': '新建一个空的知识库，只带走当前配置（模型、索引开关），不带文档',
     'kb.duplicated': '已按现有设置复制出新的知识库',
     'kb.copyContent': '复制内容',
     'kb.copyContentHint': '把文档也复制到一个新的知识库，服务端在后台完成',
+    'kb.rebuildHint': '重新解析文档并重建索引，上传了新文档或改完设置后用',
     'kb.copyDone': '内容已复制到新的知识库',
     'kb.copyNoTask': '服务端没有返回任务，进度无法跟踪',
     'kb.rebuild': '重建索引',
+    'kb.profileHint': '重新生成这个库的一句话画像（列表卡片上的简介）',
     'kb.rebuildDone': '重建索引任务已提交',
     'kb.profile': '生成画像',
     'kb.profileDone': '知识库画像已生成',
     'kb.delete': '删除知识库',
+    'kb.deleteHint': '删除这个知识库及其全部文档，不可恢复',
     'kb.deleteConfirm': '确定删除知识库「{name}」吗？其中的文档会一并删除，且不可恢复。',
     'kb.deleted': '知识库已删除',
     'kb.manage': '管理知识库',
@@ -482,6 +486,14 @@ const DICT = {
     'search.chunkNo': '第 {index} 段',
     'search.match.keyword': '关键词命中',
     'search.match.vector': '向量命中',
+    'search.startTitle': '还没有开始检索',
+    'search.startHint': '输入关键词后按回车，或点击右侧的检索按钮。检索会同时使用向量索引与关键词索引，并回到命中的原文段落。',
+    'search.examples': '试试这些',
+    'search.enterHint': '键检索',
+    'search.exampleScope': '{name} 的适用范围',
+    'search.exampleWho': '{name} 由谁负责',
+    'search.exampleWhen': '{name} 何时生效',
+    'search.exampleWhat': '{name} 是什么',
     'wiki.search': '搜索 Wiki 页面',
     'wiki.all': '全部',
     'wiki.index': '索引',
@@ -540,6 +552,9 @@ const DICT = {
     'wiki.loading': '正在加载…',
     'wiki.health': '健康分',
     'wiki.issues': '{count} 个问题',
+    'wiki.severity.error': '严重',
+    'wiki.severity.warning': '警告',
+    'wiki.severity.info': '提示',
     'wiki.conflict': '页面已被他人修改（当前版本 {version}），请刷新后再保存',
     'wiki.saved': '页面已保存',
     'wiki.deleted': '页面已删除',
@@ -548,6 +563,7 @@ const DICT = {
     'wiki.comparison': '对比',
     'graph.hint': '拖动空白处平移，滚轮缩放，拖动节点会带动邻居，点击节点打开页面',
     'graph.relayout': '重新布局',
+    'graph.fitView': '适应画布',
     'graph.search': '搜索页面名称',
     'graph.notFound': '没有匹配的页面',
     'graph.backToOverview': '返回全库总览',
@@ -556,6 +572,8 @@ const DICT = {
     'graph.disabledHint': '图谱来自 Wiki 页面之间的链接。请先在知识库设置里打开 Wiki 生成，再重新解析文档。',
     'graph.nodes': '{count} 个节点',
     'graph.edges': '{count} 条关系',
+    'graph.nodesUnit': '节点',
+    'graph.edgesUnit': '关系',
     'graph.legend.index': '索引',
     'graph.legend.summary': '摘要',
     'graph.legend.entity': '实体',
@@ -663,21 +681,42 @@ const DICT = {
     'meeting.placeholder': '开始说话，文字会实时出现在这里',
     'meeting.stop': '停止录音',
     'meeting.start': '开始录音',
-    'meeting.report': '生成会议报告',
-    'meeting.reporting': '正在生成会议报告…',
+    'meeting.report': '生成报告',
+    'meeting.reporting': '正在生成报告…',
     'meeting.reportTitle': '会议报告',
+    'meeting.reportType': '报告类型',
+    'meeting.reportTypeMeeting': '本次会议',
+    'meeting.reportTypeWeekly': '本周汇总',
+    'meeting.reportTypeMonthly': '本月汇总',
+    'meeting.reportTypeTemplate': '我的模板',
+    'meeting.templateNone': '还没有自己的模板',
+    'meeting.templateEmpty': '还没有自己的报告模板。写一段提示词，报告就会按它来写。',
+    'meeting.templateEmptyReport': '点「生成报告」，按你选的模板写这份报告',
+    'meeting.templateName': '模板名称',
+    'meeting.templatePrompt': '提示词',
+    'meeting.templatePromptHint': '例如：把这次讨论整理成客户拜访纪要，只保留需求、报价和下一步。',
+    'meeting.templateNew': '新模板',
+    'meeting.templateAdd': '新建模板',
+    'meeting.templateUse': '用它生成',
+    'meeting.templateUsing': '使用中',
+    'meeting.templateDelete': '删除模板',
     'meeting.transcript': '录音原文',
     'meeting.tabTranscript': '录音原文',
     'meeting.tabReport': '会议报告',
+    'meeting.tabTemplates': '报告模板',
     'meeting.resume': '继续录制',
     'meeting.rerecord': '重新录制',
-    'meeting.reportEmpty': '录音结束后点「生成会议报告」，报告会显示在这里',
+    'meeting.reportEmpty': '录音结束后点「生成报告」，报告会显示在这里',
+    'meeting.weekEmpty': '点「生成报告」，把本周的全部录音汇总成一份报告',
+    'meeting.monthEmpty': '点「生成报告」，把本月的全部录音汇总成一份报告',
     'meeting.copy': '复制',
     'meeting.copyHint': '复制会议报告（未生成报告时复制录音原文）',
     'meeting.save': '存入知识库',
     'meeting.close': '关闭',
     'meeting.back': '返回',
     'meeting.noSession': '录音会话已结束，无法生成报告',
+    'meeting.hostGone': '录音服务已重启或会话已失效，录音已中断',
+    'meeting.kbLabel': '知识库：',
     'meeting.title': '会议标题',
     'meeting.empty': '还没有可保存的文字',
     'meeting.noBase': '请先选择知识库',
@@ -821,16 +860,20 @@ const DICT = {
     'kb.created': 'Knowledge base created',
     'kb.updated': 'Knowledge base updated',
     'kb.duplicate': 'Copy the settings',
+    'kb.duplicateHint': 'Create an empty knowledge base that inherits the current settings (models, indexing switches), without documents',
     'kb.duplicated': 'A new knowledge base with the same settings was created',
     'kb.copyContent': 'Copy the content',
+    'kb.rebuildHint': 'Re-parse documents and rebuild the index; use after uploading new documents or changing settings',
     'kb.copyContentHint': 'Copies the documents into a new knowledge base; the service does it in the background',
     'kb.copyDone': 'The content was copied into a new knowledge base',
     'kb.copyNoTask': 'The service sent no task, so the progress cannot be followed',
     'kb.rebuild': 'Rebuild the index',
     'kb.rebuildDone': 'The rebuild task was submitted',
     'kb.profile': 'Generate the profile',
+    'kb.profileHint': 'Regenerate the one-line profile shown on the library card',
     'kb.profileDone': 'The profile was generated',
     'kb.delete': 'Delete the knowledge base',
+    'kb.deleteHint': 'Delete this knowledge base and all its documents; this cannot be undone',
     'kb.deleteConfirm': 'Delete the knowledge base "{name}"? Its documents are deleted as well and this cannot be undone.',
     'kb.deleted': 'Knowledge base deleted',
     'kb.manage': 'Manage the knowledge base',
@@ -1240,6 +1283,14 @@ const DICT = {
     'search.chunkNo': 'Chunk {index}',
     'search.match.keyword': 'Keyword hit',
     'search.match.vector': 'Vector hit',
+    'search.startTitle': 'No search yet',
+    'search.startHint': 'Type a query and press Enter, or press the Search button. The search uses the vector and the keyword index at once, and returns the passages that matched.',
+    'search.examples': 'Try these',
+    'search.enterHint': 'to search',
+    'search.exampleScope': 'When {name} applies',
+    'search.exampleWho': 'Who is responsible for {name}',
+    'search.exampleWhen': 'When {name} took effect',
+    'search.exampleWhat': 'What {name} is',
     'wiki.search': 'Search wiki pages',
     'wiki.all': 'All',
     'wiki.index': 'Index',
@@ -1298,6 +1349,9 @@ const DICT = {
     'wiki.loading': 'Loading…',
     'wiki.health': 'Health score',
     'wiki.issues': '{count} issues',
+    'wiki.severity.error': 'Critical',
+    'wiki.severity.warning': 'Warning',
+    'wiki.severity.info': 'Note',
     'wiki.conflict': 'Someone else changed this page (current version {version}); reload before saving',
     'wiki.saved': 'Page saved',
     'wiki.deleted': 'Page deleted',
@@ -1306,6 +1360,7 @@ const DICT = {
     'wiki.comparison': 'Comparison',
     'graph.hint': 'Drag to pan, scroll to zoom, drag a node to move its neighbours, click a node to open its page',
     'graph.relayout': 'Re-layout',
+    'graph.fitView': 'Fit to view',
     'graph.search': 'Search an entity name',
     'graph.entityGraph': 'Load the entity graph',
     'graph.disabled': 'This knowledge base has no knowledge graph',
@@ -1313,6 +1368,8 @@ const DICT = {
     'graph.disabledHint': 'The graph comes from the links between wiki pages. Turn wiki generation on in the knowledge base settings, then parse the documents again.',
     'graph.nodes': '{count} nodes',
     'graph.edges': '{count} relations',
+    'graph.nodesUnit': 'nodes',
+    'graph.edgesUnit': 'relations',
     'graph.scope': 'Expand scope',
     'graph.scope.overview': 'Focus',
     'graph.scope.d1': '1 hop',
@@ -1412,21 +1469,42 @@ const DICT = {
     'meeting.placeholder': 'Start speaking, the words show up here as they are recognised',
     'meeting.stop': 'Stop recording',
     'meeting.start': 'Start recording',
-    'meeting.report': 'Generate meeting report',
+    'meeting.report': 'Generate report',
     'meeting.reporting': 'Generating the report…',
     'meeting.reportTitle': 'Meeting report',
+    'meeting.reportType': 'Report type',
+    'meeting.reportTypeMeeting': 'This meeting',
+    'meeting.reportTypeWeekly': 'This week',
+    'meeting.reportTypeMonthly': 'This month',
+    'meeting.reportTypeTemplate': 'My templates',
+    'meeting.templateNone': 'No template of your own yet',
+    'meeting.templateEmpty': 'No report template of your own yet. Write a prompt and the report will follow it.',
+    'meeting.templateEmptyReport': 'Press “Generate report” and the report follows the template you picked',
+    'meeting.templateName': 'Template name',
+    'meeting.templatePrompt': 'Prompt',
+    'meeting.templatePromptHint': 'For example: turn this discussion into a customer visit note — needs, quotes and next steps only.',
+    'meeting.templateNew': 'New template',
+    'meeting.templateAdd': 'New template',
+    'meeting.templateUse': 'Use it',
+    'meeting.templateUsing': 'In use',
+    'meeting.templateDelete': 'Delete template',
     'meeting.transcript': 'Transcript',
     'meeting.tabTranscript': 'Transcript',
     'meeting.tabReport': 'Meeting report',
+    'meeting.tabTemplates': 'Report templates',
     'meeting.resume': 'Resume',
     'meeting.rerecord': 'Re-record',
     'meeting.reportEmpty': 'Stop recording and click "Generate report" to see it here',
+    'meeting.weekEmpty': 'Click "Generate report" to roll up every recording of this week into one report',
+    'meeting.monthEmpty': 'Click "Generate report" to roll up every recording of this month into one report',
     'meeting.copy': 'Copy',
     'meeting.copyHint': 'Copy the meeting report (or the transcript if no report yet)',
     'meeting.save': 'File into knowledge base',
     'meeting.close': 'Close',
     'meeting.back': 'Back',
     'meeting.noSession': 'The recording session has ended; a report cannot be generated',
+    'meeting.hostGone': 'The recording service restarted or the session expired; the recording was interrupted',
+    'meeting.kbLabel': 'Knowledge base:',
     'meeting.title': 'Meeting title',
     'meeting.empty': 'There is nothing to file yet',
     'meeting.noBase': 'Pick a knowledge base first',
@@ -1719,6 +1797,34 @@ function formatSize(bytes) {
   return `${size >= 100 || unit === 0 ? Math.round(size) : size.toFixed(1)} ${units[unit]}`
 }
 
+/**
+ * The size of a file, or nothing at all.
+ *
+ * The dash that stands for "unknown" is a lie in a row of facts: it reads as a
+ * value, and it pushes the real ones out of line. A file of unknown size
+ * simply contributes no size.
+ * @param {number} bytes - the size of the file in bytes.
+ * @returns {string|null} the size to show, or nothing when it is unknown.
+ */
+function formatSizeOrNull(bytes) {
+  const value = Number(bytes)
+  if (!Number.isFinite(value) || value <= 0)
+    return null
+  return formatSize(value)
+}
+
+/**
+ * Join the parts of a row of facts, dropping the ones that are missing.
+ *
+ * A separator between two facts is a promise that there are two facts. When
+ * one of them is unknown the promise is broken, so the separator goes with it.
+ * @param {Array<string|null|undefined>} parts - the parts of the row.
+ * @returns {string} the parts that are there, joined.
+ */
+function joinMeta(parts) {
+  return (parts ?? []).filter(part => typeof part === 'string' && part !== '').join(' · ')
+}
+
 /** Format a timestamp as a local date and time. */
 function formatTime(value) {
   if (typeof value !== 'string' || value === '')
@@ -1867,6 +1973,17 @@ function fileFamily(fileType) {
 /** The wiki page types the panel knows, in the order the filters show them. */
 const WIKI_TYPES = ['index', 'summary', 'entity', 'concept', 'synthesis', 'comparison']
 
+/** The glyph each wiki page type wears. */
+const WIKI_TYPE_ICONS = {
+  index: 'listTree',
+  summary: 'textQuote',
+  entity: 'user',
+  concept: 'lightbulb',
+  synthesis: 'layers',
+  comparison: 'sliders',
+  other: 'file',
+}
+
 /**
  * The display name of a wiki page type, falling back to the raw value for a type
  * the build does not know about.
@@ -1879,6 +1996,24 @@ function wikiTypeLabel(t, pageType) {
   if (type === '')
     return ''
   return t(`wiki.type.${type}`) === `wiki.type.${type}` ? type : t(`wiki.type.${type}`)
+}
+
+/**
+ * The glyph that stands for a wiki page type.
+ *
+ * The type is told twice — by the colour of its dot and by the word in its
+ * badge — but in the article header only the word is there, and a bare word
+ * in a tinted pill is a label without an identity. The glyph gives the type
+ * a shape, so the badge can be read at a glance and the same shape can be
+ * reused wherever a type has to be named.
+ * @param {string} pageType - the wiki page type.
+ * @returns {string} the name of the glyph.
+ */
+function wikiTypeIcon(pageType) {
+  const type = String(pageType ?? '')
+  if (WIKI_TYPE_ICONS[type])
+    return WIKI_TYPE_ICONS[type]
+  return WIKI_TYPE_ICONS.other
 }
 
 /** The CSS custom property that carries a wiki page type's colour. */

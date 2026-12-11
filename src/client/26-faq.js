@@ -83,36 +83,9 @@ const FAQ_CSS = `
 .cwkb-faq-list-row > .cwkb-textarea { flex: 1 1 auto; min-width: 0; }
 .cwkb-faq-list-row > .cwkb-panel-button { flex: none; }
 .cwkb-faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cwkb-s-3); min-width: 0; }
-/* The type picker of the create dialog: one card per base type, so the icon
-   and the one-line explanation sit with the choice they describe. */
-.cwkb-type-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--cwkb-s-2); min-width: 0; }
-.cwkb-type-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: var(--cwkb-s-3);
-  border: 1px solid var(--cwkb-hairline);
-  border-radius: var(--cwkb-r-card);
-  background: var(--cwkb-surface);
-  cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
-}
-.cwkb-type-card:hover { border-color: var(--cwkb-text-3); }
-.cwkb-type-card.is-active { border-color: var(--cwkb-primary, var(--cwkb-text)); background: var(--cwkb-inset); }
-.cwkb-type-card > input { position: absolute; opacity: 0; pointer-events: none; }
-.cwkb-type-card-head { display: flex; align-items: center; gap: 6px; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); font-weight: var(--cwkb-fw-semibold, 600); }
-.cwkb-type-card.is-active .cwkb-type-card-head { color: var(--cwkb-primary, var(--cwkb-text)); }
-.cwkb-type-card-name { white-space: nowrap; }
-.cwkb-type-card-badge {
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--cwkb-accent-soft);
-  color: var(--cwkb-primary, var(--cwkb-text-2));
-  font-size: var(--cwkb-fs-tag);
-  font-weight: 600;
-  letter-spacing: .3px;
-}
-.cwkb-type-card-hint { color: var(--cwkb-text-3); font-size: var(--cwkb-fs-meta); line-height: var(--cwkb-lh-ui); }
+/* The type picker of the create dialog is styled by 02-design.js
+   (the ticket-stub .cwkb-type-card set) — no local duplicate here, the
+   design sheet loads first and a second copy would win by source order. */
 .cwkb-faq-checks { display: flex; flex-wrap: wrap; gap: var(--cwkb-s-3) var(--cwkb-s-5); min-width: 0; }
 .cwkb-faq-check { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--cwkb-text); font-size: var(--cwkb-fs-ui); }
 .cwkb-faq-check .cwkb-hint { flex: none; }
@@ -277,7 +250,7 @@ function KnowledgeBaseTypeField(props) {
                     onChange: () => onTypeChange(option),
                 }),
                 h('span', { className: 'cwkb-type-card-head' },
-                    h(Icon, { name: KB_TYPE_ICONS[option] ?? 'fileText', size: 16 }),
+                    h(Icon, { name: KB_TYPE_ICONS[option] ?? 'fileText', size: 'md' }),
                     h('span', { className: 'cwkb-type-card-name' }, t(`kb.type.${option}`)),
                 ),
                 h('span', { className: 'cwkb-type-card-hint' }, t(`kb.type.${option}Hint`)),
@@ -360,13 +333,13 @@ function FaqTextList(props) {
               title: removeLabel,
               'aria-label': removeLabel,
               onClick: () => onChange(items.filter((_, position) => position !== index)),
-            }, h(Icon, { name: 'close', size: 14 })),
+            }, h(Icon, { name: 'close', size: 'sm' })),
           )),
           h('button', {
             type: 'button',
             className: 'cwkb-panel-button cwkb-panel-button-ghost',
             onClick: () => onChange([...items, '']),
-          }, h(Icon, { name: 'plus', size: 14 }), addLabel),
+          }, h(Icon, { name: 'plus', size: 'sm' }), addLabel),
         ),
         hint ? h('span', { className: 'cwkb-hint' }, hint) : null,
     )
@@ -417,13 +390,13 @@ function FaqEntryEditor(props) {
                   title: t('faq.removeLine'),
                   'aria-label': t('faq.removeLine'),
                   onClick: () => patch({ answers: draft.answers.filter((_, position) => position !== index) }),
-                }, h(Icon, { name: 'close', size: 14 })),
+                }, h(Icon, { name: 'close', size: 'sm' })),
               )),
               h('button', {
                 type: 'button',
                 className: 'cwkb-panel-button cwkb-panel-button-ghost',
                 onClick: () => patch({ answers: [...draft.answers, ''] }),
-              }, h(Icon, { name: 'plus', size: 14 }), t('faq.addAnswer')),
+              }, h(Icon, { name: 'plus', size: 'sm' }), t('faq.addAnswer')),
             ),
         ),
         h(FaqTextList, {
@@ -504,7 +477,11 @@ function FaqEntryEditor(props) {
                 type: 'button',
                 className: 'cwkb-panel-button',
                 disabled: busy,
-                onClick: onCancel,
+                onClick: () => {
+                    if (busy)
+                        return
+                    onCancel()
+                },
             }, t('common.cancel')),
             h('button', {
                 type: 'button',
@@ -528,7 +505,7 @@ function FaqEntryDetail(props) {
     const [phrasing, setPhrasing] = useState('')
     /** Add the phrasing that was typed, and let the field go empty again. */
     const addPhrasing = () => {
-        if (phrasing.trim() === '')
+        if (busy || phrasing.trim() === '')
             return
         onAddSimilar(phrasing)
         setPhrasing('')
@@ -555,13 +532,13 @@ function FaqEntryDetail(props) {
                         className: 'cwkb-panel-button',
                         disabled: busy,
                         onClick: onEdit,
-                    }, h(Icon, { name: 'edit', size: 14 }), t('faq.edit')),
+                    }, h(Icon, { name: 'edit', size: 'sm' }), t('faq.edit')),
                     h('button', {
                         type: 'button',
-                        className: 'cwkb-panel-button cwkb-panel-button-danger-quiet',
+                        className: 'cwkb-panel-button cwkb-panel-button-danger',
                         disabled: busy,
                         onClick: onDelete,
-                    }, h(Icon, { name: 'trash', size: 14 }), t('faq.delete')),
+                    }, h(Icon, { name: 'trash', size: 'sm' }), t('faq.delete')),
                 ),
             ),
             h('div', { className: 'cwkb-detail-tab-body' },
@@ -586,7 +563,7 @@ function FaqEntryDetail(props) {
                                     'aria-label': t('faq.removeSimilar'),
                                     disabled: busy,
                                     onClick: () => onRemoveSimilar(index),
-                                }, h(Icon, { name: 'close', size: 14 })),
+                                }, h(Icon, { name: 'close', size: 'sm' })),
                             ))),
                     // Adding a phrasing is the one write that leaves the rest
                     // of the entry alone: the service appends, it does not
@@ -610,7 +587,7 @@ function FaqEntryDetail(props) {
                             className: 'cwkb-panel-button cwkb-panel-button-ghost',
                             disabled: busy || phrasing.trim() === '',
                             onClick: addPhrasing,
-                        }, h(Icon, { name: 'plus', size: 14 }), t('faq.addSimilar')),
+                        }, h(Icon, { name: 'plus', size: 'sm' }), t('faq.addSimilar')),
                     ),
                     h('span', { className: 'cwkb-hint' }, t('faq.similarQuestionsHint')),
                 ),
@@ -715,9 +692,9 @@ function FaqImportDialog(props) {
                 type: 'button',
                 className: 'cwkb-panel-button',
                 onClick: () => picker.current?.click(),
-            }, h(Icon, { name: 'upload', size: 15 }), t('faq.importPick'))
+            }, h(Icon, { name: 'upload', size: 'md' }), t('faq.importPick'))
             : h('div', { className: 'cwkb-faq-import-file' },
-                h(Icon, { name: 'fileText', size: 15 }),
+                h(Icon, { name: 'fileText', size: 'md' }),
                 h('span', { className: 'cwkb-upload-file-name' }, file.name),
                 h('span', { className: 'cwkb-upload-file-size' }, formatSize(file.size)),
                 h('button', {
@@ -726,7 +703,7 @@ function FaqImportDialog(props) {
                     title: t('faq.importChange'),
                     'aria-label': t('faq.importChange'),
                     onClick: () => picker.current?.click(),
-                }, h(Icon, { name: 'refresh', size: 14 })),
+                }, h(Icon, { name: 'refresh', size: 'sm' })),
             ),
         h('label', { className: 'cwkb-field' },
             h('span', { className: 'cwkb-field-label' }, t('faq.importMode')),
@@ -876,7 +853,7 @@ function FaqPanel(props) {
 
     /** Write the draft of the editor back to the service. */
     const save = () => {
-        if (draft === null)
+        if (busy || draft === null)
             return
         setBusy(true)
         setDetailError('')
@@ -910,7 +887,7 @@ function FaqPanel(props) {
 
     /** Remove the entries the user picked, or the one that is open. */
     const remove = (ids) => {
-        if (ids.length === 0)
+        if (busy || ids.length === 0)
             return
         setBusy(true)
         setError('')
@@ -931,7 +908,7 @@ function FaqPanel(props) {
 
     /** Change the state of the entries the user picked. */
     const changeFields = (change) => {
-        if (checked.length === 0)
+        if (busy || checked.length === 0)
             return
         setBusy(true)
         setError('')
@@ -950,7 +927,7 @@ function FaqPanel(props) {
 
     /** Move the entries the user picked to a tag, or off every tag. */
     const changeTags = (tagId) => {
-        if (checked.length === 0)
+        if (busy || checked.length === 0)
             return
         setBusy(true)
         setError('')
@@ -973,7 +950,7 @@ function FaqPanel(props) {
 
     /** Add one phrasing to the open entry and keep the rest of it. */
     const addSimilar = (question) => {
-        if (detail === null || question.trim() === '')
+        if (busy || detail === null || question.trim() === '')
             return
         setBusy(true)
         setDetailError('')
@@ -1002,7 +979,7 @@ function FaqPanel(props) {
      * @param {number} index - the position of the phrasing.
      */
     const removeSimilar = (index) => {
-        if (detail === null)
+        if (busy || detail === null)
             return
         const similarQuestions = (detail.similarQuestions ?? []).filter((_, position) => position !== index)
         setBusy(true)
@@ -1036,7 +1013,7 @@ function FaqPanel(props) {
 
     /** Send the import file to the host and follow the task it answers with. */
     const startImport = () => {
-        if (importFile === null)
+        if (busy || importFile === null)
             return
         setBusy(true)
         setImportError('')
@@ -1196,7 +1173,7 @@ function FaqPanel(props) {
                     'aria-expanded': filtersOpen ? 'true' : 'false',
                     'data-active': filtersActive ? 'true' : 'false',
                     onClick: () => setFiltersOpen(value => !value),
-                }, h(Icon, { name: 'filter', size: 14 }), t('docs.filter.toggle'), h(Icon, { name: 'chevronDown', size: 13, className: 'cwkb-chevron' })),
+                }, h(Icon, { name: 'filter', size: 'sm' }), t('docs.filter.toggle'), h(Icon, { name: 'chevronDown', size: 'sm', className: 'cwkb-chevron' })),
             ),
             h('div', { className: 'cwkb-list-tools' },
                 h('button', {
@@ -1208,22 +1185,24 @@ function FaqPanel(props) {
                         setDetailError('')
                         setError('')
                     },
-                }, h(Icon, { name: 'plus', size: 14 }), t('faq.newEntry')),
+                }, h(Icon, { name: 'plus', size: 'sm' }), t('faq.newEntry')),
                 h('button', {
                     type: 'button',
                     className: 'cwkb-panel-button',
                     disabled: busy,
                     onClick: () => {
+                        if (busy)
+                            return
                         setImportError('')
                         setImportOpen(true)
                     },
-                }, h(Icon, { name: 'upload', size: 14 }), t('faq.import')),
+                }, h(Icon, { name: 'upload', size: 'sm' }), t('faq.import')),
                 h('button', {
                     type: 'button',
                     className: 'cwkb-panel-button',
                     disabled: exporting,
                     onClick: exportEntries,
-                }, h(Icon, { name: 'download', size: 14 }), exporting ? t('common.loading') : t('faq.export')),
+                }, h(Icon, { name: 'download', size: 'sm' }), exporting ? t('common.loading') : t('faq.export')),
             ),
             filtersOpen
                 ? h('div', { className: 'cwkb-filter-panel' },
@@ -1292,7 +1271,7 @@ function FaqPanel(props) {
                             event.stopPropagation()
                             setBulkMenuOpen(value => !value)
                         },
-                    }, h(Icon, { name: 'more', size: 15 })),
+                    }, h(Icon, { name: 'more', size: 'md' })),
                     h('button', {
                         type: 'button',
                         className: 'cwkb-panel-button cwkb-panel-button-icon',
@@ -1300,12 +1279,14 @@ function FaqPanel(props) {
                         'aria-label': t('docs.bulk.clear'),
                         disabled: busy,
                         onClick: () => {
+                            if (busy)
+                                return
                             setChecked([])
                             setBulkMenuOpen(false)
                         },
-                    }, h(Icon, { name: 'close', size: 15 })),
+                    }, h(Icon, { name: 'close', size: 'md' })),
                     bulkMenuOpen
-                        ? h('div', { className: 'cwkb-row-menu cwkb-faq-bulk-menu', onClick: event => event.stopPropagation() },
+                        ? h('div', { className: 'cwkb-row-menu cwkb-faq-bulk-menu' },
                             h(MenuButton, {
                                 label: t('faq.bulkEnable'),
                                 disabled: busy,
@@ -1370,7 +1351,7 @@ function FaqPanel(props) {
                             title: t('docs.filter.clear'),
                             'aria-label': t('docs.filter.clear'),
                             onClick: filter.clear,
-                        }, h(Icon, { name: 'close', size: 12 })),
+                        }, h(Icon, { name: 'close', size: 'xs' })),
                     )),
                 ),
             h('div', { className: 'cwkb-list-scroll' },
@@ -1422,7 +1403,7 @@ function FaqPanel(props) {
                     'aria-selected': detail?.id === entry.id ? 'true' : 'false',
                     onClick: () => open(entry),
                 },
-                h('span', { className: 'cwkb-faq-glyph' }, h(Icon, { name: 'textQuote', size: 15 })),
+                h('span', { className: 'cwkb-faq-glyph' }, h(Icon, { name: 'textQuote', size: 'md' })),
                 h('span', { className: 'cwkb-row-main' },
                     h('span', { className: 'cwkb-row-title', title: entry.standardQuestion || '' }, entry.standardQuestion || '—'),
                     h('span', { className: 'cwkb-row-meta' },
@@ -1492,10 +1473,16 @@ function FaqPanel(props) {
                 : h(FaqEntryDetail, {
                     entry: detail,
                     onEdit: () => {
+                        if (busy)
+                            return
                         setDetailError('')
                         setDraft(faqEntryDraft(detail))
                     },
-                    onDelete: () => setDeleteIds([detail.id]),
+                    onDelete: () => {
+                        if (busy)
+                            return
+                        setDeleteIds([detail.id])
+                    },
                     onAddSimilar: addSimilar,
                     onRemoveSimilar: removeSimilar,
                     busy,
@@ -1592,7 +1579,7 @@ function FaqSearchTab(props) {
     /** Ask the knowledge base and show the entries that answered. */
     const run = () => {
         const text = query.trim()
-        if (text === '')
+        if (text === '' || loading)
             return
         setLoading(true)
         setError('')
