@@ -1,6 +1,6 @@
 {
   "name": "dsh-cntokenworld-kb",
-  "version": "1.0.2",
+  "version": "1.0.3-rc.1",
   "type": "module",
   "description": "CntokenWorld knowledge base tools for DeepSeek Harness: a sidebar knowledge base panel with documents (click to preview, upload documents, import pages and edit Markdown), wiki, an animated graph and gallery, plus semantic search, document reading and cited answers.",
   "license": "MIT",
